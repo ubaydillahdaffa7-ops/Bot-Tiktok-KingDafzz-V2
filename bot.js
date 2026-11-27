@@ -52,19 +52,22 @@ export function sendTikTokText(conversationId, text, idempotencyKey) {
   return operation;
 }
 
-function menuText() {
+function menuText(platform = 'tiktok') {
+  const common = [
+    ['ai-bot', 'AI'], ['foto', 'Media'], ['teks', 'Teks'], ['file', 'File'],
+    ['konverter', 'Konverter'], ['keamanan', 'Keamanan'], ['web', 'Internet']
+  ];
+  const rows = common.map(([slug, name]) => `${name} — ${tools.filter(tool => tool.category === slug).length} tools\nKetik .${slug}`);
+  if (platform === 'whatsapp' || platform === 'telegram') rows.push('Grup — 25 perintah pengelolaan grup\nKetik .groupmenu');
   return [
-    'DAFZZ BOT',
-    '401 ENTRI - 7 KATEGORI',
-    '',
-    ...CATEGORIES.map(([slug, name]) => { const count = tools.filter(tool => tool.category === slug).length; return `${name} - ${count} entri\nKetik .${slug}`; }),
-    '',
-    'Kategori AI & Bot Commands berisi Chat AI unggulan, 50 AI/Local Tools, dan 50 perintah bot.',
-    'AI/Local Tools juga dapat dipanggil dari chat: ketik .ai-story teks atau .sentence-counter teks.',
-    'Ketik .commands untuk melihat 50 perintah tambahan.',
-    'Pilih kategori atau langsung ketik perintah tool.',
+    'DAFZZ BOT — MENU UTAMA',
+    'KATALOG TOOLS: 401 ENTRI - 7 KATEGORI',
+    platform === 'tiktok' ? 'MENU TIKTOK: 7' : 'MENU ' + platform.toUpperCase() + ': 8', '',
+    ...rows, '',
+    'Perintah umum: .ai pertanyaan | .commands | .help | .info',
+    'Semua tool lama tetap tersedia melalui .nama-tool',
     'Contoh: .potong-gambar',
-    'Ketik .help untuk bantuan.'
+    platform === 'tiktok' ? 'Fitur grup tidak tersedia pada konektor TikTok.' : 'Perintah grup: .groupmenu'
   ].join('\n');
 }
 
@@ -198,9 +201,11 @@ async function processIncomingMessage(message, sendText) {
     return { ignored: 'empty_or_media' };
   }
 
-  const command = rawText.toLowerCase();
+  let command = rawText.toLowerCase();
+  const categoryAliases = { '.media': '.foto', '.internet': '.web' };
+  command = categoryAliases[command] || command;
   if (command === '.menu' || command === '.start') {
-    await sendText(message.conversationId, menuText(), `${id}:menu`);
+    await sendText(message.conversationId, menuText(platform), `${id}:menu`);
     db.stats.replied += 1;
     logActivity('bot_reply', `Menu utama dikirim melalui ${platform}`);
     await persist();
@@ -209,11 +214,12 @@ async function processIncomingMessage(message, sendText) {
   if (command === '.help') {
     const text = [
       'PANDUAN DAFZZ BOT',
-      '.menu - tampilkan tujuh kategori',
+      '.menu - tampilkan menu platform (TikTok 7, WA/Telegram 8)',
       '.ai pertanyaan - tanya langsung ke AI',
       '.ai-bot - ringkasan kategori AI & Bot Commands',
       '.commands - tampilkan 50 perintah tambahan',
       '.foto / .teks / .file / .konverter / .keamanan / .web - tampilkan daftar tools',
+      '.groupmenu - daftar perintah grup (WhatsApp/Telegram)',
       '.cancel - batalkan sesi sebelumnya',
       '.info - informasi bot',
       '',
@@ -332,10 +338,9 @@ export async function handleTikTokEvent(event, requestOrigin = '') {
 }
 
 export function getCatalogStats() {
-  return {
-    total: tools.length,
-    categories: CATEGORIES.map(([slug, name]) => ({ slug, name, count: tools.filter(tool => tool.category === slug).length }))
-  };
+  return { total: tools.length, categories: CATEGORIES.map(([slug, name]) => ({ slug, name, count: tools.filter(tool => tool.category === slug).length })) };
 }
+
+export function getPlatformMenu(platform = 'tiktok') { return menuText(platform); }
 
 export function findCatalogTool(slug) { return tools.find(tool => tool.slug === slug) || null; }

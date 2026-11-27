@@ -1,0 +1,3587 @@
+{
+  "name": "DAFZZ BOT command manifest",
+  "version": 1,
+  "platformMenus": {
+    "tiktok": [
+      "ai-bot",
+      "foto",
+      "teks",
+      "file",
+      "konverter",
+      "keamanan",
+      "web"
+    ],
+    "whatsapp": [
+      "ai-bot",
+      "foto",
+      "teks",
+      "file",
+      "konverter",
+      "keamanan",
+      "web",
+      "group"
+    ],
+    "telegram": [
+      "ai-bot",
+      "foto",
+      "teks",
+      "file",
+      "konverter",
+      "keamanan",
+      "web",
+      "group"
+    ]
+  },
+  "aliases": {
+    ".media": ".foto",
+    ".internet": ".web",
+    ".grup": ".groupmenu"
+  },
+  "catalogTools": [
+    {
+      "slug": "hapus-latar",
+      "command": ".hapus-latar",
+      "name": "Hapus Latar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-objek",
+      "command": ".hapus-objek",
+      "name": "Hapus Objek",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-orang",
+      "command": ".hapus-orang",
+      "name": "Hapus Orang",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-teks-foto",
+      "command": ".hapus-teks-foto",
+      "name": "Hapus Teks Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "upscale-2x",
+      "command": ".upscale-2x",
+      "name": "Upscale 2x",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "upscale-4x",
+      "command": ".upscale-4x",
+      "name": "Upscale 4x",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "unblur",
+      "command": ".unblur",
+      "name": "Pertajam Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "restore-foto",
+      "command": ".restore-foto",
+      "name": "Pulihkan Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "colorize",
+      "command": ".colorize",
+      "name": "Warnai Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "kompres-gambar",
+      "command": ".kompres-gambar",
+      "name": "Kompres Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "ubah-ukuran",
+      "command": ".ubah-ukuran",
+      "name": "Ubah Ukuran Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "potong-gambar",
+      "command": ".potong-gambar",
+      "name": "Potong Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "putar-gambar",
+      "command": ".putar-gambar",
+      "name": "Putar Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "balik-gambar",
+      "command": ".balik-gambar",
+      "name": "Balik Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-jpg",
+      "command": ".konversi-jpg",
+      "name": "Konversi ke JPG",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-png",
+      "command": ".konversi-png",
+      "name": "Konversi ke PNG",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-webp",
+      "command": ".konversi-webp",
+      "name": "Konversi ke WebP",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-avif",
+      "command": ".konversi-avif",
+      "name": "Konversi ke AVIF",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-bmp",
+      "command": ".konversi-bmp",
+      "name": "Konversi ke BMP",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "konversi-gif",
+      "command": ".konversi-gif",
+      "name": "Buat Sprite Sheet",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "foto-ke-pdf",
+      "command": ".foto-ke-pdf",
+      "name": "Foto ke PDF",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-ke-foto",
+      "command": ".pdf-ke-foto",
+      "name": "PDF ke Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "buat-kolase",
+      "command": ".buat-kolase",
+      "name": "Buat Kolase",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "tambah-watermark",
+      "command": ".tambah-watermark",
+      "name": "Tambah Watermark",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-watermark",
+      "command": ".hapus-watermark",
+      "name": "Hapus Watermark",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "blur-foto",
+      "command": ".blur-foto",
+      "name": "Blur Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "pixelate-foto",
+      "command": ".pixelate-foto",
+      "name": "Pixelate Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-grayscale",
+      "command": ".filter-grayscale",
+      "name": "Hitam Putih",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-sepia",
+      "command": ".filter-sepia",
+      "name": "Filter Sepia",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-brightness",
+      "command": ".filter-brightness",
+      "name": "Atur Kecerahan",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-contrast",
+      "command": ".filter-contrast",
+      "name": "Atur Kontras",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-saturasi",
+      "command": ".filter-saturasi",
+      "name": "Atur Saturasi",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-invert",
+      "command": ".filter-invert",
+      "name": "Invert Warna",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "filter-vintage",
+      "command": ".filter-vintage",
+      "name": "Filter Vintage",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "tambah-border",
+      "command": ".tambah-border",
+      "name": "Tambah Border",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "gambar-bulat",
+      "command": ".gambar-bulat",
+      "name": "Bulatkan Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "ekstrak-warna",
+      "command": ".ekstrak-warna",
+      "name": "Ekstrak Warna",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "ambil-pallete",
+      "command": ".ambil-pallete",
+      "name": "Palet Warna Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "ocr-gambar",
+      "command": ".ocr-gambar",
+      "name": "Annotasi Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "deteksi-wajah",
+      "command": ".deteksi-wajah",
+      "name": "Analisis Dimensi Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "buat-favicon",
+      "command": ".buat-favicon",
+      "name": "Buat Favicon",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "buat-thumbnail",
+      "command": ".buat-thumbnail",
+      "name": "Buat Thumbnail",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "kompres-batch",
+      "command": ".kompres-batch",
+      "name": "Kompres Banyak Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "rename-foto",
+      "command": ".rename-foto",
+      "name": "Ubah Nama Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "metadata-foto",
+      "command": ".metadata-foto",
+      "name": "Informasi File Foto",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-metadata",
+      "command": ".hapus-metadata",
+      "name": "Hapus Metadata",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "gambar-base64",
+      "command": ".gambar-base64",
+      "name": "Gambar ke Base64",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "base64-gambar",
+      "command": ".base64-gambar",
+      "name": "Base64 ke Gambar",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "buat-meme",
+      "command": ".buat-meme",
+      "name": "Pembuat Meme",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "gambar-transparan",
+      "command": ".gambar-transparan",
+      "name": "Cek Transparansi",
+      "category": "foto",
+      "group": "catalog"
+    },
+    {
+      "slug": "hitung-kata",
+      "command": ".hitung-kata",
+      "name": "Hitung Kata",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hitung-karakter",
+      "command": ".hitung-karakter",
+      "name": "Hitung Karakter",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "ubah-huruf-besar",
+      "command": ".ubah-huruf-besar",
+      "name": "Huruf Besar",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "ubah-huruf-kecil",
+      "command": ".ubah-huruf-kecil",
+      "name": "Huruf Kecil",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "title-case",
+      "command": ".title-case",
+      "name": "Title Case",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "sentence-case",
+      "command": ".sentence-case",
+      "name": "Sentence Case",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-spasi",
+      "command": ".hapus-spasi",
+      "name": "Hapus Spasi Ekstra",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-baris-kosong",
+      "command": ".hapus-baris-kosong",
+      "name": "Hapus Baris Kosong",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "urutkan-baris",
+      "command": ".urutkan-baris",
+      "name": "Urutkan Baris",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "acak-baris",
+      "command": ".acak-baris",
+      "name": "Acak Baris",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hapus-duplikat",
+      "command": ".hapus-duplikat",
+      "name": "Hapus Baris Duplikat",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "balik-teks",
+      "command": ".balik-teks",
+      "name": "Balik Teks",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "balik-kata",
+      "command": ".balik-kata",
+      "name": "Balik Urutan Kata",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "potong-teks",
+      "command": ".potong-teks",
+      "name": "Potong Teks",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "slugify",
+      "command": ".slugify",
+      "name": "Buat URL Slug",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-encode",
+      "command": ".url-encode",
+      "name": "URL Encode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-decode",
+      "command": ".url-decode",
+      "name": "URL Decode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "base64-encode",
+      "command": ".base64-encode",
+      "name": "Base64 Encode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "base64-decode",
+      "command": ".base64-decode",
+      "name": "Base64 Decode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hex-encode",
+      "command": ".hex-encode",
+      "name": "Hex Encode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "hex-decode",
+      "command": ".hex-decode",
+      "name": "Hex Decode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "binary-encode",
+      "command": ".binary-encode",
+      "name": "Binary Encode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "binary-decode",
+      "command": ".binary-decode",
+      "name": "Binary Decode",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "ascii-converter",
+      "command": ".ascii-converter",
+      "name": "ASCII Converter",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "unicode-escape",
+      "command": ".unicode-escape",
+      "name": "Unicode Escape",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-entities",
+      "command": ".html-entities",
+      "name": "HTML Entities",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "rot13",
+      "command": ".rot13",
+      "name": "ROT13",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "rot47",
+      "command": ".rot47",
+      "name": "ROT47",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "caesar-cipher",
+      "command": ".caesar-cipher",
+      "name": "Caesar Cipher",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "atbash",
+      "command": ".atbash",
+      "name": "Atbash Cipher",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "morse-code",
+      "command": ".morse-code",
+      "name": "Morse Code",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "text-to-morse",
+      "command": ".text-to-morse",
+      "name": "Teks ke Morse",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "morse-to-text",
+      "command": ".morse-to-text",
+      "name": "Morse ke Teks",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-formatter",
+      "command": ".json-formatter",
+      "name": "JSON Formatter",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-minifier",
+      "command": ".json-minifier",
+      "name": "JSON Minifier",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-validator",
+      "command": ".json-validator",
+      "name": "JSON Validator",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-to-csv",
+      "command": ".json-to-csv",
+      "name": "JSON ke CSV",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "csv-to-json",
+      "command": ".csv-to-json",
+      "name": "CSV ke JSON",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-to-yaml",
+      "command": ".json-to-yaml",
+      "name": "JSON ke YAML",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "markdown-preview",
+      "command": ".markdown-preview",
+      "name": "Markdown Preview",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "lorem-ipsum",
+      "command": ".lorem-ipsum",
+      "name": "Lorem Ipsum",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "password-generator",
+      "command": ".password-generator",
+      "name": "Password Generator",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "uuid-generator",
+      "command": ".uuid-generator",
+      "name": "UUID Generator",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "random-text",
+      "command": ".random-text",
+      "name": "Teks Acak",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "diff-teks",
+      "command": ".diff-teks",
+      "name": "Bandingkan Teks",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "find-replace",
+      "command": ".find-replace",
+      "name": "Cari dan Ganti",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "extract-email",
+      "command": ".extract-email",
+      "name": "Ekstrak Email",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "extract-url",
+      "command": ".extract-url",
+      "name": "Ekstrak URL",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "remove-html",
+      "command": ".remove-html",
+      "name": "Hapus Tag HTML",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "word-frequency",
+      "command": ".word-frequency",
+      "name": "Frekuensi Kata",
+      "category": "teks",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-merge",
+      "command": ".pdf-merge",
+      "name": "Gabung PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-split",
+      "command": ".pdf-split",
+      "name": "Pisah PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-compress",
+      "command": ".pdf-compress",
+      "name": "Kompres PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-to-word",
+      "command": ".pdf-to-word",
+      "name": "PDF ke Word",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "word-to-pdf",
+      "command": ".word-to-pdf",
+      "name": "Word ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-to-excel",
+      "command": ".pdf-to-excel",
+      "name": "PDF ke Excel",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "excel-to-pdf",
+      "command": ".excel-to-pdf",
+      "name": "Excel ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-to-ppt",
+      "command": ".pdf-to-ppt",
+      "name": "PDF ke PowerPoint",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "ppt-to-pdf",
+      "command": ".ppt-to-pdf",
+      "name": "PowerPoint ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-extract-image",
+      "command": ".pdf-extract-image",
+      "name": "Ekspor Halaman PDF ke JPG",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-rotate",
+      "command": ".pdf-rotate",
+      "name": "Putar Halaman PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-delete-pages",
+      "command": ".pdf-delete-pages",
+      "name": "Hapus Halaman PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-reorder",
+      "command": ".pdf-reorder",
+      "name": "Atur Ulang PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-watermark",
+      "command": ".pdf-watermark",
+      "name": "Watermark PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-page-number",
+      "command": ".pdf-page-number",
+      "name": "Nomor Halaman PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-protect",
+      "command": ".pdf-protect",
+      "name": "PDF Metadata Inspector",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-unlock",
+      "command": ".pdf-unlock",
+      "name": "Pencarian Teks PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-to-image",
+      "command": ".pdf-to-image",
+      "name": "PDF ke Gambar",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "image-to-pdf",
+      "command": ".image-to-pdf",
+      "name": "Gambar ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "docx-to-txt",
+      "command": ".docx-to-txt",
+      "name": "DOCX ke TXT",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "txt-to-pdf",
+      "command": ".txt-to-pdf",
+      "name": "TXT ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "csv-to-xlsx",
+      "command": ".csv-to-xlsx",
+      "name": "CSV ke XLSX",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xlsx-to-csv",
+      "command": ".xlsx-to-csv",
+      "name": "XLSX ke CSV",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xlsx-viewer",
+      "command": ".xlsx-viewer",
+      "name": "Excel Viewer",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xlsx-merge",
+      "command": ".xlsx-merge",
+      "name": "Gabung Excel",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xlsx-split",
+      "command": ".xlsx-split",
+      "name": "Pisah Excel",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "zip-create",
+      "command": ".zip-create",
+      "name": "Buat ZIP",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "zip-extract",
+      "command": ".zip-extract",
+      "name": "Ekstrak ZIP",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-to-base64",
+      "command": ".file-to-base64",
+      "name": "File ke Base64",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "base64-to-file",
+      "command": ".base64-to-file",
+      "name": "Base64 ke File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-hash",
+      "command": ".file-hash",
+      "name": "Hash File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-info",
+      "command": ".file-info",
+      "name": "Info File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "mime-check",
+      "command": ".mime-check",
+      "name": "Cek MIME Type",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "rename-file",
+      "command": ".rename-file",
+      "name": "Ubah Nama File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "text-to-file",
+      "command": ".text-to-file",
+      "name": "Teks ke File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "merge-text-files",
+      "command": ".merge-text-files",
+      "name": "Gabung File Teks",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "split-text-file",
+      "command": ".split-text-file",
+      "name": "Pisah File Teks",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xml-viewer",
+      "command": ".xml-viewer",
+      "name": "XML Viewer",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "xml-formatter",
+      "command": ".xml-formatter",
+      "name": "XML Formatter",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-to-pdf",
+      "command": ".html-to-pdf",
+      "name": "HTML ke PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-to-file",
+      "command": ".json-to-file",
+      "name": "JSON ke File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-compare",
+      "command": ".file-compare",
+      "name": "Bandingkan File",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "data-uri",
+      "command": ".data-uri",
+      "name": "Data URI Generator",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "qr-to-file",
+      "command": ".qr-to-file",
+      "name": "Pembaca QR dari Foto",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "extract-text-pdf",
+      "command": ".extract-text-pdf",
+      "name": "Ekstrak Teks PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "pdf-page-count",
+      "command": ".pdf-page-count",
+      "name": "Hitung Halaman PDF",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "docx-viewer",
+      "command": ".docx-viewer",
+      "name": "DOCX Viewer",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "archive-info",
+      "command": ".archive-info",
+      "name": "Info Arsip",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-converter",
+      "command": ".file-converter",
+      "name": "Konverter Gambar Universal",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "docx-to-html",
+      "command": ".docx-to-html",
+      "name": "DOCX ke HTML",
+      "category": "file",
+      "group": "catalog"
+    },
+    {
+      "slug": "celsius-fahrenheit",
+      "command": ".celsius-fahrenheit",
+      "name": "Celsius ke Fahrenheit",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "fahrenheit-celsius",
+      "command": ".fahrenheit-celsius",
+      "name": "Fahrenheit ke Celsius",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "celsius-kelvin",
+      "command": ".celsius-kelvin",
+      "name": "Celsius ke Kelvin",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "km-mile",
+      "command": ".km-mile",
+      "name": "Kilometer ke Mil",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "mile-km",
+      "command": ".mile-km",
+      "name": "Mil ke Kilometer",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "kg-pound",
+      "command": ".kg-pound",
+      "name": "Kilogram ke Pound",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "pound-kg",
+      "command": ".pound-kg",
+      "name": "Pound ke Kilogram",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "gram-ounce",
+      "command": ".gram-ounce",
+      "name": "Gram ke Ounce",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "liter-gallon",
+      "command": ".liter-gallon",
+      "name": "Liter ke Galon",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "gallon-liter",
+      "command": ".gallon-liter",
+      "name": "Galon ke Liter",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "ml-liter",
+      "command": ".ml-liter",
+      "name": "Mililiter ke Liter",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "meter-feet",
+      "command": ".meter-feet",
+      "name": "Meter ke Feet",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "feet-meter",
+      "command": ".feet-meter",
+      "name": "Feet ke Meter",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "cm-inch",
+      "command": ".cm-inch",
+      "name": "Sentimeter ke Inci",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "inch-cm",
+      "command": ".inch-cm",
+      "name": "Inci ke Sentimeter",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "meter-km",
+      "command": ".meter-km",
+      "name": "Meter ke Kilometer",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "km-meter",
+      "command": ".km-meter",
+      "name": "Kilometer ke Meter",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "area-converter",
+      "command": ".area-converter",
+      "name": "Konverter Luas",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "volume-converter",
+      "command": ".volume-converter",
+      "name": "Konverter Volume",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "speed-converter",
+      "command": ".speed-converter",
+      "name": "Konverter Kecepatan",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "data-converter",
+      "command": ".data-converter",
+      "name": "Konverter Data",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "decimal-binary",
+      "command": ".decimal-binary",
+      "name": "Desimal ke Biner",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "binary-decimal",
+      "command": ".binary-decimal",
+      "name": "Biner ke Desimal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "decimal-hex",
+      "command": ".decimal-hex",
+      "name": "Desimal ke Hex",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "hex-decimal",
+      "command": ".hex-decimal",
+      "name": "Hex ke Desimal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "decimal-octal",
+      "command": ".decimal-octal",
+      "name": "Desimal ke Oktal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "octal-decimal",
+      "command": ".octal-decimal",
+      "name": "Oktal ke Desimal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "unix-timestamp",
+      "command": ".unix-timestamp",
+      "name": "Unix Timestamp",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "date-difference",
+      "command": ".date-difference",
+      "name": "Selisih Tanggal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "date-add-subtract",
+      "command": ".date-add-subtract",
+      "name": "Tambah Kurang Tanggal",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "time-converter",
+      "command": ".time-converter",
+      "name": "Konverter Waktu",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "timezone-converter",
+      "command": ".timezone-converter",
+      "name": "Konverter Zona Waktu",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "percentage-calculator",
+      "command": ".percentage-calculator",
+      "name": "Kalkulator Persentase",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "discount-calculator",
+      "command": ".discount-calculator",
+      "name": "Kalkulator Diskon",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "tax-calculator",
+      "command": ".tax-calculator",
+      "name": "Kalkulator PPN",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "split-bill",
+      "command": ".split-bill",
+      "name": "Bagi Tagihan",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "average-calculator",
+      "command": ".average-calculator",
+      "name": "Kalkulator Rata-rata",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "ratio-calculator",
+      "command": ".ratio-calculator",
+      "name": "Kalkulator Rasio",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "hex-rgb",
+      "command": ".hex-rgb",
+      "name": "HEX ke RGB",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "rgb-hex",
+      "command": ".rgb-hex",
+      "name": "RGB ke HEX",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "hsl-rgb",
+      "command": ".hsl-rgb",
+      "name": "HSL ke RGB",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "color-picker",
+      "command": ".color-picker",
+      "name": "Color Picker",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "aspect-ratio",
+      "command": ".aspect-ratio",
+      "name": "Kalkulator Rasio",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "bmi-calculator",
+      "command": ".bmi-calculator",
+      "name": "Kalkulator BMI",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "loan-calculator",
+      "command": ".loan-calculator",
+      "name": "Kalkulator Cicilan",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "compound-interest",
+      "command": ".compound-interest",
+      "name": "Bunga Majemuk",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "random-number",
+      "command": ".random-number",
+      "name": "Angka Acak",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "number-format",
+      "command": ".number-format",
+      "name": "Format Angka",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "roman-numeral",
+      "command": ".roman-numeral",
+      "name": "Angka Romawi",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "unit-price",
+      "command": ".unit-price",
+      "name": "Harga per Unit",
+      "category": "konverter",
+      "group": "catalog"
+    },
+    {
+      "slug": "password-checker",
+      "command": ".password-checker",
+      "name": "Password Checker",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "password-generator-secure",
+      "command": ".password-generator-secure",
+      "name": "Password Aman",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "hash-sha256",
+      "command": ".hash-sha256",
+      "name": "SHA-256 Hash",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "hash-sha512",
+      "command": ".hash-sha512",
+      "name": "SHA-512 Hash",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "hash-sha1",
+      "command": ".hash-sha1",
+      "name": "SHA-1 Hash",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "hash-md5",
+      "command": ".hash-md5",
+      "name": "MD5 Hash",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-checksum",
+      "command": ".file-checksum",
+      "name": "File Checksum",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "uuid-secure",
+      "command": ".uuid-secure",
+      "name": "UUID Aman",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "token-generator",
+      "command": ".token-generator",
+      "name": "Token Generator",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "totp-generator",
+      "command": ".totp-generator",
+      "name": "TOTP Authenticator",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "totp-verify",
+      "command": ".totp-verify",
+      "name": "Verifikasi TOTP",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "twofa-setup",
+      "command": ".twofa-setup",
+      "name": "Setup Two-Factor",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "aes-encrypt",
+      "command": ".aes-encrypt",
+      "name": "AES Encrypt",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "aes-decrypt",
+      "command": ".aes-decrypt",
+      "name": "AES Decrypt",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "jwt-decode",
+      "command": ".jwt-decode",
+      "name": "JWT Decoder",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "jwt-verify",
+      "command": ".jwt-verify",
+      "name": "JWT Inspector",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "base64-security",
+      "command": ".base64-security",
+      "name": "Base64 Inspector",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-safety",
+      "command": ".url-safety",
+      "name": "URL Safety Heuristic",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "phishing-check",
+      "command": ".phishing-check",
+      "name": "URL Pattern Risk Check",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "breach-check",
+      "command": ".breach-check",
+      "name": "Password Pattern Audit",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "dns-lookup",
+      "command": ".dns-lookup",
+      "name": "DNS Record Lookup",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "whois-rdap",
+      "command": ".whois-rdap",
+      "name": "RDAP Domain Lookup",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "ssl-check",
+      "command": ".ssl-check",
+      "name": "HTTPS Reachability Test",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "headers-check",
+      "command": ".headers-check",
+      "name": "Security Headers Inspector",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "ip-lookup",
+      "command": ".ip-lookup",
+      "name": "IP Address Lookup",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "hash-identifier",
+      "command": ".hash-identifier",
+      "name": "Hash Identifier",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "text-encrypt",
+      "command": ".text-encrypt",
+      "name": "Enkripsi Teks",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "text-decrypt",
+      "command": ".text-decrypt",
+      "name": "Dekripsi Teks",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-escape-security",
+      "command": ".html-escape-security",
+      "name": "HTML Escape",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "sql-escape",
+      "command": ".sql-escape",
+      "name": "SQL Escape",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "regex-tester",
+      "command": ".regex-tester",
+      "name": "Regex Tester",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "csp-builder",
+      "command": ".csp-builder",
+      "name": "CSP Builder",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "password-audit",
+      "command": ".password-audit",
+      "name": "Audit Password",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "privacy-checklist",
+      "command": ".privacy-checklist",
+      "name": "Checklist Privasi",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "secure-random",
+      "command": ".secure-random",
+      "name": "Random Kriptografis",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "certificate-info",
+      "command": ".certificate-info",
+      "name": "Info Sertifikat",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "domain-reputation",
+      "command": ".domain-reputation",
+      "name": "Domain Risk Checklist",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-decoder-security",
+      "command": ".url-decoder-security",
+      "name": "URL Decoder",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "jwt-generator",
+      "command": ".jwt-generator",
+      "name": "JWT Builder",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "checksum-crc32",
+      "command": ".checksum-crc32",
+      "name": "CRC32",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "otp-uri",
+      "command": ".otp-uri",
+      "name": "OTP URI Generator",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "csp-checklist",
+      "command": ".csp-checklist",
+      "name": "CSP Checklist",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "cookie-guide",
+      "command": ".cookie-guide",
+      "name": "Cookie Security Guide",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "https-guide",
+      "command": ".https-guide",
+      "name": "Checklist HTTPS",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "file-signature",
+      "command": ".file-signature",
+      "name": "File Signature Check",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "exif-cleaner",
+      "command": ".exif-cleaner",
+      "name": "EXIF Cleaner",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "data-masker",
+      "command": ".data-masker",
+      "name": "Data Masker",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "secret-scanner",
+      "command": ".secret-scanner",
+      "name": "Secret Scanner",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "security-headers-guide",
+      "command": ".security-headers-guide",
+      "name": "Security Headers Guide",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "safe-browsing-guide",
+      "command": ".safe-browsing-guide",
+      "name": "Safe Browsing Guide",
+      "category": "keamanan",
+      "group": "catalog"
+    },
+    {
+      "slug": "meta-tag-generator",
+      "command": ".meta-tag-generator",
+      "name": "Meta Tag Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "robots-generator",
+      "command": ".robots-generator",
+      "name": "Robots.txt Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "sitemap-generator",
+      "command": ".sitemap-generator",
+      "name": "Sitemap Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "manifest-generator",
+      "command": ".manifest-generator",
+      "name": "PWA Manifest Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "open-graph-generator",
+      "command": ".open-graph-generator",
+      "name": "Open Graph Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "twitter-card-generator",
+      "command": ".twitter-card-generator",
+      "name": "Social Card Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "favicon-generator",
+      "command": ".favicon-generator",
+      "name": "Favicon Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "schema-generator",
+      "command": ".schema-generator",
+      "name": "Schema Markup",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-formatter",
+      "command": ".html-formatter",
+      "name": "HTML Formatter",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-minifier",
+      "command": ".html-minifier",
+      "name": "HTML Minifier",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "css-formatter",
+      "command": ".css-formatter",
+      "name": "CSS Formatter",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "css-minifier",
+      "command": ".css-minifier",
+      "name": "CSS Minifier",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "js-formatter",
+      "command": ".js-formatter",
+      "name": "JavaScript Formatter",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "js-minifier",
+      "command": ".js-minifier",
+      "name": "JavaScript Minifier",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-parser",
+      "command": ".url-parser",
+      "name": "URL Parser",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "query-builder",
+      "command": ".query-builder",
+      "name": "Query String Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "url-shortener",
+      "command": ".url-shortener",
+      "name": "URL Cleaner",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "redirect-checker",
+      "command": ".redirect-checker",
+      "name": "Redirect Rule Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "broken-link-checker",
+      "command": ".broken-link-checker",
+      "name": "HTML Link Extractor",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "pagespeed-guide",
+      "command": ".pagespeed-guide",
+      "name": "PageSpeed Guide",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "ping-test",
+      "command": ".ping-test",
+      "name": "Web Request Timing",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "backlink-guide",
+      "command": ".backlink-guide",
+      "name": "Backlink Checklist",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "dns-web-lookup",
+      "command": ".dns-web-lookup",
+      "name": "DNS Record Lookup",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "ip-lookup-web",
+      "command": ".ip-lookup-web",
+      "name": "IP Address Lookup",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "domain-age-guide",
+      "command": ".domain-age-guide",
+      "name": "Domain Age Guide",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "http-status",
+      "command": ".http-status",
+      "name": "HTTP Status Reference",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "user-agent",
+      "command": ".user-agent",
+      "name": "Browser & Runtime Info",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "color-contrast",
+      "command": ".color-contrast",
+      "name": "Color Contrast Checker",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "gradient-builder",
+      "command": ".gradient-builder",
+      "name": "CSS Background Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "box-shadow-builder",
+      "command": ".box-shadow-builder",
+      "name": "Box Shadow Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "border-radius-builder",
+      "command": ".border-radius-builder",
+      "name": "Border Radius Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "flexbox-playground",
+      "command": ".flexbox-playground",
+      "name": "Flexbox Playground",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "grid-generator",
+      "command": ".grid-generator",
+      "name": "CSS Grid Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "regex-url",
+      "command": ".regex-url",
+      "name": "URL Regex Tester",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "html-entity-web",
+      "command": ".html-entity-web",
+      "name": "HTML Entity Encoder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "json-ld-validator",
+      "command": ".json-ld-validator",
+      "name": "JSON-LD Inspector",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "canonical-generator",
+      "command": ".canonical-generator",
+      "name": "Canonical URL",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "hreflang-generator",
+      "command": ".hreflang-generator",
+      "name": "Hreflang Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "email-link-generator",
+      "command": ".email-link-generator",
+      "name": "Mailto Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "qr-url-generator",
+      "command": ".qr-url-generator",
+      "name": "QR Generator (Teks/URL)",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "iframe-generator",
+      "command": ".iframe-generator",
+      "name": "Iframe Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "embed-generator",
+      "command": ".embed-generator",
+      "name": "Embed Code Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "htaccess-redirect",
+      "command": ".htaccess-redirect",
+      "name": "Redirect Rules",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "nginx-redirect",
+      "command": ".nginx-redirect",
+      "name": "Nginx Redirect",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "curl-generator",
+      "command": ".curl-generator",
+      "name": "cURL Generator",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "http-request-builder",
+      "command": ".http-request-builder",
+      "name": "HTTP Request Builder",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "robots-tester",
+      "command": ".robots-tester",
+      "name": "Robots.txt Inspector",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "sitemap-validator",
+      "command": ".sitemap-validator",
+      "name": "Sitemap XML Inspector",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "webhook-tester-guide",
+      "command": ".webhook-tester-guide",
+      "name": "Webhook Guide",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "website-audit-checklist",
+      "command": ".website-audit-checklist",
+      "name": "Website Audit",
+      "category": "web",
+      "group": "catalog"
+    },
+    {
+      "slug": "chat-ai",
+      "command": ".ai",
+      "name": "DAFZZ Chat AI",
+      "category": "ai-bot",
+      "group": "featured"
+    },
+    {
+      "slug": "ai-story",
+      "command": ".ai-story",
+      "name": "AI Cerita",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-novel-outline",
+      "command": ".ai-novel-outline",
+      "name": "AI Kerangka Novel",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-poem",
+      "command": ".ai-poem",
+      "name": "AI Puisi",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-pantun",
+      "command": ".ai-pantun",
+      "name": "AI Pantun",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-caption",
+      "command": ".ai-caption",
+      "name": "AI Caption",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-article",
+      "command": ".ai-article",
+      "name": "AI Artikel",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-summary",
+      "command": ".ai-summary",
+      "name": "AI Ringkas Teks",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-paraphrase",
+      "command": ".ai-paraphrase",
+      "name": "AI Parafrase",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-translate",
+      "command": ".ai-translate",
+      "name": "AI Penerjemah",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-explain",
+      "command": ".ai-explain",
+      "name": "AI Penjelas Materi",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-code-helper",
+      "command": ".ai-code-helper",
+      "name": "AI Asisten Kode",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-ideas",
+      "command": ".ai-ideas",
+      "name": "AI Pembuat Ide",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-product-copy",
+      "command": ".ai-product-copy",
+      "name": "AI Deskripsi Produk",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-bio",
+      "command": ".ai-bio",
+      "name": "AI Bio Profil",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-email",
+      "command": ".ai-email",
+      "name": "AI Draf Email",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-video-script",
+      "command": ".ai-video-script",
+      "name": "AI Naskah Video",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-hashtags",
+      "command": ".ai-hashtags",
+      "name": "AI Hashtag",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-title",
+      "command": ".ai-title",
+      "name": "AI Pembuat Judul",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-dialogue",
+      "command": ".ai-dialogue",
+      "name": "AI Dialog",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-study-notes",
+      "command": ".ai-study-notes",
+      "name": "AI Catatan Belajar",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-mindmap",
+      "command": ".ai-mindmap",
+      "name": "AI Peta Pikiran",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-question-maker",
+      "command": ".ai-question-maker",
+      "name": "AI Pembuat Soal",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-ad-copy",
+      "command": ".ai-ad-copy",
+      "name": "AI Teks Iklan",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-lesson-plan",
+      "command": ".ai-lesson-plan",
+      "name": "AI Rencana Belajar",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "ai-character-profile",
+      "command": ".ai-character-profile",
+      "name": "AI Profil Karakter",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "sentence-counter",
+      "command": ".sentence-counter",
+      "name": "Penghitung Kalimat",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "paragraph-counter",
+      "command": ".paragraph-counter",
+      "name": "Penghitung Paragraf",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "reading-time",
+      "command": ".reading-time",
+      "name": "Estimasi Waktu Baca",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "character-frequency",
+      "command": ".character-frequency",
+      "name": "Frekuensi Karakter",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "remove-diacritics",
+      "command": ".remove-diacritics",
+      "name": "Hapus Aksen Huruf",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "unicode-normalizer",
+      "command": ".unicode-normalizer",
+      "name": "Normalisasi Unicode",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "smart-quotes",
+      "command": ".smart-quotes",
+      "name": "Tanda Kutip Pintar",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "strip-control-chars",
+      "command": ".strip-control-chars",
+      "name": "Pembersih Karakter Kontrol",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "extract-hashtags",
+      "command": ".extract-hashtags",
+      "name": "Ekstrak Hashtag",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "extract-mentions",
+      "command": ".extract-mentions",
+      "name": "Ekstrak Mention",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "extract-phone",
+      "command": ".extract-phone",
+      "name": "Ekstrak Nomor Telepon",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "extract-numbers",
+      "command": ".extract-numbers",
+      "name": "Ekstrak Angka",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "extract-dates",
+      "command": ".extract-dates",
+      "name": "Ekstrak Tanggal",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "initials-generator",
+      "command": ".initials-generator",
+      "name": "Pembuat Inisial",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "text-wrap",
+      "command": ".text-wrap",
+      "name": "Pembungkus Baris",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "text-prefixer",
+      "command": ".text-prefixer",
+      "name": "Tambah Awalan Baris",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "text-suffixer",
+      "command": ".text-suffixer",
+      "name": "Tambah Akhiran Baris",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "list-numberer",
+      "command": ".list-numberer",
+      "name": "Penomoran Daftar",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "list-bulletizer",
+      "command": ".list-bulletizer",
+      "name": "Pembuat Bullet List",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "random-choice",
+      "command": ".random-choice",
+      "name": "Pemilih Acak",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "text-repeater",
+      "command": ".text-repeater",
+      "name": "Pengulang Teks",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "template-filler",
+      "command": ".template-filler",
+      "name": "Pengisi Template",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "csv-to-markdown-table",
+      "command": ".csv-to-markdown-table",
+      "name": "CSV ke Tabel Markdown",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "json-to-typescript",
+      "command": ".json-to-typescript",
+      "name": "JSON ke TypeScript",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "line-numberer",
+      "command": ".line-numberer",
+      "name": "Penomoran Baris",
+      "category": "ai-bot",
+      "group": "ai-local"
+    },
+    {
+      "slug": "botcmd-pin",
+      "command": ".pin",
+      "name": ".pin — Mencari gambar melalui tautan pencarian",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-s",
+      "command": ".s",
+      "name": ".s — Konversi gambar ke stiker; memerlukan dukungan media Bridge",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-toimg",
+      "command": ".toimg",
+      "name": ".toimg — Konversi stiker ke gambar; memerlukan dukungan media Bridge",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-anime",
+      "command": ".anime",
+      "name": ".anime — Mencari informasi anime",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-manga",
+      "command": ".manga",
+      "name": ".manga — Mencari informasi manga",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-randomanime",
+      "command": ".randomanime",
+      "name": ".randomanime — Rekomendasi anime acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-randommanga",
+      "command": ".randommanga",
+      "name": ".randommanga — Rekomendasi manga acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-topanime",
+      "command": ".topanime",
+      "name": ".topanime — Melihat daftar anime populer",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-character",
+      "command": ".character",
+      "name": ".character — Mencari karakter anime",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-ai",
+      "command": ".ai",
+      "name": ".ai — Bertanya langsung kepada AI di DM",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-pokemon",
+      "command": ".pokemon",
+      "name": ".pokemon — Informasi Pokémon berdasarkan nama",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-randompokemon",
+      "command": ".randompokemon",
+      "name": ".randompokemon — Memilih Pokémon secara acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-pokemonmove",
+      "command": ".pokemonmove",
+      "name": ".pokemonmove — Informasi jurus Pokémon",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-github",
+      "command": ".github",
+      "name": ".github — Mencari profil GitHub",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-repo",
+      "command": ".repo",
+      "name": ".repo — Informasi repositori GitHub",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-npm",
+      "command": ".npm",
+      "name": ".npm — Informasi paket npm",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-book",
+      "command": ".book",
+      "name": ".book — Mencari buku melalui Open Library",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-author",
+      "command": ".author",
+      "name": ".author — Mencari penulis melalui Open Library",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-country",
+      "command": ".country",
+      "name": ".country — Informasi negara",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-university",
+      "command": ".university",
+      "name": ".university — Mencari universitas berdasarkan negara",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-weather",
+      "command": ".weather",
+      "name": ".weather — Cuaca saat ini melalui layanan publik",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-earthquake",
+      "command": ".earthquake",
+      "name": ".earthquake — Informasi gempa terkini BMKG",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-iss",
+      "command": ".iss",
+      "name": ".iss — Posisi Stasiun Luar Angkasa Internasional",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-wiki",
+      "command": ".wiki",
+      "name": ".wiki — Ringkasan halaman Wikipedia",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-news",
+      "command": ".news",
+      "name": ".news — Mencari berita berdasarkan topik",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-search",
+      "command": ".search",
+      "name": ".search — Membuat tautan pencarian web",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-yt",
+      "command": ".yt",
+      "name": ".yt — Mencari video di YouTube",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-reddit",
+      "command": ".reddit",
+      "name": ".reddit — Mencari diskusi di Reddit",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-stack",
+      "command": ".stack",
+      "name": ".stack — Mencari jawaban di Stack Overflow",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-docs",
+      "command": ".docs",
+      "name": ".docs — Mencari dokumentasi pemrograman",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-joke",
+      "command": ".joke",
+      "name": ".joke — Mengambil lelucon acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-dadjoke",
+      "command": ".dadjoke",
+      "name": ".dadjoke — Mengambil dad joke",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-quote",
+      "command": ".quote",
+      "name": ".quote — Kutipan singkat berbahasa Indonesia",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-fact",
+      "command": ".fact",
+      "name": ".fact — Fakta pengetahuan acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-trivia",
+      "command": ".trivia",
+      "name": ".trivia — Pertanyaan trivia acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-riddle",
+      "command": ".riddle",
+      "name": ".riddle — Teka-teki acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-eightball",
+      "command": ".eightball",
+      "name": ".eightball — Jawaban acak ala Magic 8 Ball",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-coinflip",
+      "command": ".coinflip",
+      "name": ".coinflip — Permainan lempar koin",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-dice",
+      "command": ".dice",
+      "name": ".dice — Lempar dadu",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-choose",
+      "command": ".choose",
+      "name": ".choose — Memilih satu opsi secara acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-rps",
+      "command": ".rps",
+      "name": ".rps — Permainan batu-gunting-kertas",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-dog",
+      "command": ".dog",
+      "name": ".dog — Tautan foto anjing acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-cat",
+      "command": ".cat",
+      "name": ".cat — Tautan foto kucing acak",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-meme",
+      "command": ".meme",
+      "name": ".meme — Mencari meme berdasarkan topik",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-server",
+      "command": ".server",
+      "name": ".server — Informasi runtime server bot",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-botstatus",
+      "command": ".botstatus",
+      "name": ".botstatus — Status bot dan statistik ringkas",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-timeid",
+      "command": ".timeid",
+      "name": ".timeid — Waktu Indonesia bagian barat",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-dateid",
+      "command": ".dateid",
+      "name": ".dateid — Tanggal Indonesia",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-define",
+      "command": ".define",
+      "name": ".define — Mencari definisi kata bahasa Inggris",
+      "category": "ai-bot",
+      "group": "bot-command"
+    },
+    {
+      "slug": "botcmd-commands",
+      "command": ".commands",
+      "name": ".commands — Daftar 50 perintah tambahan",
+      "category": "ai-bot",
+      "group": "bot-command"
+    }
+  ],
+  "botCommands": [
+    {
+      "name": "pin",
+      "description": "Mencari gambar melalui tautan pencarian",
+      "usage": ".pin Naruto #7",
+      "command": ".pin"
+    },
+    {
+      "name": "s",
+      "description": "Konversi gambar ke stiker; memerlukan dukungan media",
+      "usage": ".s (balas gambar)",
+      "command": ".s"
+    },
+    {
+      "name": "toimg",
+      "description": "Konversi stiker ke gambar; memerlukan dukungan media",
+      "usage": ".toimg (balas stiker)",
+      "command": ".toimg"
+    },
+    {
+      "name": "anime",
+      "description": "Mencari informasi anime",
+      "usage": ".anime Naruto",
+      "command": ".anime"
+    },
+    {
+      "name": "manga",
+      "description": "Mencari informasi manga",
+      "usage": ".manga One Piece",
+      "command": ".manga"
+    },
+    {
+      "name": "randomanime",
+      "description": "Rekomendasi anime acak",
+      "usage": ".randomanime",
+      "command": ".randomanime"
+    },
+    {
+      "name": "randommanga",
+      "description": "Rekomendasi manga acak",
+      "usage": ".randommanga",
+      "command": ".randommanga"
+    },
+    {
+      "name": "topanime",
+      "description": "Melihat daftar anime populer",
+      "usage": ".topanime",
+      "command": ".topanime"
+    },
+    {
+      "name": "character",
+      "description": "Mencari karakter anime",
+      "usage": ".character Naruto",
+      "command": ".character"
+    },
+    {
+      "name": "ai",
+      "description": "Bertanya langsung kepada AI dari chat",
+      "usage": ".ai pertanyaan",
+      "command": ".ai"
+    },
+    {
+      "name": "pokemon",
+      "description": "Informasi Pokémon berdasarkan nama",
+      "usage": ".pokemon pikachu",
+      "command": ".pokemon"
+    },
+    {
+      "name": "randompokemon",
+      "description": "Memilih Pokémon secara acak",
+      "usage": ".randompokemon",
+      "command": ".randompokemon"
+    },
+    {
+      "name": "pokemonmove",
+      "description": "Informasi jurus Pokémon",
+      "usage": ".pokemonmove thunderbolt",
+      "command": ".pokemonmove"
+    },
+    {
+      "name": "github",
+      "description": "Mencari profil GitHub",
+      "usage": ".github octocat",
+      "command": ".github"
+    },
+    {
+      "name": "repo",
+      "description": "Informasi repositori GitHub",
+      "usage": ".repo owner/nama-repo",
+      "command": ".repo"
+    },
+    {
+      "name": "npm",
+      "description": "Informasi paket npm",
+      "usage": ".npm express",
+      "command": ".npm"
+    },
+    {
+      "name": "book",
+      "description": "Mencari buku melalui Open Library",
+      "usage": ".book harry potter",
+      "command": ".book"
+    },
+    {
+      "name": "author",
+      "description": "Mencari penulis melalui Open Library",
+      "usage": ".author Andrea Hirata",
+      "command": ".author"
+    },
+    {
+      "name": "country",
+      "description": "Informasi negara",
+      "usage": ".country Indonesia",
+      "command": ".country"
+    },
+    {
+      "name": "university",
+      "description": "Mencari universitas berdasarkan negara",
+      "usage": ".university Indonesia",
+      "command": ".university"
+    },
+    {
+      "name": "weather",
+      "description": "Cuaca saat ini melalui layanan publik",
+      "usage": ".weather Banyuwangi",
+      "command": ".weather"
+    },
+    {
+      "name": "earthquake",
+      "description": "Informasi gempa terkini BMKG",
+      "usage": ".earthquake",
+      "command": ".earthquake"
+    },
+    {
+      "name": "iss",
+      "description": "Posisi Stasiun Luar Angkasa Internasional",
+      "usage": ".iss",
+      "command": ".iss"
+    },
+    {
+      "name": "wiki",
+      "description": "Ringkasan halaman Wikipedia",
+      "usage": ".wiki Naruto",
+      "command": ".wiki"
+    },
+    {
+      "name": "news",
+      "description": "Mencari berita berdasarkan topik",
+      "usage": ".news teknologi",
+      "command": ".news"
+    },
+    {
+      "name": "search",
+      "description": "Membuat tautan pencarian web",
+      "usage": ".search topik",
+      "command": ".search"
+    },
+    {
+      "name": "yt",
+      "description": "Mencari video di YouTube",
+      "usage": ".yt tutorial JavaScript",
+      "command": ".yt"
+    },
+    {
+      "name": "reddit",
+      "description": "Mencari diskusi di Reddit",
+      "usage": ".reddit Android",
+      "command": ".reddit"
+    },
+    {
+      "name": "stack",
+      "description": "Mencari jawaban di Stack Overflow",
+      "usage": ".stack JavaScript fetch",
+      "command": ".stack"
+    },
+    {
+      "name": "docs",
+      "description": "Mencari dokumentasi pemrograman",
+      "usage": ".docs CSS grid",
+      "command": ".docs"
+    },
+    {
+      "name": "joke",
+      "description": "Mengambil lelucon acak",
+      "usage": ".joke",
+      "command": ".joke"
+    },
+    {
+      "name": "dadjoke",
+      "description": "Mengambil dad joke",
+      "usage": ".dadjoke",
+      "command": ".dadjoke"
+    },
+    {
+      "name": "quote",
+      "description": "Kutipan singkat berbahasa Indonesia",
+      "usage": ".quote",
+      "command": ".quote"
+    },
+    {
+      "name": "fact",
+      "description": "Fakta pengetahuan acak",
+      "usage": ".fact",
+      "command": ".fact"
+    },
+    {
+      "name": "trivia",
+      "description": "Pertanyaan trivia acak",
+      "usage": ".trivia",
+      "command": ".trivia"
+    },
+    {
+      "name": "riddle",
+      "description": "Teka-teki acak",
+      "usage": ".riddle",
+      "command": ".riddle"
+    },
+    {
+      "name": "eightball",
+      "description": "Jawaban acak ala Magic 8 Ball",
+      "usage": ".eightball pertanyaan",
+      "command": ".eightball"
+    },
+    {
+      "name": "coinflip",
+      "description": "Permainan lempar koin",
+      "usage": ".coinflip",
+      "command": ".coinflip"
+    },
+    {
+      "name": "dice",
+      "description": "Lempar dadu",
+      "usage": ".dice 2",
+      "command": ".dice"
+    },
+    {
+      "name": "choose",
+      "description": "Memilih satu opsi secara acak",
+      "usage": ".choose merah | biru | hijau",
+      "command": ".choose"
+    },
+    {
+      "name": "rps",
+      "description": "Permainan batu-gunting-kertas",
+      "usage": ".rps batu",
+      "command": ".rps"
+    },
+    {
+      "name": "dog",
+      "description": "Tautan foto anjing acak",
+      "usage": ".dog",
+      "command": ".dog"
+    },
+    {
+      "name": "cat",
+      "description": "Tautan foto kucing acak",
+      "usage": ".cat",
+      "command": ".cat"
+    },
+    {
+      "name": "meme",
+      "description": "Mencari meme berdasarkan topik",
+      "usage": ".meme kucing",
+      "command": ".meme"
+    },
+    {
+      "name": "server",
+      "description": "Informasi runtime server bot",
+      "usage": ".server",
+      "command": ".server"
+    },
+    {
+      "name": "botstatus",
+      "description": "Status bot dan statistik ringkas",
+      "usage": ".botstatus",
+      "command": ".botstatus"
+    },
+    {
+      "name": "timeid",
+      "description": "Waktu Indonesia bagian barat",
+      "usage": ".timeid",
+      "command": ".timeid"
+    },
+    {
+      "name": "dateid",
+      "description": "Tanggal Indonesia",
+      "usage": ".dateid",
+      "command": ".dateid"
+    },
+    {
+      "name": "define",
+      "description": "Mencari definisi kata bahasa Inggris",
+      "usage": ".define resilient",
+      "command": ".define"
+    },
+    {
+      "name": "commands",
+      "description": "Daftar 50 perintah tambahan",
+      "usage": ".commands",
+      "command": ".commands"
+    }
+  ],
+  "aiCommands": [
+    {
+      "name": "ai-story",
+      "command": ".ai-story"
+    },
+    {
+      "name": "ai-novel-outline",
+      "command": ".ai-novel-outline"
+    },
+    {
+      "name": "ai-poem",
+      "command": ".ai-poem"
+    },
+    {
+      "name": "ai-pantun",
+      "command": ".ai-pantun"
+    },
+    {
+      "name": "ai-caption",
+      "command": ".ai-caption"
+    },
+    {
+      "name": "ai-article",
+      "command": ".ai-article"
+    },
+    {
+      "name": "ai-summary",
+      "command": ".ai-summary"
+    },
+    {
+      "name": "ai-paraphrase",
+      "command": ".ai-paraphrase"
+    },
+    {
+      "name": "ai-translate",
+      "command": ".ai-translate"
+    },
+    {
+      "name": "ai-explain",
+      "command": ".ai-explain"
+    },
+    {
+      "name": "ai-code-helper",
+      "command": ".ai-code-helper"
+    },
+    {
+      "name": "ai-ideas",
+      "command": ".ai-ideas"
+    },
+    {
+      "name": "ai-product-copy",
+      "command": ".ai-product-copy"
+    },
+    {
+      "name": "ai-bio",
+      "command": ".ai-bio"
+    },
+    {
+      "name": "ai-email",
+      "command": ".ai-email"
+    },
+    {
+      "name": "ai-video-script",
+      "command": ".ai-video-script"
+    },
+    {
+      "name": "ai-hashtags",
+      "command": ".ai-hashtags"
+    },
+    {
+      "name": "ai-title",
+      "command": ".ai-title"
+    },
+    {
+      "name": "ai-dialogue",
+      "command": ".ai-dialogue"
+    },
+    {
+      "name": "ai-study-notes",
+      "command": ".ai-study-notes"
+    },
+    {
+      "name": "ai-mindmap",
+      "command": ".ai-mindmap"
+    },
+    {
+      "name": "ai-question-maker",
+      "command": ".ai-question-maker"
+    },
+    {
+      "name": "ai-ad-copy",
+      "command": ".ai-ad-copy"
+    },
+    {
+      "name": "ai-lesson-plan",
+      "command": ".ai-lesson-plan"
+    },
+    {
+      "name": "ai-character-profile",
+      "command": ".ai-character-profile"
+    }
+  ],
+  "localCommands": [
+    {
+      "name": "sentence-counter",
+      "command": ".sentence-counter"
+    },
+    {
+      "name": "paragraph-counter",
+      "command": ".paragraph-counter"
+    },
+    {
+      "name": "reading-time",
+      "command": ".reading-time"
+    },
+    {
+      "name": "character-frequency",
+      "command": ".character-frequency"
+    },
+    {
+      "name": "remove-diacritics",
+      "command": ".remove-diacritics"
+    },
+    {
+      "name": "unicode-normalizer",
+      "command": ".unicode-normalizer"
+    },
+    {
+      "name": "smart-quotes",
+      "command": ".smart-quotes"
+    },
+    {
+      "name": "strip-control-chars",
+      "command": ".strip-control-chars"
+    },
+    {
+      "name": "extract-hashtags",
+      "command": ".extract-hashtags"
+    },
+    {
+      "name": "extract-mentions",
+      "command": ".extract-mentions"
+    },
+    {
+      "name": "extract-phone",
+      "command": ".extract-phone"
+    },
+    {
+      "name": "extract-numbers",
+      "command": ".extract-numbers"
+    },
+    {
+      "name": "extract-dates",
+      "command": ".extract-dates"
+    },
+    {
+      "name": "initials-generator",
+      "command": ".initials-generator"
+    },
+    {
+      "name": "text-wrap",
+      "command": ".text-wrap"
+    },
+    {
+      "name": "text-prefixer",
+      "command": ".text-prefixer"
+    },
+    {
+      "name": "text-suffixer",
+      "command": ".text-suffixer"
+    },
+    {
+      "name": "list-numberer",
+      "command": ".list-numberer"
+    },
+    {
+      "name": "list-bulletizer",
+      "command": ".list-bulletizer"
+    },
+    {
+      "name": "random-choice",
+      "command": ".random-choice"
+    },
+    {
+      "name": "text-repeater",
+      "command": ".text-repeater"
+    },
+    {
+      "name": "template-filler",
+      "command": ".template-filler"
+    },
+    {
+      "name": "csv-to-markdown-table",
+      "command": ".csv-to-markdown-table"
+    },
+    {
+      "name": "json-to-typescript",
+      "command": ".json-to-typescript"
+    },
+    {
+      "name": "line-numberer",
+      "command": ".line-numberer"
+    }
+  ],
+  "groupCommands": [
+    {
+      "name": "groupmenu",
+      "command": ".groupmenu",
+      "description": "Daftar perintah grup",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "groupinfo",
+      "command": ".groupinfo",
+      "description": "Info grup",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "admins",
+      "command": ".admins",
+      "description": "Daftar admin",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "members",
+      "command": ".members",
+      "description": "Jumlah anggota",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "welcome",
+      "command": ".welcome",
+      "description": "Aktif/nonaktif pesan anggota masuk",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "setwelcome",
+      "command": ".setwelcome",
+      "description": "Atur pesan sambutan",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "goodbye",
+      "command": ".goodbye",
+      "description": "Aktif/nonaktif pesan anggota keluar",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "setgoodbye",
+      "command": ".setgoodbye",
+      "description": "Atur pesan keluar",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "antilink",
+      "command": ".antilink",
+      "description": "Aktif/nonaktif anti-link",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "antispam",
+      "command": ".antispam",
+      "description": "Aktif/nonaktif anti-spam",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "antiflood",
+      "command": ".antiflood",
+      "description": "Aktif/nonaktif anti-flood",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "slowmode",
+      "command": ".slowmode",
+      "description": "Atur jeda pesan",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "setrules",
+      "command": ".setrules",
+      "description": "Atur peraturan grup",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "rules",
+      "command": ".rules",
+      "description": "Lihat peraturan",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "linkgroup",
+      "command": ".linkgroup",
+      "description": "Tautan undangan grup",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "tagall",
+      "command": ".tagall",
+      "description": "Tag semua anggota",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "hidetag",
+      "command": ".hidetag",
+      "description": "Tag anggota tanpa daftar nama",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "poll",
+      "command": ".poll",
+      "description": "Buat polling",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "close",
+      "command": ".close",
+      "description": "Batasi kirim pesan",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "open",
+      "command": ".open",
+      "description": "Buka kirim pesan",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "kick",
+      "command": ".kick",
+      "description": "Keluarkan anggota (reply/ID)",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "promote",
+      "command": ".promote",
+      "description": "Jadikan admin (reply/ID)",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "demote",
+      "command": ".demote",
+      "description": "Cabut admin (reply/ID)",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "mute",
+      "command": ".mute",
+      "description": "Bisukan anggota (reply/ID)",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    },
+    {
+      "name": "unmute",
+      "command": ".unmute",
+      "description": "Buka bisu anggota (reply/ID)",
+      "platforms": [
+        "whatsapp",
+        "telegram"
+      ]
+    }
+  ],
+  "notes": [
+    "Menu TikTok tidak menampilkan fitur grup.",
+    "WhatsApp dan Telegram memiliki 25 perintah grup. Setiap tindakan moderasi membutuhkan izin admin yang sesuai.",
+    "Ketersediaan fitur media bergantung pada jenis lampiran yang diterima dan dukungan API platform; TikTok Bridge saat ini hanya mengirim teks."
+  ]
+}

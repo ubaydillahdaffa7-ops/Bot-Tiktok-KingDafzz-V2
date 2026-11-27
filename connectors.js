@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, getDb, logActivity, persist } from './store.js';
 import { handleExternalMessage, sendTikTokText } from './bot.js';
+import { handleGroupMessage, groupMemberNotice } from './group-manager.js';
 
 const telegramState = {
   running: false,
@@ -12,6 +13,7 @@ const telegramState = {
   lastUpdateAt: null
 };
 let telegramLoopPromise = null;
+let telegramBotId = 0;
 let telegramAbort = null;
 
 const whatsappState = {
@@ -79,18 +81,35 @@ export async function sendTelegramText(chatId, text) {
 async function processTelegramUpdate(update) {
   const message = update?.message || update?.edited_message;
   if (!message || message.from?.is_bot || !message.chat?.id) return;
-  // Keep the default bot private-chat only; group replies need separate opt-in and moderation.
-  if (message.chat.type !== 'private') return;
   const text = String(textOf(message) || '').trim();
+  const chatId = String(message.chat.id);
+  const send = (id, reply) => sendTelegramText(id, reply);
+  if (message.chat.type !== 'private') {
+    for (const joined of message.new_chat_members || []) await groupMemberNotice({ chatId, platform: 'telegram', user: joined.username || joined.first_name || joined.id, group: message.chat.title || 'grup', joined: true, send }).catch(() => {});
+    if (message.left_chat_member) await groupMemberNotice({ chatId, platform: 'telegram', user: message.left_chat_member.username || message.left_chat_member.first_name || message.left_chat_member.id, group: message.chat.title || 'grup', joined: false, send }).catch(() => {});
+    const member = await telegramRequest('getChatMember', { chat_id: chatId, user_id: message.from.id }).catch(() => null);
+    const botMember = await telegramRequest('getChatMember', { chat_id: chatId, user_id: telegramBotId }).catch(() => null);
+    const admins = await telegramRequest('getChatAdministrators', { chat_id: chatId }).catch(() => []);
+    const action = async (kind, data = {}) => {
+      const target = String(data.target || message.reply_to_message?.from?.id || '').replace(/^@/, '');
+      if (kind === 'delete') { await telegramRequest('deleteMessage', {}, { body: { chat_id: chatId, message_id: message.message_id } }); return 'Pesan dihapus.'; }
+      if (kind === 'poll') { await telegramRequest('sendPoll', {}, { body: { chat_id: chatId, question: data.question, options: data.options } }); return 'Polling dibuat.'; }
+      if (kind === 'close' || kind === 'open') { await telegramRequest('setChatPermissions', {}, { body: { chat_id: chatId, permissions: kind === 'close' ? { can_send_messages: false } : { can_send_messages: true, can_send_other_messages: true, can_add_web_page_previews: true } } }); return kind === 'close' ? 'Grup dibatasi.' : 'Grup dibuka.'; }
+      if (!target || !/^\d+$/.test(target)) return 'Balas pesan anggota atau masukkan ID numerik.';
+      if (kind === 'kick') { await telegramRequest('banChatMember', {}, { body: { chat_id: chatId, user_id: Number(target) } }); return 'Anggota dikeluarkan.'; }
+      if (kind === 'mute') { await telegramRequest('restrictChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), permissions: { can_send_messages: false, can_send_other_messages: false } } }); return 'Anggota dibisukan.'; }
+      if (kind === 'unmute') { await telegramRequest('restrictChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), permissions: { can_send_messages: true, can_send_other_messages: true } } }); return 'Batasan anggota dibuka.'; }
+      if (kind === 'promote' || kind === 'demote') { await telegramRequest('promoteChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), can_manage_chat: kind === 'promote', can_delete_messages: kind === 'promote', can_invite_users: kind === 'promote' } }); return 'Status admin diperbarui.'; }
+      if (kind === 'tagall' || kind === 'hidetag') return 'Telegram Bot API tidak menyediakan daftar seluruh anggota grup untuk tag massal.';
+      return 'Aksi tidak didukung.';
+    };
+    const handled = await handleGroupMessage({ platform: 'telegram', chatId, text, senderId: String(message.from.id), senderName: message.from.username || message.from.first_name, isAdmin: ['administrator','creator'].includes(member?.status), isBotAdmin: ['administrator','creator'].includes(botMember?.status), memberCount: await telegramRequest('getChatMemberCount', { chat_id: chatId }).catch(() => null), admins: admins.map(x => x.user?.username || x.user?.first_name || String(x.user?.id)), inviteLink: (await telegramRequest('exportChatInviteLink', { chat_id: chatId }).catch(() => '')), replyTo: message.reply_to_message?.from?.id || '', send, action });
+    if (handled) return;
+    if (text.startsWith('.')) return handleExternalMessage({ platform: 'telegram', conversationId: chatId, senderId: String(message.from?.id || chatId), messageId: `telegram:${update.update_id}`, text, messageType: message.photo || message.document ? 'media' : 'text' }, send);
+    return;
+  }
   if (!text) return;
-  await handleExternalMessage({
-    platform: 'telegram',
-    conversationId: String(message.chat.id),
-    senderId: String(message.from?.id || message.chat.id),
-    messageId: `telegram:${update.update_id}`,
-    text,
-    messageType: message.photo || message.document ? 'media' : 'text'
-  }, (chatId, reply) => sendTelegramText(chatId, reply));
+  await handleExternalMessage({ platform: 'telegram', conversationId: chatId, senderId: String(message.from?.id || chatId), messageId: `telegram:${update.update_id}`, text, messageType: message.photo || message.document ? 'media' : 'text' }, send);
 }
 
 export async function stopTelegramPolling() {
@@ -113,6 +132,7 @@ export async function startTelegramPolling() {
     await telegramRequest('deleteWebhook', {}, { body: { drop_pending_updates: false } });
   }
 
+  telegramBotId = Number(identity.bot.id || 0);
   telegramState.username = identity.bot.username || '';
   telegramState.displayName = [identity.bot.first_name, identity.bot.last_name].filter(Boolean).join(' ');
   telegramState.lastError = '';
@@ -259,15 +279,51 @@ export async function startWhatsApp(phoneNumber = '') {
         }
       }
     });
+    socket.ev.on('group-participants.update', async update => {
+      const metadata = await socket.groupMetadata(update.id).catch(() => null);
+      for (const participant of update.participants || []) {
+        const joined = update.action === 'add';
+        if (!joined && update.action !== 'remove') continue;
+        await groupMemberNotice({ chatId: update.id, platform: 'whatsapp', user: participant.split('@')[0], group: metadata?.subject || 'grup', joined, send: (id, text) => sendWhatsAppText(id, text) }).catch(error => console.warn('[whatsapp-group-notice]', error.message));
+      }
+    });
     socket.ev.on('messages.upsert', async event => {
       if (event.type !== 'notify') return;
       for (const item of event.messages || []) {
         const jid = item.key?.remoteJid || '';
-        if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@g.us') || jid.endsWith('@broadcast')) continue;
+        if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
         const body = item.message || {};
         const messageText = String(textOf(body) || '').trim();
-        if (!messageText) continue;
         try {
+          if (jid.endsWith('@g.us')) {
+            const metadata = await socket.groupMetadata(jid).catch(() => null);
+            const participant = item.key?.participant || '';
+            const actor = metadata?.participants?.find(x => x.id === participant || x.id?.split(':')[0] === participant.split(':')[0]);
+            const botId = socket.user?.id || '';
+            const botParticipant = metadata?.participants?.find(x => x.id === botId || x.id?.split(':')[0] === botId.split(':')[0] || x.id?.split('@')[0] === botId.split('@')[0]);
+            const admins = (metadata?.participants || []).filter(x => x.admin || x.isAdmin).map(x => x.id);
+            const action = async (kind, data = {}) => {
+              const targetRaw = String(data.target || '').trim();
+              const target = targetRaw.includes('@') ? targetRaw : (/^\d{8,15}$/.test(targetRaw) ? `${targetRaw}@s.whatsapp.net` : '');
+              if (kind === 'delete') { await socket.sendMessage(jid, { delete: item.key }); return 'Pesan dihapus.'; }
+              if (kind === 'poll') { await socket.sendMessage(jid, { poll: { name: data.question, values: data.options, selectableCount: 1 } }); return 'Polling dibuat.'; }
+              if (kind === 'tagall' || kind === 'hidetag') { const ids = (metadata?.participants || []).map(x => x.id); await socket.sendMessage(jid, { text: kind === 'tagall' ? ids.map(x => `@${x.split('@')[0]}`).join(' ') : 'Pengumuman grup', mentions: ids }); return 'Anggota ditandai.'; }
+              if (kind === 'close' || kind === 'open') { await socket.groupSettingUpdate(jid, kind === 'close' ? 'announcement' : 'not_announcement'); return kind === 'close' ? 'Grup hanya admin yang dapat mengirim pesan.' : 'Semua anggota dapat mengirim pesan.'; }
+              if (!target || !target.includes('@')) return 'Balas pesan anggota atau gunakan nomor/ID WhatsApp.';
+              if (kind === 'kick') await socket.groupParticipantsUpdate(jid, [target], 'remove');
+              else if (kind === 'promote') await socket.groupParticipantsUpdate(jid, [target], 'promote');
+              else if (kind === 'demote') await socket.groupParticipantsUpdate(jid, [target], 'demote');
+              else return 'Aksi tidak didukung konektor ini.';
+              return 'Aksi grup berhasil dikirim ke WhatsApp.';
+            };
+            const handled = await handleGroupMessage({ platform: 'whatsapp', chatId: jid, text: messageText, senderId: participant, senderName: actor?.name || participant, isAdmin: Boolean(actor?.admin || actor?.isAdmin), isBotAdmin: Boolean(botParticipant?.admin || botParticipant?.isAdmin), memberCount: metadata?.participants?.length, admins, inviteLink: await socket.groupInviteCode(jid).then(code => `https://chat.whatsapp.com/${code}`).catch(() => ''), replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '', send: (id, reply) => sendWhatsAppText(id, reply), action });
+            if (handled) continue;
+            if (messageText.startsWith('.')) {
+              await handleExternalMessage({ platform: 'whatsapp', conversationId: jid, senderId: participant, messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`, text: messageText, messageType: 'text' }, (chatId, reply) => sendWhatsAppText(chatId, reply));
+            }
+            continue;
+          }
+          if (!messageText) continue;
           await handleExternalMessage({
             platform: 'whatsapp',
             conversationId: jid,
