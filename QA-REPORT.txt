@@ -82,3 +82,14 @@ PERBAIKAN REGRESI TAMPILAN DAN BUILD (27 NOV 2026)
 - Uji unit dan pemeriksaan sintaks dilakukan ulang setelah perubahan; ini bukan pengganti Docker build/deploy Render atau uji akun nyata.
 
 PATCH 2026-11-27: Fixed fail-open scroll reveal behavior. Critical BOT platform chooser and all three SVG platform cards are forced visible; reveal animation no longer uses a hidden-until-observed state. Render live deployment remains to be verified by the owner.
+
+
+PATCH DATABASE FAILOVER (27 NOV 2026)
+---------------------------------------
+- Store mendukung sampai empat PostgreSQL-compatible: Neon, Supabase, Aiven, Prisma Postgres.
+- Snapshot JSON aplikasi direplikasi ke semua database yang dapat dijangkau, dengan revision monotonik.
+- Saat startup, aplikasi memilih snapshot revision tertinggi lalu menyinkronkan snapshot ke database online.
+- Jika satu provider gagal, penulisan dicoba ke provider lainnya; jika semuanya gagal, persist mengembalikan error dan menyimpan salinan darurat lokal best-effort.
+- Sesi login admin disimpan dalam tabel PostgreSQL dan direplikasi ke provider yang aktif.
+- DATABASE_URL_NEON, DATABASE_URL_SUPABASE, DATABASE_URL_AIVEN, DATABASE_URL_PRISMA; DATABASE_URL lama tetap didukung.
+- Belum diuji terhadap akun/provider cloud nyata. Replikasi best-effort, bukan konsensus/strong consistency. Direkomendasikan satu instance aplikasi.

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
-import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
+import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword, hasDatabase, getDatabaseStatus, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession } from './store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -28,9 +28,24 @@ app.use((req, res, next) => {
 });
 
 const sessionSecret = await getSessionSecret();
+class ReplicatedPostgresSessionStore extends session.Store {
+  get(sid, callback) {
+    getStoredSession(sid).then(value => callback(null, value)).catch(error => callback(error));
+  }
+  set(sid, sess, callback = () => {}) {
+    setStoredSession(sid, sess).then(() => callback(null)).catch(error => callback(error));
+  }
+  touch(sid, sess, callback = () => {}) {
+    touchStoredSession(sid, sess).then(() => callback(null)).catch(error => callback(error));
+  }
+  destroy(sid, callback = () => {}) {
+    destroyStoredSession(sid).then(() => callback(null)).catch(error => callback(error));
+  }
+}
 app.use(session({
   name: 'dafzz.admin',
   secret: sessionSecret,
+  store: hasDatabase() ? new ReplicatedPostgresSessionStore() : undefined,
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -233,7 +248,7 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
     stats: db.stats,
     bridge,
     bot: { enabled: db.settings.botEnabled !== false, webhookPath: '/webhooks/tiktok', activeSessions, storedResults },
-    storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
+    storage: { location: 'PostgreSQL replicated (Neon/Supabase/Aiven/Prisma) with local emergency cache', database: getDatabaseStatus(), activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
       mode: aiMode,

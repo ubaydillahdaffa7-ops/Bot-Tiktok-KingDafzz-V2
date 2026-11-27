@@ -41,3 +41,8 @@ RENDER DOCKER BUILD
 - PORT=3000 konsisten dengan ENV, EXPOSE, dan server.js.
 - TikTok Bridge harus dijalankan sebagai service terpisah; docker-compose.yml tidak dijalankan otomatis oleh satu Web Service Render.
 - Pastikan log deploy terbaru memperlihatkan langkah pemasangan git sebelum npm install.
+
+
+DATABASE CLOUD FAILOVER
+-----------------------
+Mendukung hingga empat PostgreSQL-compatible sekaligus: Neon, Supabase, Aiven, dan Prisma Postgres. Isi DATABASE_URL_NEON, DATABASE_URL_SUPABASE, DATABASE_URL_AIVEN, DATABASE_URL_PRISMA di Render Environment. Semua database yang diisi menerima replika data. Jika satu provider gagal, provider lain tetap dicoba. Saat startup, revision data paling baru dipakai dan disinkronkan ke provider yang tersedia. Sesi login admin juga direplikasi. Ini best-effort replication, bukan konsensus database HA; gunakan satu instance aplikasi. Semua provider mati berarti tidak ada jaminan penyimpanan cloud. SESSION_SECRET dan ADMIN_SETUP_TOKEN harus tetap di Render Environment. Jangan commit URL rahasia ke GitHub.

@@ -206,3 +206,30 @@ Untuk port, image menetapkan `PORT=3000`, `EXPOSE 3000`, dan server membaca `pro
 TikTok Bridge tidak otomatis dijalankan oleh satu Render Web Service. Jalankan bridge sebagai service terpisah atau gunakan deployment Docker Compose pada host yang mendukung Compose; kemudian isi `TIKTOK_BRIDGE_URL` dengan alamat internal yang benar-benar dapat dijangkau dari service utama. Jangan isi alamat bridge sebelum service tersebut tersedia.
 
 Catatan: perbaikan Dockerfile mengatasi kebutuhan executable Git pada tahap npm install, tetapi keberhasilan deploy tetap harus dikonfirmasi dari log build Render terbaru.
+
+
+## Database cloud gratis: replikasi dan failover otomatis
+
+Versi ini mendukung hingga empat layanan **PostgreSQL-compatible** secara bersamaan. Contoh provider yang dapat dipakai:
+
+1. Neon
+2. Supabase
+3. Aiven PostgreSQL
+4. Prisma Postgres
+
+Buat database sendiri pada masing-masing layanan lalu salin connection string PostgreSQL-nya ke Render → Environment:
+
+- `DATABASE_URL_NEON`
+- `DATABASE_URL_SUPABASE`
+- `DATABASE_URL_AIVEN`
+- `DATABASE_URL_PRISMA`
+
+Cukup isi satu provider untuk mulai; provider lain opsional. Semua URL yang diisi menerima salinan data yang sama. Saat salah satu database gagal, penulisan tetap dicoba ke provider lainnya. Saat aplikasi start, data dengan revision tertinggi dipilih lalu disalin ke database lain yang dapat dijangkau. Sesi login admin juga disimpan dan direplikasi pada database yang aktif.
+
+**Penting:** ini replikasi best-effort, bukan layanan database cluster dengan konsensus/strong consistency. Gunakan satu instance Render untuk aplikasi ini. Jika seluruh database mati atau kuota habis, aplikasi tidak dapat menjamin data terbaru tersimpan ke cloud; salinan lokal hanya cadangan sementara dan filesystem Render Free tidak permanen. Provider harus PostgreSQL-compatible; MongoDB, Firebase, Turso, dan Redis tidak dapat dimasukkan pada URL ini.
+
+Setelah menambah/mengganti connection string di Render, lakukan deploy ulang. Tidak perlu mengedit file lagi untuk mengganti provider: ubah nilai Environment Variables saja. Jangan pernah commit connection string ke GitHub. Gunakan SSL connection string resmi masing-masing provider.
+
+`SESSION_SECRET` dan `ADMIN_SETUP_TOKEN` harus berupa nilai tetap di Render Environment. Jangan mengacaknya saat restart. `ADMIN_SETUP_TOKEN` hanya diperlukan saat pembuatan admin pertama kali.
+
+Database gratis memiliki batas kuota, idle pause, dan aturan yang dapat berubah. Periksa ketentuan terbaru sebelum mengandalkannya untuk data penting. Simpan backup ekspor berkala di luar empat database ini.
