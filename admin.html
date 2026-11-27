@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <title>DAFZZ - Konfigurasi Bot</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-rail rail-one" aria-hidden="true"></div>
+  <div class="ambient-rail rail-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand" aria-label="DAFZZ"><button class="brand-mark info-trigger" type="button" data-admin-info-trigger aria-label="Buka Info Admin" title="Info Admin">D</button><a class="brand-name" href="/">DAFZZ<span class="brand-blue">-TOOLS</span></a></div>
+    <nav aria-label="Navigasi utama">
+      <a class="config-nav-link menu-nav-link" href="/" aria-label="Tools" title="Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 17.5 9.5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m13 8 3 3"/></svg><span>Tools</span></a>
+      <a class="config-nav-link bot-nav-link" href="/bot" aria-label="BOT" title="BOT"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 11v5M22 11v5"/></svg><span>BOT</span></a>
+      <a class="config-nav-link advanced-nav-link" href="/admin" aria-label="Lanjutan" title="Lanjutan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Lanjutan</span></a>
+    </nav>
+    <span class="admin-mark">BOT CONTROL</span>
+  </header>
+<div class="admin-info-dialog" id="adminInfoDialog" role="dialog" aria-modal="true" aria-labelledby="adminInfoTitle" tabindex="-1" hidden>
+  <div class="admin-info-card">
+    <div class="admin-info-head"><div><p class="eyebrow">DAFZZ / DEVELOPER INFORMATION</p><h2 id="adminInfoTitle">Info Admin</h2></div><button class="admin-info-close" type="button" data-admin-info-close aria-label="Tutup">×</button></div>
+    <div class="admin-info-owner"><span class="admin-info-avatar">D</span><div><small>OWNER</small><strong>𓆩 ᖽᐸɪղᘜ ༒ ᙃᴀ̷𝖿ᴢᴢ 𓆪</strong></div></div>
+    <div class="admin-info-block"><span>PROJECT</span><a href="https://portofolio-dafzz-stlr.onrender.com" target="_blank" rel="noopener noreferrer">portofolio-dafzz-stlr.onrender.com</a><a href="https://belajar-si-qjko.onrender.com" target="_blank" rel="noopener noreferrer">belajar-si-qjko.onrender.com</a></div>
+    <div class="admin-info-block"><span>LAPORAN BUG</span><a class="admin-info-report" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=ubaydillahdaffa7%40gmail.com&amp;su=Laporan%20Bug%20DAFZZ-TOOLS" target="_blank" rel="noopener noreferrer"><strong>Laporkan bug via Gmail</strong><span>↗</span></a><small>Tujuan laporan: ubaydillahdaffa7@gmail.com</small></div>
+    <div class="admin-info-block"><span>TIKTOK DM</span><a href="https://www.tiktok.com/@.root_403_access" target="_blank" rel="noopener noreferrer">tiktok.com/@.root_403_access</a></div>
+    <p class="admin-info-foot">DAFZZ-TOOLS · ADMIN INFORMATION</p>
+  </div>
+</div>
+  <main class="container admin-container">
+    <section id="authPanel" class="auth-panel hidden">
+      <p class="eyebrow">DAFZZ CONTROL PANEL</p>
+      <h1 id="authTitle">Konfigurasi administrator</h1>
+      <p class="muted" id="authDescription">Masuk untuk mengelola koneksi TikTok, AI, dan katalog tools.</p>
+      <form id="authForm" class="workspace auth-form">
+        <div class="control hidden" id="setupTokenWrap">
+          <label class="control-label" for="setupToken">Token setup sekali pakai</label>
+          <input class="field" type="password" id="setupToken" autocomplete="off" minlength="24">
+          <p class="hint">Ambil token dari nilai ADMIN_SETUP_TOKEN di file .env pada server. Token ini hanya dipakai untuk membuat administrator pertama.</p>
+        </div>
+        <label class="control-label" for="adminPassword">Password administrator</label>
+        <input class="field" type="password" id="adminPassword" autocomplete="current-password" minlength="12" required>
+        <p class="hint" id="authHint">Gunakan password kuat minimal 12 karakter.</p>
+        <button class="btn primary" type="submit" id="authSubmit">Masuk</button>
+        <p class="status" id="authStatus" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="admin-heading">
+        <div>
+          <p class="eyebrow">DAFZZ BOT / CONTROL PANEL</p>
+          <h1>Konfigurasi <span>Bot.</span></h1>
+          <p class="muted">Atur koneksi TikTok, WhatsApp, Telegram, respons AI, dan pemasangan bot dalam satu panel.</p>
+        </div>
+        <div class="admin-heading-actions"><a class="btn" href="/bot">Buka Menu Bot</a><button class="btn" id="logoutBtn" type="button">Keluar</button></div>
+      </div>
+
+      <div class="metric-grid" id="metrics">
+        <article class="metric-card"><span class="metric-label">TOTAL TOOLS</span><strong id="metricTools">401</strong><small>7 kategori</small></article>
+        <article class="metric-card"><span class="metric-label">PESAN DITERIMA</span><strong id="metricReceived">0</strong><small>Pesan masuk</small></article>
+        <article class="metric-card"><span class="metric-label">BALASAN BOT</span><strong id="metricReplied">0</strong><small>Balasan lintas platform</small></article>
+        <article class="metric-card"><span class="metric-label">BALASAN AI</span><strong id="metricAiReplies">0</strong><small>Jawaban fallback AI</small></article>
+        <article class="metric-card"><span class="metric-label">HASIL TOOL</span><strong id="metricOutputs">0</strong><small>File/teks tersimpan</small></article>
+      </div>
+
+      <section class="platform-hub" aria-label="Pilih konfigurasi bot">
+        <div class="platform-hub-heading"><div><p class="eyebrow">PILIH PLATFORM</p><h2>Konfigurasi Bot</h2><p class="muted">Pilih layanan yang ingin disambungkan. Setiap bot mempunyai pengaturan dan statusnya sendiri.</p></div><span class="hub-index">03 PLATFORMS</span></div>
+        <div class="platform-picker">
+          <button class="platform-choice" type="button" data-platform-nav="tiktok" aria-controls="tiktokPanel" aria-selected="false">
+            <span class="platform-symbol tiktok-symbol">TT</span><span class="platform-choice-copy"><strong>Bot TikTok</strong><small>DM Bridge · sesi akun</small></span><span class="platform-choice-arrow">01 / 03</span>
+          </button>
+          <button class="platform-choice" type="button" data-platform-nav="whatsapp" aria-controls="whatsappPanel" aria-selected="false">
+            <span class="platform-symbol whatsapp-symbol">WA</span><span class="platform-choice-copy"><strong>Bot WhatsApp</strong><small>Pairing nomor · sesi</small></span><span class="platform-choice-arrow">02 / 03</span>
+          </button>
+          <button class="platform-choice" type="button" data-platform-nav="telegram" aria-controls="telegramPanel" aria-selected="false">
+            <span class="platform-symbol telegram-symbol">TG</span><span class="platform-choice-copy"><strong>Bot Telegram</strong><small>Bot API · token</small></span><span class="platform-choice-arrow">03 / 03</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="admin-section platform-panel" id="tiktokPanel" data-platform-panel="tiktok">
+        <div class="section-title"><div><p class="eyebrow">PLATFORM 01 / TIKTOK</p><h2>TikTok DM Bridge</h2></div><span class="status-pill" id="bridgeStatus">BELUM DIUJI</span></div>
+        <div class="connection-grid">
+          <div class="info-card">
+            <h3>Status koneksi</h3>
+            <p class="muted" id="bridgeNote">Masukkan token bridge lalu lakukan pengujian.</p>
+            <button class="btn" id="testBridgeBtn" type="button">Uji koneksi TikTok</button>
+          </div>
+          <div class="info-card">
+            <h3>Webhook internal</h3>
+            <p class="muted">Otomatis diatur oleh Docker Compose. Tidak perlu mengubahnya untuk pemasangan standar.</p>
+            <code class="copy-value" id="webhookUrl">/webhooks/tiktok</code>
+          </div>
+        </div>
+        <form id="settingsForm" class="workspace settings-form">
+          <div class="form-section-head"><h3>Kontrol bot</h3><p class="muted">Bot OFF akan mengabaikan webhook pesan baru, tanpa menghapus pengaturan atau sesi yang tersimpan.</p></div>
+          <div class="toggle-line"><div><strong>Aktifkan bot TikTok</strong><p class="muted">Nyalakan atau hentikan balasan otomatis.</p></div><label class="switch"><input id="botEnabled" type="checkbox"><span></span></label></div>
+          <div class="divider-line"></div>
+          <div class="form-section-head"><h3>Konfigurasi bridge</h3><p class="muted">Token dan secret disimpan di server, tidak dikirim ke browser setelah disimpan.</p></div>
+          <div class="control">
+            <label class="control-label" for="bridgeBaseUrl">Alamat API bridge</label>
+            <input class="field" id="bridgeBaseUrl" type="url" placeholder="http://tiktok-bridge:8000" required>
+          </div>
+          <div class="control">
+            <label class="control-label" for="bridgeApiToken">API bearer token</label>
+            <input class="field" id="bridgeApiToken" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengganti token">
+            <label class="check-row"><input type="checkbox" id="clearBridgeToken"> Hapus token tersimpan</label>
+          </div>
+          <div class="control">
+            <label class="control-label" for="webhookSecret">Webhook signing secret</label>
+            <input class="field" id="webhookSecret" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengganti secret">
+            <label class="check-row"><input type="checkbox" id="clearWebhookSecret"> Hapus secret tersimpan</label>
+          </div>
+          <div class="divider-line"></div>
+          <div class="form-section-head"><h3>Website dan halaman hasil</h3><p class="muted">URL HTTPS publik digunakan pada tautan tool yang dikirim kembali ke chat asal.</p></div>
+          <div class="control">
+            <label class="control-label" for="publicBaseUrl">URL publik DAFZZ</label>
+            <input class="field" id="publicBaseUrl" type="url" placeholder="https://domain-kamu.com">
+          </div>
+          <div class="divider-line"></div>
+          <div class="form-section-head"><h3>Konfigurasi AI</h3><p class="muted">AI digunakan otomatis saat pesan tidak cocok dengan perintah atau katalog tools.</p></div>
+          <div class="toggle-line"><div><strong>Aktifkan AI fallback</strong><p class="muted">Jika pesan tidak dikenali, bot mencoba menjawab dengan AI.</p></div><label class="switch"><input id="aiEnabled" type="checkbox"><span></span></label></div>
+          <div class="control">
+            <label class="control-label" for="aiMode">Mode AI</label>
+            <select class="field" id="aiMode">
+              <option value="pollinations">Otomatis — Pollinations + layanan cadangan</option>
+              <option value="custom">AI manual — API key sendiri</option>
+            </select>
+          </div>
+          <div id="pollinationsInfo">
+            <div class="inline-note">Pollinations sekarang memerlukan secret key server (awalan <code>sk_</code>). Bila key belum diisi, sistem melewati Pollinations dan mencoba Kilo, LLM7, lalu AI Horde sebagai cadangan. Layanan cadangan dapat berubah, dibatasi kuota, atau tidak tersedia.</div>
+            <div class="control">
+              <label class="control-label" for="pollinationsApiKey">Secret key Pollinations (sk_, opsional)</label>
+              <input class="field" id="pollinationsApiKey" type="password" autocomplete="new-password" placeholder="Tempel secret key Pollinations di sini">
+              <label class="check-row"><input type="checkbox" id="clearPollinationsApiKey"> Hapus secret key Pollinations tersimpan</label>
+              <small class="muted">Key disimpan di server, tidak dikirim ke browser pengunjung. Bisa juga disetel melalui environment variable POLLINATIONS_API_KEY.</small>
+            </div>
+          </div>
+          <div id="aiCustomFields" class="hidden">
+            <div class="control">
+              <label class="control-label" for="aiEndpoint">Endpoint OpenAI-compatible</label>
+              <input class="field" id="aiEndpoint" type="url" placeholder="https://provider.example/v1/chat/completions">
+            </div>
+            <div class="control">
+              <label class="control-label" for="aiModel">Model AI</label>
+              <input class="field" id="aiModel" type="text" placeholder="provider/model">
+            </div>
+            <div class="control">
+              <label class="control-label" for="aiApiKey">API key (opsional sesuai penyedia)</label>
+              <input class="field" id="aiApiKey" type="password" autocomplete="new-password" placeholder="Masukkan API key. Kosongkan untuk mempertahankan key lama.">
+              <label class="check-row"><input type="checkbox" id="clearAiApiKey"> Hapus API key tersimpan</label>
+            </div>
+          </div>
+          <div class="control">
+            <label class="control-label" for="fallbackPrefix">Kalimat pembuka balasan tidak dikenal</label>
+            <input class="field" id="fallbackPrefix" type="text" maxlength="120" required>
+          </div>
+          <div class="actions admin-actions">
+            <button class="btn primary" type="submit">Simpan konfigurasi</button>
+            <button class="btn" type="button" id="testAiBtn">Uji koneksi AI</button>
+          </div>
+          <p class="status" id="settingsStatus" aria-live="polite"></p>
+          <div class="inline-note">API key manual disimpan hanya di server pada folder data privat dan tidak dikirim kembali ke browser. Penggunaan AI tetap mengikuti batas dan ketentuan penyedia layanan.</div>
+        </form>
+      </section>
+
+      <section class="admin-section platform-panel hidden" id="telegramPanel" data-platform-panel="telegram">
+        <div class="section-title"><div><p class="eyebrow">PLATFORM 02 / TELEGRAM</p><h2>Konfigurasi Bot Telegram</h2><p class="muted">Sambungkan bot Telegram ke mesin perintah dan katalog DAFZZ.</p></div><span class="status-pill" id="telegramStatus">BELUM DIATUR</span></div>
+        <div class="connection-grid">
+          <div class="info-card"><h3>Status Telegram</h3><p class="muted" id="telegramNote">Token belum disimpan dan bot belum terhubung.</p><div class="platform-detail"><span>USERNAME</span><strong id="telegramUsername">Belum terdeteksi</strong></div></div>
+          <div class="info-card"><h3>Cara mendapatkan token</h3><p class="muted">Buka Telegram, cari akun resmi @BotFather, kirim /newbot, ikuti instruksinya, lalu salin token yang diberikan. Token itu memberi kendali penuh atas bot, jadi jangan bagikan kepada orang lain.</p><a class="plain-link" href="https://t.me/BotFather" target="_blank" rel="noreferrer">Buka BotFather</a></div>
+        </div>
+        <form id="telegramForm" class="workspace settings-form platform-form">
+          <div class="form-section-head"><h3>Data koneksi Telegram</h3><p class="muted">Token disimpan di server. Nilainya tidak akan ditampilkan kembali setelah disimpan.</p></div>
+          <div class="control"><label class="control-label" for="telegramToken">TOKEN BOT TELEGRAM</label><input class="field" id="telegramToken" type="password" autocomplete="new-password" placeholder="Masukkan token dari BotFather"><p class="hint">Kosongkan jika token yang tersimpan tidak ingin diganti.</p></div>
+          <div class="toggle-line"><div><strong>Aktifkan bot Telegram</strong><p class="muted">Bot akan menerima pesan pribadi dan membalas lewat Telegram.</p></div><label class="switch"><input id="telegramEnabled" type="checkbox"><span></span></label></div>
+          <div class="actions admin-actions"><button class="btn primary" type="submit">Simpan dan aktifkan Telegram</button><button class="btn" type="button" id="testTelegramBtn">Periksa token</button></div>
+          <p class="status" id="telegramFormStatus" aria-live="polite"></p>
+          <div class="inline-note">Pengguna harus membuka chat bot dan menekan Start terlebih dahulu. Bot ini menggunakan long polling; webhook lama pada token yang sama akan dihapus ketika koneksi diaktifkan agar polling dapat berjalan. Pada Render Free, proses dapat tidur saat tidak ada trafik masuk sehingga bot tidak dijamin online 24 jam.</div>
+        </form>
+        <div class="setup-guide platform-guide"><p class="eyebrow">PANDUAN PENGGUNAAN</p><h3>Setelah token disimpan</h3><ol><li>Simpan token dari @BotFather pada kolom di atas.</li><li>Tekan Periksa token untuk memastikan token diterima Telegram.</li><li>Aktifkan bot dan tunggu status berubah menjadi TERHUBUNG.</li><li>Buka tautan bot yang ditampilkan BotFather, lalu tekan Start.</li><li>Kirim <code>.menu</code> untuk daftar fitur atau <code>.ai pertanyaan kamu</code> untuk bicara dengan AI.</li></ol></div>
+      </section>
+
+      <section class="admin-section platform-panel hidden" id="whatsappPanel" data-platform-panel="whatsapp">
+        <div class="section-title"><div><p class="eyebrow">PLATFORM 03 / WHATSAPP</p><h2>Konfigurasi Bot WhatsApp</h2><p class="muted">Tautkan akun melalui pairing code atau QR dari WhatsApp pada ponsel.</p></div><span class="status-pill" id="whatsappStatus">BELUM DITAUTKAN</span></div>
+        <div class="connection-grid">
+          <div class="info-card"><h3>Status WhatsApp</h3><p class="muted" id="whatsappNote">Belum ada sesi WhatsApp yang aktif.</p><div class="platform-detail"><span>AKUN TERTAUT</span><strong id="whatsappAccount">Belum terdeteksi</strong></div></div>
+          <div class="info-card"><h3>Jenis koneksi</h3><p class="muted">Koneksi menggunakan Baileys, yaitu library komunitas yang berkomunikasi melalui WhatsApp Web. Library ini bukan layanan resmi WhatsApp dan akun dapat terkena pembatasan. Gunakan akun milik sendiri dan pahami risikonya sebelum menautkan.</p><a class="plain-link" href="https://github.com/WhiskeySockets/Baileys" target="_blank" rel="noreferrer">Dokumentasi Baileys</a></div>
+        </div>
+        <div class="workspace settings-form platform-form">
+          <div class="form-section-head"><h3>Tautkan nomor WhatsApp</h3><p class="muted">Masukkan nomor dengan kode negara, tanpa tanda plus atau spasi. Contoh Indonesia: 6281234567890.</p></div>
+          <div class="control"><label class="control-label" for="whatsappPhoneNumber">NOMOR WHATSAPP</label><input class="field" id="whatsappPhoneNumber" type="tel" inputmode="numeric" placeholder="6281234567890" autocomplete="tel"></div>
+          <div class="actions admin-actions"><button class="btn primary" type="button" id="pairWhatsAppBtn">Minta kode tautan</button><button class="btn" type="button" id="refreshWhatsAppBtn">Perbarui status</button><button class="btn danger" type="button" id="logoutWhatsAppBtn">Hapus sesi dan keluar</button></div>
+          <p class="status" id="whatsappFormStatus" aria-live="polite"></p>
+          <div class="whatsapp-pair-result hidden" id="whatsappPairResult"><div><p class="eyebrow">KODE TAUTAN WHATSAPP</p><strong id="whatsappPairCode">------</strong><p class="hint">Di ponsel buka WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon, lalu masukkan kode di atas.</p></div><img id="whatsappQr" class="whatsapp-qr hidden" alt="QR untuk menautkan WhatsApp"></div>
+          <div class="inline-note">Sesi WhatsApp disimpan di folder data privat server. Render Free dapat sleep setelah tidak menerima trafik masuk, dan tidak menyediakan persistent disk. Saat sleep, koneksi Telegram/WhatsApp bisa terputus; file konfigurasi dan sesi lokal dapat hilang ketika service di-restart atau di-deploy ulang. Bot yang harus aktif terus-menerus memerlukan host yang selalu menyala serta penyimpanan persisten.</div>
+        </div>
+        <div class="setup-guide platform-guide"><p class="eyebrow">PANDUAN PENYAMBUNGAN</p><h3>Langkah menautkan akun</h3><ol><li>Pastikan nomor WhatsApp adalah akun milikmu sendiri.</li><li>Masukkan nomor lengkap dengan kode negara, misalnya 62812xxxxxxxx.</li><li>Tekan Minta kode tautan dan selesaikan lima persetujuan risiko yang ditampilkan.</li><li>Di WhatsApp, buka Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon.</li><li>Masukkan kode dari halaman DAFZZ. Tunggu sampai status berubah menjadi TERHUBUNG.</li><li>Untuk mulai menguji, kirim <code>.menu</code> atau <code>.ai halo</code> ke nomor WhatsApp yang tertaut dari akun lain.</li></ol><p class="muted small-copy">Jangan bagikan kode tautan, QR, maupun folder sesi kepada siapa pun. Jika ingin memutuskan koneksi, gunakan tombol Hapus sesi dan keluar.</p></div>
+      </section>
+
+      <section class="admin-section">
+        <div class="section-title"><div><p class="eyebrow">KATALOG SUMBER</p><h2>Tujuh kategori DAFZZ</h2></div><span class="muted">401 entri</span></div>
+        <div id="categoryRows" class="category-rows"></div>
+      </section>
+
+      <section class="admin-section setup-guide platform-panel" data-platform-panel="tiktok">
+        <p class="eyebrow">PENYAMBUNGAN AKUN</p>
+        <h2>Langkah impor sesi TikTok</h2>
+        <ol>
+          <li>Jalankan bridge TikTok pada server dengan Docker Compose.</li>
+          <li>Login ke akun TikTok milikmu melalui Chrome desktop dan buka inbox.</li>
+          <li>Ikuti panduan upstream untuk mengekspor request inbox dan socket ke dua file lokal. File itu berisi data sesi akun, jadi jangan unggah ke chat, repository, atau website pihak lain.</li>
+          <li>Impor dua file tersebut melalui perintah bridge di server. Setelah selesai, ambil API token dan webhook secret melalui perintah CLI bridge.</li>
+          <li>Masukkan token dan webhook secret ke bagian Konfigurasi bridge di atas, lalu uji koneksi.</li>
+        </ol>
+        <p class="muted small-copy">Panel ini tidak meminta password TikTok. Koneksi dilakukan dengan mengimpor sesi akun milikmu sendiri dari Chrome desktop ke bridge yang berjalan di server. Konektor ini hanya mendukung percakapan satu lawan satu yang sudah ada dan pesan teks. Login QR, pembaruan sesi otomatis, permintaan DM baru, serta kirim/terima media belum didukung.</p>
+        <a class="plain-link" href="https://github.com/KreatixTeam/tiktok-dm-api" target="_blank" rel="noreferrer">Dokumentasi bridge TikTok</a>
+      </section>
+    </section>
+    <div class="risk-backdrop hidden" id="riskBackdrop" role="presentation">
+      <section class="risk-dialog" id="riskDialog" role="dialog" aria-modal="true" aria-labelledby="riskTitle" aria-describedby="riskIntro">
+        <div class="risk-dialog-head"><div><p class="eyebrow">PERSETUJUAN SEBELUM PEMASANGAN</p><h2 id="riskTitle">Baca lima peringatan ini</h2><p class="muted" id="riskIntro">Jangan lanjutkan sebelum kamu memahami akibatnya. Tekan tombol Paham pada setiap bagian setelah selesai membacanya.</p></div><button class="risk-close" type="button" id="cancelRiskBtn" aria-label="Tutup">×</button></div>
+        <div class="risk-progress-row"><span id="riskProgressText">0 dari 5 dipahami</span><span class="risk-progress-track"><span id="riskProgressBar"></span></span></div>
+        <div class="risk-list">
+          <article class="risk-item"><div class="risk-number">01</div><div class="risk-copy"><h3>Aturan dan pembatasan platform</h3><p>Setiap platform punya ketentuan penggunaan sendiri. Koneksi WhatsApp melalui Baileys bukan integrasi resmi WhatsApp. Otomatisasi yang dianggap tidak wajar, penggunaan TikTok DM Bridge, atau pengaturan bot yang melanggar ketentuan dapat membuat fitur dibatasi, sesi diputus, nomor diblokir, atau akun terkena tindakan dari platform. Tidak ada jaminan akun akan aman hanya karena koneksi berhasil.</p></div><button type="button" class="risk-ack">Paham</button></article>
+          <article class="risk-item"><div class="risk-number">02</div><div class="risk-copy"><h3>Akses akun, token, QR, dan kode tautan</h3><p>Token Telegram, QR WhatsApp, pairing code, cookie, access key, dan berkas sesi adalah kunci akses akun atau bot. Orang yang mendapatkannya bisa mengambil alih koneksi atau mengirim pesan sebagai bot. Jangan kirim data tersebut ke orang lain, jangan memasukkannya ke repository publik, dan gunakan hanya akun yang kamu miliki atau berwenang kelola.</p></div><button type="button" class="risk-ack">Paham</button></article>
+          <article class="risk-item"><div class="risk-number">03</div><div class="risk-copy"><h3>Spam, pesan otomatis, dan izin penerima</h3><p>Balasan otomatis yang terlalu sering, pesan massal tanpa izin, promosi berulang, atau pesan yang mengganggu penerima dapat dilaporkan dan memicu pembatasan. Bot DAFZZ ditujukan untuk membalas pesan yang diterima dan menjalankan perintah yang diminta. Jangan menggunakannya untuk spam, penipuan, pelecehan, pengiriman massal, atau menghubungi orang yang tidak menyetujui pesan tersebut.</p></div><button type="button" class="risk-ack">Paham</button></article>
+          <article class="risk-item"><div class="risk-number">04</div><div class="risk-copy"><h3>Privasi pesan dan pemrosesan AI</h3><p>Pesan yang masuk diproses oleh server DAFZZ. Jika AI menjawab, isi pertanyaan dapat diteruskan ke penyedia AI pihak ketiga yang dipakai saat itu. Pada layanan komunitas atau anonim, operator dan pekerja layanan mungkin dapat melihat prompt. Jangan kirim kata sandi, OTP, data kartu, dokumen pribadi, cookie, token, atau informasi rahasia melalui bot.</p></div><button type="button" class="risk-ack">Paham</button></article>
+          <article class="risk-item"><div class="risk-number">05</div><div class="risk-copy"><h3>Gangguan, kuota gratis, dan kehilangan sesi</h3><p>Server hosting, internet, bridge, library, dan penyedia AI bisa berhenti, membatasi kuota, mengganti API, atau mengubah aturan sewaktu-waktu. Server restart atau penyimpanan yang tidak persisten dapat memutus sesi dan membuat akun perlu ditautkan ulang. Pesan dapat terlambat, tidak terkirim, atau gagal diproses. Pengelola DAFZZ tidak menjamin layanan selalu aktif, selalu gratis, atau selalu berhasil.</p></div><button type="button" class="risk-ack">Paham</button></article>
+        </div>
+        <div class="risk-dialog-actions"><button class="btn" type="button" id="cancelRiskBottomBtn">Batalkan</button><button class="btn primary" type="button" id="confirmRiskBtn" disabled>Saya paham dan lanjutkan</button></div>
+        <p class="risk-footnote">Tombol lanjut akan aktif setelah kelima tombol Paham ditekan. Persetujuan berlaku untuk proses pemasangan platform yang sedang dipilih.</p>
+      </section>
+    </div>
+    <div class="footer">DAFZZ BOT <span>·</span> CONTROL PANEL</div>
+  </main>
+  <script src="/admin-info.js" defer></script>
+  <script src="/reveal.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

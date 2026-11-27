@@ -1,0 +1,546 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import express from 'express';
+import session from 'express-session';
+import multer from 'multer';
+import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
+import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
+import { handleTikTokEvent, getCatalogStats, findCatalogTool } from './bot.js';
+import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
+import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
+
+const PORT = Number(process.env.PORT || 3000);
+const PUBLIC_DIR = path.resolve('.');
+const OUTPUT_DIR = path.join(DATA_DIR, 'outputs');
+await initStore();
+await fs.mkdir(OUTPUT_DIR, { recursive: true, mode: 0o700 });
+
+const app = express();
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+const sessionSecret = await getSessionSecret();
+app.use(session({
+  name: 'dafzz.admin',
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: 'auto',
+    maxAge: 8 * 60 * 60 * 1000
+  }
+}));
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 30 * 1024 * 1024, files: 1, fields: 8 },
+  fileFilter: (_req, file, cb) => {
+    if (!file.originalname || file.originalname.length > 180) return cb(new Error('Nama file tidak valid.'));
+    cb(null, true);
+  }
+});
+
+function isAdmin(req) { return req.session?.admin === true; }
+function sendError(res, status, message) { return res.status(status).json({ ok: false, error: message }); }
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req)) return sendError(res, 401, 'Silakan login ke Admin DAFZZ.');
+  next();
+}
+function ensureCsrf(req, res, next) {
+  const token = req.get('X-CSRF-Token');
+  if (!req.session?.csrfToken || token !== req.session.csrfToken) return sendError(res, 403, 'Sesi keamanan kedaluwarsa. Muat ulang halaman.');
+  next();
+}
+function publicOrigin(req) {
+  const configured = getDb().settings.publicBaseUrl || process.env.APP_PUBLIC_URL;
+  if (configured) return configured.replace(/\/$/, '');
+  const proto = req.get('x-forwarded-proto')?.split(',')[0] || req.protocol;
+  return `${proto}://${req.get('host')}`;
+}
+function makeDownloadToken(fileRecord) {
+  const token = randomToken(28);
+  getDb().downloads[token] = fileRecord;
+  return token;
+}
+
+// The bridge signs the exact raw bytes. Do not parse and re-serialize before checking HMAC.
+app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
+  const settings = getDb().settings;
+  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!verifyTikTokBridgeSignature(raw, req.headers, settings.webhookSecret)) {
+    return res.status(401).send('Invalid webhook signature');
+  }
+  let event;
+  try { event = JSON.parse(raw.toString('utf8')); }
+  catch { return res.status(400).send('Invalid JSON'); }
+  const headerId = String(req.get('X-TTDM-Event-ID') || '');
+  if (!headerId || String(event.id || '') !== headerId) return res.status(401).send('Event ID mismatch');
+  const db = getDb();
+  if (db.processedEvents[headerId]?.status === 'done') return res.status(200).json({ accepted: true, duplicate: true });
+  try {
+    db.processedEvents[headerId] = { status: 'processing', createdAt: Date.now() };
+    await persist();
+    await handleTikTokEvent(event, publicOrigin(req));
+    db.processedEvents[headerId] = { status: 'done', createdAt: Date.now() };
+    await persist();
+    return res.status(200).json({ accepted: true });
+  } catch (error) {
+    delete db.processedEvents[headerId];
+    await persist();
+    console.error('[tiktok-webhook]', error?.message || error);
+    logActivity('error', 'Pemrosesan webhook TikTok mengalami kesalahan');
+    await persist();
+    return res.status(500).json({ accepted: false });
+  }
+});
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '64kb' }));
+
+app.get('/healthz', (_req, res) => res.json({ ok: true, app: 'DAFZZ Multi-Platform Bot', tools: getCatalogStats().total }));
+app.get('/api/catalog', (_req, res) => res.json(getCatalogStats()));
+
+// Public Chat AI endpoint: API credentials remain on the server and requests are rate limited.
+const publicAiRequests = new Map();
+app.post('/api/ai/ask', async (req, res) => {
+  const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 100);
+  const now = Date.now();
+  const recent = (publicAiRequests.get(ip) || []).filter(time => now - time < 60_000);
+  if (recent.length >= 10) return sendError(res, 429, 'Batas Chat AI tercapai. Coba lagi sekitar satu menit.');
+  recent.push(now);
+  publicAiRequests.set(ip, recent);
+  if (publicAiRequests.size > 2000) {
+    for (const [key, times] of publicAiRequests) if (!times.some(time => now - time < 60_000)) publicAiRequests.delete(key);
+  }
+  const message = String(req.body?.message || '').trim();
+  if (!message) return sendError(res, 400, 'Masukkan pertanyaan atau teks terlebih dahulu.');
+  if (message.length > 7000) return sendError(res, 413, 'Teks terlalu panjang. Batas 7.000 karakter.');
+  const answer = await askFreeAI(message, { includePrefix: false, requesterIp: ip });
+  if (isFallbackAIResponse(answer)) return res.status(503).json({ ok: false, error: answer });
+  return res.json({ ok: true, answer });
+});
+
+app.get('/api/admin/state', (req, res) => {
+  if (!req.session.csrfToken) req.session.csrfToken = randomToken(24);
+  res.json({
+    setupRequired: !getDb().admin,
+    setupTokenRequired: !getDb().admin && Boolean(process.env.ADMIN_SETUP_TOKEN),
+    authenticated: isAdmin(req),
+    csrfToken: req.session.csrfToken
+  });
+});
+
+function secretMatches(actual, expected) {
+  const a = Buffer.from(String(actual || ''));
+  const b = Buffer.from(String(expected || ''));
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const loginAttempts = new Map();
+function loginLocked(ip) {
+  const entry = loginAttempts.get(ip);
+  if (!entry) return false;
+  if (entry.lockedUntil > Date.now()) return true;
+  if (entry.lockedUntil) loginAttempts.delete(ip);
+  return false;
+}
+function failLogin(ip) {
+  const entry = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= 5) { entry.lockedUntil = Date.now() + 15 * 60 * 1000; entry.count = 0; }
+  loginAttempts.set(ip, entry);
+}
+
+app.post('/api/admin/setup', ensureCsrf, async (req, res) => {
+  if (getDb().admin) return sendError(res, 409, 'Admin sudah dibuat. Silakan login.');
+  const expectedSetupToken = process.env.ADMIN_SETUP_TOKEN || '';
+  if (!expectedSetupToken || !secretMatches(req.body?.setupToken, expectedSetupToken)) {
+    return sendError(res, 403, 'Setup token tidak cocok. Ambil ADMIN_SETUP_TOKEN dari file .env di server.');
+  }
+  const password = String(req.body?.password || '');
+  if (password.length < 12) return sendError(res, 400, 'Password admin minimal 12 karakter.');
+  if (password.length > 200) return sendError(res, 400, 'Password terlalu panjang.');
+  getDb().admin = makePasswordRecord(password);
+  await persist();
+  req.session.admin = true;
+  req.session.csrfToken = randomToken(24);
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/login', ensureCsrf, async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  const password = String(req.body?.password || '');
+  if (!verifyPassword(password, getDb().admin)) {
+    failLogin(ip);
+    return sendError(res, 401, 'Password admin tidak cocok.');
+  }
+  loginAttempts.delete(ip);
+  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+  req.session.admin = true;
+  req.session.csrfToken = randomToken(24);
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/logout', requireAdmin, ensureCsrf, (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
+
+app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
+  const db = getDb();
+  const catalog = getCatalogStats();
+  let bridge = { configured: Boolean(db.settings.bridgeApiToken && db.settings.webhookSecret), connected: false, note: 'Belum diuji' };
+  if (db.settings.bridgeApiToken) {
+    try {
+      const response = await fetch(`${db.settings.bridgeBaseUrl.replace(/\/$/, '')}/readyz`, {
+        headers: { Authorization: `Bearer ${db.settings.bridgeApiToken}` },
+        signal: AbortSignal.timeout(3000)
+      });
+      bridge.connected = response.ok;
+      bridge.note = response.ok ? 'Bridge siap menerima DM' : `Bridge merespons HTTP ${response.status}`;
+    } catch { bridge.note = 'Bridge belum dapat dijangkau'; }
+  }
+  const activeSessions = Object.values(db.sessions).filter(item => item?.expiresAt > Date.now()).length;
+  const storedResults = Object.values(db.downloads).filter(item => item?.expiresAt > Date.now()).length;
+  const aiMode = db.settings.aiMode === 'custom' ? 'custom' : 'pollinations';
+  const platforms = {
+    tiktok: { enabled: db.settings.botEnabled !== false, riskAcceptedAt: db.settings.platforms?.tiktok?.riskAcceptedAt || null },
+    telegram: { ...getTelegramStatus(), riskAcceptedAt: db.settings.platforms?.telegram?.riskAcceptedAt || null },
+    whatsapp: {
+      enabled: db.settings.platforms?.whatsapp?.enabled === true,
+      connected: getWhatsAppStatus().connected,
+      status: getWhatsAppStatus().status,
+      phoneNumber: getWhatsAppStatus().phoneNumber,
+      displayName: getWhatsAppStatus().displayName,
+      lastError: getWhatsAppStatus().lastError,
+      riskAcceptedAt: db.settings.platforms?.whatsapp?.riskAcceptedAt || null
+    }
+  };
+  const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
+  res.json({
+    catalog,
+    platforms,
+    stats: db.stats,
+    bridge,
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: '/webhooks/tiktok', activeSessions, storedResults },
+    storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
+    ai: {
+      enabled: db.settings.aiEnabled,
+      mode: aiMode,
+      provider: aiMode === 'pollinations' ? (pollinationsKeySet ? 'Pollinations → Kilo → LLM7 → AI Horde' : 'Kilo → LLM7 → AI Horde (Pollinations menunggu secret key)') : 'Custom API → Kilo → LLM7 → AI Horde',
+      endpoint: aiMode === 'pollinations' ? 'https://gen.pollinations.ai/v1/chat/completions' : db.settings.aiEndpoint,
+      model: aiMode === 'pollinations' ? 'openai/gpt-5.4-nano' : db.settings.aiModel,
+      apiKeySet: aiMode === 'pollinations' ? pollinationsKeySet : Boolean(db.settings.aiApiKey)
+    },
+    logs: Array.isArray(db.logs) ? db.logs.slice(0, 30) : [],
+    settings: {
+      bridgeBaseUrl: db.settings.bridgeBaseUrl,
+      bridgeTokenSet: Boolean(db.settings.bridgeApiToken),
+      webhookSecretSet: Boolean(db.settings.webhookSecret),
+      botEnabled: db.settings.botEnabled !== false,
+      aiEnabled: db.settings.aiEnabled,
+      aiMode,
+      aiEndpoint: aiMode === 'pollinations' ? 'https://gen.pollinations.ai/v1/chat/completions' : db.settings.aiEndpoint,
+      aiModel: aiMode === 'pollinations' ? 'openai/gpt-5.4-nano' : db.settings.aiModel,
+      aiApiKeySet: Boolean(db.settings.aiApiKey),
+      pollinationsApiKeySet: pollinationsKeySet,
+      fallbackPrefix: db.settings.fallbackPrefix,
+      publicBaseUrl: db.settings.publicBaseUrl
+    }
+  });
+});
+
+app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {
+  const body = req.body || {};
+  const settings = getDb().settings;
+  const previousBotEnabled = settings.botEnabled !== false;
+  if (typeof body.bridgeBaseUrl === 'string' && body.bridgeBaseUrl.trim()) {
+    if (!isValidHttpUrl(body.bridgeBaseUrl.trim())) return sendError(res, 400, 'Alamat bridge harus URL HTTP atau HTTPS yang valid.');
+    settings.bridgeBaseUrl = body.bridgeBaseUrl.trim().replace(/\/$/, '');
+  }
+  if (typeof body.bridgeApiToken === 'string' && body.bridgeApiToken.trim()) settings.bridgeApiToken = body.bridgeApiToken.trim();
+  if (typeof body.webhookSecret === 'string' && body.webhookSecret.trim()) settings.webhookSecret = body.webhookSecret.trim();
+  if (body.clearBridgeToken === true) settings.bridgeApiToken = '';
+  if (body.clearWebhookSecret === true) settings.webhookSecret = '';
+  if (typeof body.botEnabled === 'boolean') {
+    if (body.botEnabled && !settings.platforms?.tiktok?.riskAcceptedAt && body.riskAcknowledged !== true) return sendError(res, 428, 'Baca dan setujui lima peringatan risiko sebelum mengaktifkan bot TikTok.');
+    if (body.riskAcknowledged === true) { settings.platforms ||= {}; settings.platforms.tiktok ||= {}; settings.platforms.tiktok.riskAcceptedAt = new Date().toISOString(); }
+    settings.botEnabled = body.botEnabled;
+  }
+  if (typeof body.aiEnabled === 'boolean') settings.aiEnabled = body.aiEnabled;
+  if (body.aiMode === 'pollinations' || body.aiMode === 'custom') settings.aiMode = body.aiMode;
+  if (settings.aiMode === 'pollinations') {
+    settings.aiEndpoint = 'https://gen.pollinations.ai/v1/chat/completions';
+    settings.aiModel = 'openai/gpt-5.4-nano';
+  } else {
+    if (typeof body.aiEndpoint === 'string' && body.aiEndpoint.trim()) {
+      if (!isValidHttpUrl(body.aiEndpoint.trim()) || !body.aiEndpoint.trim().startsWith('https://')) return sendError(res, 400, 'Endpoint AI harus URL HTTPS.');
+      settings.aiEndpoint = body.aiEndpoint.trim();
+    }
+    if (typeof body.aiModel === 'string' && /^[\w./:-]{2,120}$/.test(body.aiModel.trim())) settings.aiModel = body.aiModel.trim();
+    if (!settings.aiEndpoint || !settings.aiModel) return sendError(res, 400, 'Endpoint dan model AI manual wajib diisi.');
+  }
+  if (typeof body.aiApiKey === 'string' && body.aiApiKey.trim()) {
+    if (body.aiApiKey.length > 1000) return sendError(res, 400, 'API key terlalu panjang.');
+    settings.aiApiKey = body.aiApiKey.trim();
+  }
+  if (body.clearAiApiKey === true) settings.aiApiKey = '';
+  if (typeof body.pollinationsApiKey === 'string' && body.pollinationsApiKey.trim()) {
+    if (!body.pollinationsApiKey.trim().startsWith('sk_')) return sendError(res, 400, 'Secret key Pollinations harus berawalan sk_. Jangan gunakan App Key pk_ untuk permintaan API.');
+    if (body.pollinationsApiKey.length > 1000) return sendError(res, 400, 'Secret key Pollinations terlalu panjang.');
+    settings.pollinationsApiKey = body.pollinationsApiKey.trim();
+  }
+  if (body.clearPollinationsApiKey === true) settings.pollinationsApiKey = '';
+  if (typeof body.fallbackPrefix === 'string' && body.fallbackPrefix.trim().length <= 120) settings.fallbackPrefix = body.fallbackPrefix.trim();
+  if (typeof body.publicBaseUrl === 'string') {
+    const value = body.publicBaseUrl.trim();
+    if (value && (!isValidHttpUrl(value) || !value.startsWith('https://'))) return sendError(res, 400, 'URL publik harus HTTPS.');
+    settings.publicBaseUrl = value.replace(/\/$/, '');
+  }
+  if (typeof body.botEnabled === 'boolean' && previousBotEnabled !== settings.botEnabled) {
+    logActivity(settings.botEnabled ? 'bot_on' : 'bot_off', settings.botEnabled ? 'Bot TikTok dinyalakan' : 'Bot TikTok dimatikan');
+  }
+  logActivity('settings_saved', 'Konfigurasi bot dan AI diperbarui');
+  await persist();
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/test-bridge', requireAdmin, ensureCsrf, async (_req, res) => {
+  const settings = getDb().settings;
+  if (!settings.bridgeApiToken) return sendError(res, 400, 'Isi token bridge terlebih dahulu.');
+  try {
+    const response = await fetch(`${settings.bridgeBaseUrl.replace(/\/$/, '')}/readyz`, {
+      headers: { Authorization: `Bearer ${settings.bridgeApiToken}` },
+      signal: AbortSignal.timeout(5000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return sendError(res, response.status, data.detail || 'Bridge belum siap.');
+    logActivity('bridge_test', 'Uji koneksi bridge berhasil');
+    await persist();
+    return res.json({ ok: true, status: data });
+  } catch (error) { return sendError(res, 502, error.message || 'Bridge tidak dapat dijangkau.'); }
+});
+
+app.post('/api/admin/test-ai', requireAdmin, ensureCsrf, async (_req, res) => {
+  const result = await testFreeAI();
+  logActivity(result.ok ? 'ai_test' : 'ai_error', result.ok ? 'Uji koneksi AI berhasil' : 'Uji koneksi AI gagal');
+  await persist();
+  return res.json({ ok: result.ok, answer: result.answer, note: result.ok ? 'AI memberi respons.' : 'AI belum berhasil menjawab. Periksa secret key Pollinations bila dipakai, lalu periksa koneksi dan status Kilo, LLM7, serta AI Horde.' });
+});
+
+// Platform connector configuration. Secrets are never returned to the browser.
+app.get('/api/admin/platforms/status', requireAdmin, (_req, res) => {
+  const settings = getDb().settings;
+  res.json({
+    ok: true,
+    telegram: { ...getTelegramStatus(), enabled: settings.platforms?.telegram?.enabled === true, riskAcceptedAt: settings.platforms?.telegram?.riskAcceptedAt || null },
+    whatsapp: { ...getWhatsAppStatus(), enabled: settings.platforms?.whatsapp?.enabled === true, riskAcceptedAt: settings.platforms?.whatsapp?.riskAcceptedAt || null }
+  });
+});
+
+app.post('/api/admin/platforms/telegram/test', requireAdmin, ensureCsrf, async (req, res) => {
+  try {
+    const identity = await testTelegramToken(String(req.body?.token || ''));
+    return res.json({ ok: true, bot: { username: identity.bot.username, firstName: identity.bot.first_name }, webhookActive: Boolean(identity.webhook?.url) });
+  } catch (error) { return sendError(res, 400, error.message || 'Token Telegram tidak bisa diperiksa.'); }
+});
+
+app.post('/api/admin/platforms/telegram/config', requireAdmin, ensureCsrf, async (req, res) => {
+  const settings = getDb().settings;
+  const token = String(req.body?.token || '').trim();
+  const enabled = req.body?.enabled === true;
+  if (token && token.length > 300) return sendError(res, 400, 'Token Telegram terlalu panjang.');
+  if (enabled && !token && !settings.telegramBotToken) return sendError(res, 400, 'Masukkan token Telegram terlebih dahulu.');
+  if (enabled && req.body?.riskAcknowledged !== true && !settings.platforms?.telegram?.riskAcceptedAt) return sendError(res, 428, 'Setujui lima peringatan risiko sebelum mengaktifkan Telegram.');
+  const changed = token && token !== settings.telegramBotToken;
+  if (changed || !enabled) await stopTelegramPolling();
+  if (token) settings.telegramBotToken = token;
+  settings.platforms ||= {};
+  settings.platforms.telegram ||= {};
+  settings.platforms.telegram.enabled = enabled;
+  if (req.body?.riskAcknowledged === true) settings.platforms.telegram.riskAcceptedAt = new Date().toISOString();
+  if (!enabled) settings.telegramUpdateOffset = 0;
+  await persist();
+  if (enabled) {
+    try { await startTelegramPolling(); }
+    catch (error) {
+      logActivity('telegram_error', `Bot Telegram gagal diaktifkan: ${error.message}`);
+      await persist();
+      return sendError(res, 502, error.message || 'Bot Telegram gagal dimulai.');
+    }
+  }
+  logActivity(enabled ? 'telegram_configured' : 'telegram_stopped', enabled ? 'Bot Telegram diaktifkan' : 'Bot Telegram dinonaktifkan');
+  await persist();
+  return res.json({ ok: true, telegram: getTelegramStatus() });
+});
+
+app.post('/api/admin/platforms/whatsapp/pair', requireAdmin, ensureCsrf, async (req, res) => {
+  if (req.body?.riskAcknowledged !== true && !getDb().settings.platforms?.whatsapp?.riskAcceptedAt) return sendError(res, 428, 'Setujui lima peringatan risiko sebelum menautkan WhatsApp.');
+  const phoneNumber = String(req.body?.phoneNumber || '').trim();
+  const settings = getDb().settings;
+  settings.platforms ||= {};
+  settings.platforms.whatsapp ||= {};
+  settings.platforms.whatsapp.enabled = true;
+  if (req.body?.riskAcknowledged === true) settings.platforms.whatsapp.riskAcceptedAt = new Date().toISOString();
+  await persist();
+  try {
+    const status = await startWhatsApp(phoneNumber);
+    logActivity('whatsapp_pair_started', 'Proses penautan WhatsApp dimulai');
+    await persist();
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    logActivity('whatsapp_error', `Konektor WhatsApp gagal dimulai: ${error.message}`);
+    await persist();
+    return sendError(res, 502, error.message || 'Konektor WhatsApp gagal dimulai.');
+  }
+});
+
+app.post('/api/admin/platforms/whatsapp/logout', requireAdmin, ensureCsrf, async (_req, res) => {
+  const settings = getDb().settings;
+  settings.platforms ||= {};
+  settings.platforms.whatsapp ||= {};
+  settings.platforms.whatsapp.enabled = false;
+  const status = await stopWhatsApp({ logout: true });
+  await persist();
+  logActivity('whatsapp_logged_out', 'Sesi WhatsApp dihapus dan konektor dinonaktifkan');
+  return res.json({ ok: true, whatsapp: status });
+});
+
+app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (_req, res) => {
+  const settings = getDb().settings;
+  settings.platforms ||= {};
+  settings.platforms.whatsapp ||= {};
+  settings.platforms.whatsapp.enabled = false;
+  const status = await stopWhatsApp();
+  await persist();
+  return res.json({ ok: true, whatsapp: status });
+});
+
+app.post('/api/run/:token/result', upload.single('file'), async (req, res) => {
+  const db = getDb();
+  pruneExpired();
+  const runSession = db.sessions[req.params.token];
+  if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 410, 'Sesi DAFZZ sudah kedaluwarsa. Jalankan perintah tool lagi dari chat bot.');
+  let buffer;
+  let fileName;
+  let mime;
+  if (req.file) {
+    buffer = req.file.buffer;
+    fileName = safeFileName(req.file.originalname);
+    mime = req.file.mimetype || 'application/octet-stream';
+  } else {
+    const outputText = String(req.body?.text || '');
+    if (!outputText || outputText.length > 500_000) return sendError(res, 400, 'Hasil teks kosong atau terlalu besar.');
+    buffer = Buffer.from(outputText, 'utf8');
+    fileName = safeFileName(req.body?.filename || 'hasil.txt');
+    mime = 'text/plain; charset=utf-8';
+  }
+  const diskName = `${crypto.randomUUID()}-${fileName}`;
+  const diskPath = path.join(OUTPUT_DIR, diskName);
+  await fs.writeFile(diskPath, buffer, { mode: 0o600 });
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+  const downloadToken = makeDownloadToken({ fileName, diskPath, mime, size: buffer.length, expiresAt, conversationId: runSession.conversationId });
+  runSession.lastDownloadToken = downloadToken;
+  runSession.lastResultAt = Date.now();
+  runSession.state = 'result-ready';
+  db.stats.outputs += 1;
+  logActivity('result_saved', `Hasil tool ${runSession.toolSlug} disimpan`);
+  await persist();
+
+  const base = publicOrigin(req);
+  const link = `${base}/download/${downloadToken}`;
+  const tool = findCatalogTool(runSession.toolSlug);
+  const reply = [
+    `DAFZZ - HASIL ${tool?.name?.toUpperCase() || 'TOOL'}`,
+    'Proses selesai. File hasil dapat diunduh melalui tautan ini:',
+    link,
+    '',
+    `Nama file: ${fileName}`,
+    `Ukuran: ${(buffer.length / 1024).toFixed(1)} KB`,
+    'Tautan berlaku 24 jam.'
+  ].join('\n');
+  let sent = false;
+  try {
+    const key = crypto.createHash('sha256').update(`${req.params.token}:${diskName}`).digest('hex');
+    await sendPlatformText(runSession.platform || 'tiktok', runSession.conversationId, reply, `result:${key}`);
+    sent = true;
+  } catch (error) {
+    console.error('[result-notify]', error?.message || error);
+  }
+  return res.json({ ok: true, fileName, size: buffer.length, downloadUrl: link, notified: sent, notifiedTikTok: (runSession.platform || 'tiktok') === 'tiktok' ? sent : false, platform: runSession.platform || 'tiktok' });
+});
+
+app.get('/api/run/:token/status', (req, res) => {
+  const runSession = getDb().sessions[req.params.token];
+  if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 404, 'Sesi tidak ditemukan.');
+  res.json({ ok: true, toolSlug: runSession.toolSlug, state: runSession.state, expiresAt: runSession.expiresAt });
+});
+
+app.get('/download/:token', async (req, res) => {
+  pruneExpired();
+  const record = getDb().downloads[req.params.token];
+  if (!record || record.expiresAt <= Date.now()) return res.status(404).send('Tautan unduhan tidak ditemukan atau sudah kedaluwarsa.');
+  try {
+    await fs.access(record.diskPath);
+    res.setHeader('Content-Type', record.mime || 'application/octet-stream');
+    res.setHeader('Content-Length', record.size);
+    res.setHeader('Content-Disposition', `attachment; filename="${record.fileName.replace(/["\\\r\n]/g, '_')}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.sendFile(record.diskPath);
+  } catch { return res.status(404).send('File hasil sudah tidak tersedia.'); }
+});
+
+app.get('/', async (req, res, next) => {
+  try {
+    const html = await fs.readFile(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+    const origin = publicOrigin(req);
+    res.type('html').send(html.replaceAll('__PUBLIC_ORIGIN__', origin));
+  } catch (error) { next(error); }
+});
+
+app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
+app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
+app.get('/run/:token', (req, res) => {
+  const entry = getDb().sessions[req.params.token];
+  if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
+app.get('/upload', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
+app.use(express.static(PUBLIC_DIR, { index: 'index.html', dotfiles: 'ignore', etag: true, maxAge: '1h' }));
+
+app.use((error, _req, res, _next) => {
+  console.error('[server]', error?.stack || error);
+  if (error instanceof multer.MulterError) return sendError(res, error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, error.code === 'LIMIT_FILE_SIZE' ? 'File hasil melebihi batas 30 MB.' : 'Upload tidak valid.');
+  return sendError(res, 500, 'Terjadi kesalahan pada server.');
+});
+
+setInterval(async () => {
+  const db = getDb();
+  const before = Object.keys(db.downloads).length;
+  pruneExpired();
+  if (Object.keys(db.downloads).length !== before) await persist();
+  try {
+    const files = await fs.readdir(OUTPUT_DIR);
+    const livePaths = new Set(Object.values(db.downloads).map(item => item.diskPath));
+    for (const name of files) {
+      const target = path.join(OUTPUT_DIR, name);
+      if (!livePaths.has(target)) await fs.unlink(target).catch(() => {});
+    }
+  } catch { /* cleanup is best effort */ }
+}, 60 * 60 * 1000).unref();
+
+app.listen(PORT, '0.0.0.0', () => {
+  startConfiguredConnectors().catch(error => console.warn('[connectors]', error?.message || error));
+  const catalog = getCatalogStats();
+  console.log(`DAFZZ web/bot listening on :${PORT}; catalog=${catalog.total}, categories=${catalog.categories.length}`);
+});

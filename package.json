@@ -1,0 +1,22 @@
+{
+  "name": "dafzz-tiktok-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check bot.js && node --check bot-commands.js && node --check ai.js && node --check connectors.js && node --check store.js && node --check security.js && node --check script.js && node --check admin.js && node --check admin-info.js && node --check bot-dashboard.js && node --check reveal.js && node --check sw.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "express-session": "1.18.1",
+    "multer": "2.0.2",
+    "@whiskeysockets/baileys": "6.7.24",
+    "qrcode": "1.5.4",
+    "@hapi/boom": "10.0.1"
+  }
+}
