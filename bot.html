@@ -48,21 +48,21 @@
       </aside>
     </section>
 
-    <section id="botPlatforms" class="bot-section bot-platform-section scroll-reveal">
+    <section class="bot-section bot-platform-section scroll-reveal">
       <div class="bot-section-heading"><div><p class="eyebrow">02 / PILIH PLATFORM</p><h2>Bot yang ingin dibuat</h2><p class="muted">Pilih satu. Panduan, data koneksi, dan tombolnya akan berbeda sesuai aplikasi.</p></div><span class="section-note">3 JENIS BOT</span></div>
       <div class="bot-platform-grid">
-        <a class="bot-platform-card" href="/admin#platform=tiktok" aria-label="Pilih konfigurasi Bot TikTok">
-          <span class="bot-platform-id">01 / TIKTOK</span><span class="bot-platform-mark">TT</span><strong>Bot TikTok</strong>
+        <a class="bot-platform-card tiktok-card" href="/admin#platform=tiktok" aria-label="Pilih konfigurasi Bot TikTok">
+          <span class="bot-platform-id">01 / TIKTOK</span><span class="bot-platform-mark tiktok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 7v23.2a8.5 8.5 0 1 1-7.2-8.4"/><path d="M27 7c1.1 6.2 4.8 9.8 11 10.7v7.1c-4.3-.1-8-1.5-11-4.2"/><path d="M20 21.8v8.4a4.8 4.8 0 1 0 4.8 4.8"/></svg></span><strong>Bot TikTok</strong>
           <p>Menggunakan TikTok DM Bridge, sesi akun dari Chrome desktop, API token, dan webhook. Konektor yang tersedia memiliki batasan fitur.</p>
           <span class="bot-platform-link">Pilih Bot TikTok <b aria-hidden="true">→</b></span>
         </a>
         <a class="bot-platform-card" href="/admin#platform=whatsapp" aria-label="Pilih konfigurasi Bot WhatsApp">
-          <span class="bot-platform-id">02 / WHATSAPP</span><span class="bot-platform-mark wa">WA</span><strong>Bot WhatsApp</strong>
+          <span class="bot-platform-id">02 / WHATSAPP</span><span class="bot-platform-mark wa" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 6.5a17 17 0 0 0-14.6 25.7L7 41l9.1-2.3A17 17 0 1 0 24 6.5Z"/><path d="M17.1 15.7c-.7-.8-1.5-.7-2.1-.1-.9.9-1.6 2-1.4 3.4.3 2.5 2.5 6.1 5.6 8.8 3.1 2.7 6.4 4.2 8.7 4.1 1.5-.1 2.6-1.1 3.3-2 .5-.7.4-1.5-.4-2l-3.4-2c-.7-.4-1.2-.3-1.7.3l-1.2 1.4c-2-.8-4.6-3-5.5-4.9l1.1-1.4c.4-.5.4-1.1.1-1.7l-1.8-3.9Z"/></svg></span><strong>Bot WhatsApp</strong>
           <p>Menghubungkan nomor WhatsApp milikmu lewat kode tautan atau QR. Membutuhkan ponsel untuk menyetujui perangkat tertaut.</p>
           <span class="bot-platform-link">Pilih Bot WhatsApp <b aria-hidden="true">→</b></span>
         </a>
         <a class="bot-platform-card" href="/admin#platform=telegram" aria-label="Pilih konfigurasi Bot Telegram">
-          <span class="bot-platform-id">03 / TELEGRAM</span><span class="bot-platform-mark tg">TG</span><strong>Bot Telegram</strong>
+          <span class="bot-platform-id">03 / TELEGRAM</span><span class="bot-platform-mark tg" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="m6 22.4 34-13.1-7.4 31.4-11.2-9.1-6.1 5.8.8-10.7L34 15.2 16.5 28.6 6 22.4Z"/><path d="m16.2 26.2 5.2 5.4"/></svg></span><strong>Bot Telegram</strong>
           <p>Menggunakan token Bot API yang dibuat melalui BotFather. Tidak perlu menautkan akun pribadi dengan QR.</p>
           <span class="bot-platform-link">Pilih Bot Telegram <b aria-hidden="true">→</b></span>
         </a>
@@ -70,11 +70,11 @@
       <p class="bot-selection-footnote">Penting: halaman konfigurasi meminta login administrator. Token, kode tautan, dan data sesi tidak ditampilkan di halaman pemilihan ini.</p>
     </section>
 
-    <section id="loginGate" class="bot-login-gate scroll-reveal">
+    <section id="loginGate" class="bot-login-gate">
       <p class="eyebrow">DAFZZ BOT / ADMIN ACCESS</p>
-      <h2>Silakan masuk untuk membuat bot</h2>
-      <p class="muted">Pilih salah satu dari tiga platform di atas. Setelah itu kamu akan diarahkan ke login administrator dan langsung masuk ke konfigurasi platform yang dipilih.</p>
-      <a class="btn primary" href="#botPlatforms">Pilih jenis bot</a>
+      <h2>Masuk untuk mengelola bot</h2>
+      <p class="muted">Kamu bisa memilih platform di atas terlebih dahulu. Login administrator hanya diperlukan saat membuka pengaturan, menyimpan token, atau menautkan akun.</p>
+      <a class="btn primary" href="/admin#platform=tiktok">Masuk administrator</a>
     </section>
 
     <div id="dashboardContent" class="hidden">

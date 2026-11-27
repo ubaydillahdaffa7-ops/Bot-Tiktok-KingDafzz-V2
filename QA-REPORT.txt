@@ -17,10 +17,7 @@ FITUR YANG DITAMBAHKAN
 - 50 Bot Commands tambahan tersimpan di bot-commands.js dan terhubung ke webhook TikTok.
 - Seluruh 50 AI/Local Tools baru memiliki properti perintah .slug dan dapat dijalankan langsung di DM.
 - Navigasi Tools, BOT, dan Lanjutan menggunakan ikon SVG serta efek hover/tekan ringan.
-- Scroll reveal diterapkan ke bagian halaman, kartu, kontrol, panel konfigurasi, tools yang ditambahkan dinamis, serta elemen teks dengan jeda bertahap dan fallback bila IntersectionObserver tidak tersedia.
 - Panel konfigurasi admin diperbarui dengan hero, garis aksen, kartu statistik, panel koneksi, dan animasi ringan yang konsisten dengan Menu Bot.
-- Kartu unggulan kategori AI & Bot ditempatkan sebagai kartu lebar paling atas; enam kategori lama ditata simetris dalam grid 3 x 2 di bawahnya (mobile satu kolom). Tidak ada kartu kecil yang tertinggal sendirian di baris terakhir.
-- Pilihan tiga platform BOT memakai tiga kolom kartu sama lebar pada desktop/tablet dan satu kolom pada ponsel; tidak ada kartu platform yang tertinggal sendirian.
 - Metadata Open Graph/Twitter dan gambar preview PNG 1200x630 ditambahkan untuk pratinjau link saat website dibagikan.
 - AI fallback menggunakan Pollinations API terbaru hanya jika secret key server tersedia, disusul Kilo Auto Free, LLM7 anonim, dan AI Horde anonim. Timeout tiap gateway dibatasi; ketersediaan tidak dijamin.
 - Dashboard Menu Bot menampilkan tiga kartu konfigurasi TikTok, WhatsApp, dan Telegram, serta status koneksi.
@@ -35,10 +32,6 @@ KETERANGAN BOT COMMANDS
 PENGUJIAN
 ---------
 - Pemeriksaan sintaks semua modul JavaScript melalui npm run check.
-- Pemeriksaan statis struktur HTML: tidak ada ID duplikat, seluruh asset lokal yang direferensikan ditemukan, dan seluruh selektor ID statis pada skrip halaman utama tersedia.
-- Dockerfile memasang Git sebelum npm install; ini memperbaiki kondisi yang terlihat pada log Render (npm error enoent An unknown git error occurred). Penyebabnya ditelusuri ke dependency `libsignal` Baileys 6.7.24 yang memakai `git+https`.
-- Dokumentasi Render diselaraskan ke runtime Docker, konfigurasi Environment Variables, pemisahan service TikTok Bridge, dan persistent disk.
-
 - Unit test katalog: 401 entri, 401 slug unik, 300 tools lama tetap terbagi 6 x 50, dan grup baru 1 + 50 + 50.
 - Uji 50 nama Bot Commands unik, 25 handler AI, dan eksekusi 25 Local Tools dari chat.
 - Uji command lokal .choose, .sentence-counter, .extract-hashtags, .json-to-typescript, batas .pin, pesan batasan media .s, serta penolakan alias utility duplikat .calc.
@@ -54,7 +47,7 @@ BELUM DIUJI
 - Layanan API eksternal command tidak dipanggil satu per satu saat build karena memerlukan internet dan dapat terkena rate limit.
 - Tidak diuji dengan akun TikTok nyata, DM live, atau webhook live karena memerlukan sesi akun pemilik.
 - Tidak diuji end-to-end pada Android dan desktop.
-- Runtime server dan image Docker tidak dijalankan dalam proses pengemasan ZIP. Percobaan membuat package-lock/npm resolve tidak selesai karena jaringan registry/Git eksternal tidak merespons dalam batas waktu lingkungan ini. Karena itu install dependency penuh dan build image Docker belum dapat diverifikasi lokal; Dockerfile memasang Git untuk memenuhi dependency git+https dan Render perlu menjalankan build aktual.
+- Runtime server dan image Docker tidak dijalankan dalam proses pengemasan ZIP. Instalasi npm penuh tidak dapat diselesaikan di lingkungan build ini karena pengambilan paket eksternal tidak tersedia; Dockerfile/Render akan memasang dependensi dari package.json.
 
 BATASAN CONNECTOR TIKTOK
 ------------------------
@@ -62,9 +55,9 @@ Konektor pihak ketiga yang digunakan tidak resmi dan eksperimental. Dokumentasi 
 
 STATUS
 ------
-Build telah melewati 21/21 unit test lokal dan pemeriksaan sintaks seluruh modul JavaScript utama. Hasil ini bukan jaminan bebas bug atau siap produksi. Pengujian pada server, akun TikTok, dan bridge milik pengguna tetap diperlukan.
+Build telah melewati 19/19 unit test lokal dan pemeriksaan sintaks seluruh modul JavaScript utama. Hasil ini bukan jaminan bebas bug atau siap produksi. Pengujian pada server, akun TikTok, dan bridge milik pengguna tetap diperlukan.
 
-Paket keluaran adalah ZIP FULL dengan satu folder utama. Semua 42 file sumber dari ZIP unggahan tetap dipertahankan; perubahan diterapkan langsung ke file terkait dan tidak ada file proyek yang sengaja dihapus.
+Paket patch untuk GitHub hanya memuat file yang berubah dan file baru, dengan path relatif langsung dari root repository. Menimpa file yang sama tidak memerlukan penghapusan seluruh repository.
 
 
 PENAMBAHAN VERSI KONFIGURASI 3 PLATFORM (27 NOV 2026)
@@ -77,3 +70,13 @@ PENAMBAHAN VERSI KONFIGURASI 3 PLATFORM (27 NOV 2026)
 - Tambahan tiga gateway AI anonim sebagai fallback setelah Pollinations: Kilo, LLM7, dan AI Horde.
 
 Batas pengujian: koneksi langsung ke akun TikTok, WhatsApp, Telegram, dan provider AI tidak dapat dilakukan dari lingkungan build. Tes otomatis AI menggunakan mock HTTP, bukan permintaan live ke provider. Semua koneksi pihak ketiga harus diuji sesudah deploy dengan kredensial milik pengguna. Baileys tidak resmi dan rentan perubahan protokol WhatsApp Web.
+
+
+PERBAIKAN REGRESI TAMPILAN DAN BUILD (27 NOV 2026)
+--------------------------------------------------
+- Pemilih platform BOT kini memakai ikon SVG garis yang digambar khusus: not musik TikTok, gelembung/handset WhatsApp, dan pesawat kertas Telegram; bukan teks inisial TT/WA/TG.
+- TikTok menjadi kartu unggulan lebar di bagian atas; WhatsApp dan Telegram tersusun berpasangan. Pada layar sangat sempit, layout berubah menjadi satu kolom tanpa kartu terpotong.
+- Kategori Tools memakai dua kolom; kategori AI & Bot Commands menjadi kartu lebar pertama, enam kategori lain membentuk tiga pasangan.
+- Scroll reveal menggunakan progressive enhancement: konten tetap terlihat bila JavaScript/IntersectionObserver gagal; elemen muncul bertahap saat scroll, dengan timeout fail-open.
+- Dockerfile memasang Git sebelum npm install untuk dependency Git URL Baileys/libsignal, beserta CA certificates dan build tools.
+- Uji unit dan pemeriksaan sintaks dilakukan ulang setelah perubahan; ini bukan pengganti Docker build/deploy Render atau uji akun nyata.

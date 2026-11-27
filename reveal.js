@@ -1,85 +1,64 @@
 (function () {
   'use strict';
-  var sectionSelector = [
-    '.hero', '.signal-strip > *', '.section-head', '.category-card', '.tool-card',
-    '.tool-heading', '.workspace', '.preview', '.result', '.related',
-    '.bot-entry-hero', '.bot-entry-aside', '.bot-platform-card', '.bot-login-gate',
+  var selector = [
+    '.bot-entry-hero', '.bot-platform-section', '.bot-platform-card', '.bot-login-gate',
     '.bot-metrics > *', '.bot-platform-status-row > *', '.bot-info-card',
-    '.activity-panel', '.activity-item', '.bot-shortcuts',
-    '.admin-heading', '.metric-card', '.platform-hub', '.platform-choice',
-    '.admin-section', '.info-card', '.setup-guide', '.risk-item',
-    '.admin-info-card', '.control', '.category-row', '.whatsapp-pair-result'
-  ].join(',');
-  var textSelector = [
-    '.eyebrow', 'h1', 'h2', 'h3', '.intro', '.bot-entry-intro', '.bot-intro',
-    '.muted', '.hint', '.section-subtitle', '.section-note', '.signal-cell > *',
-    '.category-card strong', '.category-card p', '.tool-card strong', '.tool-card p',
-    '.tool-heading > *', '.bot-entry-aside > *', '.bot-platform-card > *',
-    '.bot-section-heading > *', '.bot-platform-id', '.bot-platform-link',
-    '.platform-choice-copy > *', '.platform-choice-arrow', '.metric-label',
-    '.metric-card > *', '.info-card > *', '.risk-copy > *', '.risk-dialog-head > *',
-    '.setup-guide > *', '.admin-info-card > *', '.control-label', '.check-row',
-    '.form-section-head > *', '.toggle-line > *', '.activity-message', '.activity-time',
-    '.category-row > *', '.workspace-topline > *', '.footer-main > *', '.footer-bottom > *'
+    '.activity-panel', '.bot-shortcuts', '.category-card', '.tool-card',
+    '.platform-choice', '.info-card', '.admin-section', '.metric-card', '.platform-hub', '.setup-guide'
   ].join(',');
 
   function boot() {
-    var sectionSeen = new WeakSet();
-    var textSeen = new WeakSet();
-    var canObserve = 'IntersectionObserver' in window;
-    var sectionObserver = canObserve ? new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        sectionObserver.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.08 }) : null;
-    var textObserver = canObserve ? new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        textObserver.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -3% 0px', threshold: 0.12 }) : null;
+    var pending = new Set();
+    var observer = null;
+    var index = 0;
+    var canObserve = 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function add(node, seen, observer, className, index, step) {
-      if (seen.has(node)) return;
-      seen.add(node);
-      node.classList.add(className);
-      node.style.setProperty('--reveal-delay', (Math.min(index % 6, 5) * step) + 'ms');
-      if (observer) observer.observe(node);
-      else node.classList.add('is-visible');
+    function reveal(node) {
+      if (!node || node.classList.contains('is-visible')) return;
+      node.classList.add('is-visible');
+      pending.delete(node);
+      if (observer) observer.unobserve(node);
     }
 
-    function collect(root, selector) {
-      var nodes = [];
-      if (root !== document && root.matches && root.matches(selector)) nodes.push(root);
-      if (root.querySelectorAll) {
-        var found = root.querySelectorAll(selector);
-        for (var i = 0; i < found.length; i++) nodes.push(found[i]);
-      }
-      return nodes;
+    function addNode(node) {
+      if (node.dataset.revealBound === '1') return;
+      node.dataset.revealBound = '1';
+      node.classList.add('scroll-reveal');
+      node.style.setProperty('--reveal-delay', (Math.min(index++ % 5, 4) * 55) + 'ms');
+      if (!canObserve || !observer) { reveal(node); return; }
+      pending.add(node);
+      observer.observe(node);
     }
 
     function scan(root) {
       if (!root || (root.nodeType !== 1 && root !== document)) return;
-      collect(root, sectionSelector).forEach(function (node, index) {
-        add(node, sectionSeen, sectionObserver, 'scroll-reveal', index, 55);
-      });
-      collect(root, textSelector).forEach(function (node, index) {
-        add(node, textSeen, textObserver, 'text-reveal', index, 38);
-      });
+      if (root !== document && root.matches && root.matches(selector)) addNode(root);
+      if (!root.querySelectorAll) return;
+      root.querySelectorAll(selector).forEach(addNode);
+    }
+
+    if (canObserve) {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { if (entry.isIntersecting) reveal(entry.target); });
+      }, { rootMargin: '0px 0px -4% 0px', threshold: 0.01 });
     }
 
     scan(document);
-    if (window.MutationObserver && document.documentElement) {
-      var mutationObserver = new MutationObserver(function (records) {
-        records.forEach(function (record) {
-          record.addedNodes.forEach(function (node) { scan(node); });
-        });
+    /* Never hide the first screen while waiting for an observer callback. */
+    document.querySelectorAll('.bot-entry-hero, .category-featured').forEach(reveal);
+    if (canObserve && observer) document.documentElement.classList.add('reveal-enabled');
+
+    var mutationObserver = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) { scan(node); });
       });
-      mutationObserver.observe(document.documentElement, { childList: true, subtree: true });
-    }
+    });
+    mutationObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+    /* Fail-open safety net for older mobile browsers and unusual webviews. */
+    window.setTimeout(function () {
+      Array.from(pending).forEach(reveal);
+    }, 1400);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });

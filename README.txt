@@ -30,8 +30,14 @@ PERSETUJUAN RISIKO
 Saat pertama mengaktifkan platform, admin wajib menekan Paham pada masing-masing dari lima peringatan sebelum tombol lanjut aktif. Persetujuan ini tidak menghilangkan risiko pembatasan akun, kebocoran kredensial, pemrosesan data pihak ketiga, atau gangguan layanan.
 
 
-CATATAN DEPLOY RENDER
-Gunakan Web Service dengan Runtime/Language Docker agar Render memakai Dockerfile. Dockerfile memasang Git sebelum npm install karena Baileys 6.7.24 mengambil libsignal melalui GitHub git+https. Tanpa Git, npm dapat gagal dengan enoent An unknown git error occurred. APP_PUBLIC_URL harus diisi dengan URL publik service. TIKTOK_BRIDGE_URL harus menunjuk service Bridge yang benar-benar dapat dijangkau melalui private network; docker-compose.yml tidak dijalankan otomatis oleh satu Web Service Render. Detail lengkap ada di README.md bagian Deploy ke Render.
-
 CATATAN KHUSUS RENDER FREE
-Render Free dapat sleep dan tidak menyediakan persistent disk. Saat sleep, koneksi Telegram/WhatsApp dapat terputus. File konfigurasi lokal dan sesi WhatsApp Baileys dapat hilang saat service restart atau deploy. Gunakan persistent disk pada service berbayar dengan mount /app/.data dan APP_DATA_DIR=/app/.data untuk data yang perlu dipertahankan. Dokumentasi: https://render.com/docs/free dan https://render.com/docs/disks.
+Render Free dapat sleep setelah 15 menit tanpa trafik masuk dan tidak menyediakan persistent disk pada paket gratis. Saat sleep, koneksi Telegram/WhatsApp dapat terputus. File konfigurasi lokal dan sesi WhatsApp Baileys dapat hilang saat service di-restart atau di-deploy ulang; jangan diasumsikan tersimpan permanen. Upload ke GitHub saja tidak membuat bot aktif 24 jam. Gunakan host yang selalu aktif dan storage persisten untuk penggunaan jangka panjang. Dokumentasi Render: https://render.com/docs/free dan https://render.com/docs/disks.
+
+
+RENDER DOCKER BUILD
+-------------------
+- Pilih Runtime Docker; Dockerfile harus berada di root repository jika Root Directory dikosongkan.
+- Dockerfile memasang git, openssh-client, CA certificates, Python, make, dan g++ sebelum npm install. Baileys mengambil libsignal melalui Git URL.
+- PORT=3000 konsisten dengan ENV, EXPOSE, dan server.js.
+- TikTok Bridge harus dijalankan sebagai service terpisah; docker-compose.yml tidak dijalankan otomatis oleh satu Web Service Render.
+- Pastikan log deploy terbaru memperlihatkan langkah pemasangan git sebelum npm install.

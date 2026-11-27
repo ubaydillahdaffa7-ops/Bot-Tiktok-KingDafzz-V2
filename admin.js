@@ -44,19 +44,7 @@ function setPill(id, label, state) {
 const VALID_PLATFORMS = new Set(['tiktok', 'whatsapp', 'telegram']);
 function readRequestedPlatform() {
   const requested = new URLSearchParams(location.hash.replace(/^#/, '')).get('platform');
-  return VALID_PLATFORMS.has(requested) ? requested : null;
-}
-
-function showPlatformChooser() {
-  document.querySelectorAll('[data-platform-nav]').forEach(button => {
-    button.classList.remove('active');
-    button.setAttribute('aria-selected', 'false');
-    button.tabIndex = 0;
-  });
-  document.querySelectorAll('[data-platform-panel]').forEach(panel => {
-    panel.classList.add('hidden');
-    panel.setAttribute('aria-hidden', 'true');
-  });
+  return VALID_PLATFORMS.has(requested) ? requested : 'tiktok';
 }
 
 function selectPlatform(platform, options = {}) {
@@ -84,10 +72,7 @@ document.querySelectorAll('[data-platform-nav]').forEach(button => {
   button.addEventListener('click', () => selectPlatform(button.dataset.platformNav));
 });
 window.addEventListener('hashchange', () => {
-  if ($('dashboard').classList.contains('hidden')) return;
-  const requested = readRequestedPlatform();
-  if (requested) selectPlatform(requested, { updateHash: false });
-  else showPlatformChooser();
+  if (!$('dashboard').classList.contains('hidden')) selectPlatform(readRequestedPlatform(), { updateHash: false });
 });
 
 function updateRiskProgress() {
@@ -253,9 +238,7 @@ async function refreshState() {
   hide('authPanel'); show('dashboard');
   await loadOverview();
   await refreshPlatformStates().catch(error => console.warn('[platform-status]', error.message));
-  const requested = readRequestedPlatform();
-  if (requested) selectPlatform(requested, { updateHash: false, scroll: false });
-  else showPlatformChooser();
+  selectPlatform(readRequestedPlatform(), { updateHash: false, scroll: false });
 }
 
 async function saveTikTokSettings(body) {

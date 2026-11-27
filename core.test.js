@@ -246,10 +246,6 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   assert.equal((admin.match(/class="risk-ack"/g) || []).length, 5);
   assert.match(adminJs, /riskAcknowledgements\.size !== 5/);
   assert.match(adminJs, /confirmRiskBtn'\)\.disabled = count !== 5/);
-  assert.match(adminJs, /return VALID_PLATFORMS\.has\(requested\) \? requested : null/);
-  assert.match(adminJs, /function showPlatformChooser\(\)/);
-  assert.doesNotMatch(bot.match(/<section id=\"loginGate\"[\s\S]*?<\/section>/)?.[0] || '', /admin#platform=tiktok/);
-  assert.doesNotMatch(admin.match(/<button class=\"platform-choice[^>]*data-platform-nav=\"tiktok\"[^>]*>/)?.[0] || '', /active|aria-selected=\"true\"/);
   for (const page of [home, bot, admin]) {
     assert.match(page, /id="adminInfoDialog"/);
     assert.match(page, /ubaydillahdaffa7@gmail\.com/);
@@ -450,31 +446,20 @@ test('automatic AI tries three anonymous backup gateways after Pollinations fail
   }
 });
 
-test('Docker installs Git before npm because Baileys 6.7.24 has a Git-based libsignal dependency', () => {
-  const dockerfile = fs.readFileSync(new URL('./Dockerfile', import.meta.url), 'utf8');
-  const packageJson = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
-  assert.equal(packageJson.dependencies['@whiskeysockets/baileys'], '6.7.24');
-  assert.match(dockerfile, /apk add --no-cache git ca-certificates/);
-  assert.ok(dockerfile.indexOf('RUN apk add --no-cache git') < dockerfile.indexOf('RUN npm install'));
-  assert.match(dockerfile, /GIT_TERMINAL_PROMPT=0/);
-});
 
-test('BOT platform cards are balanced and do not leave a single card on tablet layouts', () => {
-  const css = fs.readFileSync(new URL('./bot.css', import.meta.url), 'utf8');
-  const html = fs.readFileSync(new URL('./bot.html', import.meta.url), 'utf8');
-  assert.equal((html.match(/class="bot-platform-card"/g) || []).length, 3);
-  assert.match(css, /\.bot-platform-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\);grid-auto-rows:1fr/);
-  assert.match(css, /@media\(max-width:650px\)\{\.bot-platform-grid\{grid-template-columns:1fr/);
-});
-
-test('scroll reveal includes page features and staggered text animations with accessible fallbacks', () => {
-  const reveal = fs.readFileSync(new URL('./reveal.js', import.meta.url), 'utf8');
-  const css = fs.readFileSync(new URL('./style.css', import.meta.url), 'utf8');
-  for (const selector of ['.category-card', '.tool-card', '.bot-platform-card', '.platform-choice', '.risk-item', '.admin-info-card']) {
-    assert.ok(reveal.includes(selector), `scroll reveal should include ${selector}`);
-  }
-  assert.match(reveal, /textSelector/);
-  assert.match(reveal, /new MutationObserver/);
-  assert.match(css, /\.text-reveal\.is-visible/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+test('BOT landing page renders line icons and keeps platform chooser visible with fail-open reveal', async () => {
+  const fs = await import('node:fs/promises');
+  const html = await fs.readFile(new URL('./bot.html', import.meta.url), 'utf8');
+  const botCss = await fs.readFile(new URL('./bot.css', import.meta.url), 'utf8');
+  const styleCss = await fs.readFile(new URL('./style.css', import.meta.url), 'utf8');
+  const reveal = await fs.readFile(new URL('./reveal.js', import.meta.url), 'utf8');
+  assert.match(html, /bot-platform-mark tiktok[^]*?<svg viewBox="0 0 48 48">/);
+  assert.match(html, /bot-platform-mark wa[^]*?<svg viewBox="0 0 48 48">/);
+  assert.match(html, /bot-platform-mark tg[^]*?<svg viewBox="0 0 48 48">/);
+  assert.match(botCss, /bot-platform-card\.tiktok-card\{grid-column:1\/-1/);
+  assert.match(botCss, /bot-platform-grid\{grid-template-columns:repeat\(2/);
+  assert.match(styleCss, /category-grid\{grid-template-columns:repeat\(2/);
+  assert.match(styleCss, /html\.reveal-enabled \.scroll-reveal/);
+  assert.match(reveal, /window\.setTimeout/);
+  assert.match(reveal, /Array\.from\(pending\)\.forEach\(reveal\)/);
 });

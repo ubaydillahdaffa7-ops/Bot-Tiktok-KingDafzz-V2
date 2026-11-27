@@ -166,47 +166,11 @@ Ketika pertama kali mengaktifkan setiap platform, panel menampilkan lima peringa
 
 Ikon D kecil di kiri atas membuka panel Info Admin yang menampilkan owner, dua tautan proyek, tombol laporan bug lewat Gmail, dan TikTok DM. Metadata Open Graph/Twitter dan gambar `og-preview.png` 1200×630 disertakan untuk preview tautan beranda pada aplikasi yang mendukungnya.
 
-## Deploy ke Render (Docker)
+## Deploy ke Render
 
-Paket ini menyertakan `Dockerfile`, dan alur deploy yang cocok dengan paket ini adalah **Web Service dengan Language/Runtime = Docker**. Jangan memilih Node runtime sekaligus mengisi Build Command jika kamu ingin Render membangun Dockerfile. Render mendukung Dockerfile sebagai cara build layanan; dokumentasi: https://render.com/docs/docker dan https://render.com/docs/web-services.
+Deploy Render untuk paket ini menggunakan **Runtime Docker** dan `Dockerfile` yang tersedia di root repository. Jangan gunakan instruksi Build Command `npm install` / Start Command `npm start` untuk konfigurasi Docker. Ikuti bagian **Deploy Render (Docker) — konfigurasi build yang sesuai** di bawah. Isi `APP_PUBLIC_URL`, `SESSION_SECRET`, dan `ADMIN_SETUP_TOKEN` sesuai nilai milikmu. Biarkan `TIKTOK_BRIDGE_URL` kosong sampai TikTok Bridge tersedia dan dapat dijangkau dari service utama. Telegram dan WhatsApp diatur melalui panel `/admin`; token tidak perlu dimasukkan ke GitHub.
 
-### Pengaturan saat membuat Web Service
-
-1. Upload/push seluruh isi folder proyek ke root repository GitHub (pastikan `Dockerfile` dan `package.json` ada di root repository).
-2. Di Render pilih **New → Web Service**, hubungkan repository, lalu pilih **Docker** sebagai Language/Runtime.
-3. Root Directory biarkan kosong jika Dockerfile berada di root repository. Dockerfile Path: `./Dockerfile` (atau path yang ditampilkan Render).
-4. Jangan isi Build Command atau Start Command Node terpisah. Perintah instalasi dan `CMD` sudah ada di Dockerfile.
-5. Pilih region yang sama untuk service utama dan TikTok Bridge bila keduanya akan saling berkomunikasi melalui private network.
-6. Simpan environment variables di Render, bukan di GitHub. Simpan juga rahasia secara privat.
-
-### Environment Variables untuk Web Service utama
-
-| Key | Nilai | Catatan |
-| --- | --- | --- |
-| `NODE_ENV` | `production` | Mode produksi. |
-| `PORT` | `3000` | Konsisten dengan `EXPOSE 3000` pada Dockerfile; server membaca `process.env.PORT` dan bind ke `0.0.0.0`. Kamu juga bisa menghapus variable ini untuk memakai port yang disuntikkan Render, selama port yang dipakai tetap terdeteksi. |
-| `APP_DATA_DIR` | `/app/.data` | Lokasi data aplikasi di dalam container. |
-| `APP_PUBLIC_URL` | `https://nama-service.onrender.com` | Ganti dengan URL service Render milikmu. Jangan biarkan kosong untuk link publik yang dikirim bot. |
-| `SESSION_SECRET` | string acak minimal 32 karakter | Rahasia session; jangan gunakan contoh atau commit ke repo. |
-| `ADMIN_SETUP_TOKEN` | token acak sekali pakai | Dipakai saat membuat admin pertama, jangan bagikan. |
-| `TRUST_PROXY` | `1` | Mengaktifkan dukungan proxy di depan Express. |
-| `POLLINATIONS_API_KEY` | `sk_...` atau kosong | Opsional; key hanya disimpan sebagai secret di server. Jika kosong, provider Pollinations dilewati dan fallback dicoba. |
-| `PUBLIC_DOMAIN` | kosong | Hanya diperlukan untuk konfigurasi Caddy pada Docker Compose milik VPS sendiri, bukan Web Service Render biasa. |
-| `TIKTOK_BRIDGE_URL` | URL internal Bridge | Jangan gunakan `http://tiktok-bridge:8000` kecuali hostname itu benar-benar ada pada private network yang sama. |
-
-**Penting tentang error npm/Git:** dependency `@whiskeysockets/baileys` versi 6.7.24 merujuk `libsignal` melalui `git+https://github.com/whiskeysockets/libsignal-node`. Karena itu Dockerfile memasang paket sistem `git` sebelum menjalankan `npm install`. Tanpa executable Git, npm dapat gagal dengan pesan `enoent An unknown git error occurred`. Lihat manifest Baileys v6.7.24: https://raw.githubusercontent.com/WhiskeySockets/Baileys/v6.7.24/package.json dan dokumentasi npm tentang Git dependencies: https://docs.npmjs.com/cli/install/.
-
-### TikTok Bridge pada Render
-
-`docker-compose.yml` menjalankan dua container (aplikasi dan `tiktok-bridge`) dalam jaringan Docker Compose lokal. Render Web Service yang dibangun dari satu Dockerfile **tidak otomatis menjalankan seluruh service dalam `docker-compose.yml`**. Untuk memakai TikTok di Render, deploy Bridge sebagai service terpisah yang menerima koneksi private network, di region yang sama; ambil alamat internalnya dari menu **Connect → Internal** pada Render, lalu masukkan URL itu sebagai `TIKTOK_BRIDGE_URL` di service utama. Bridge harus menerima request pada port 8000 dan dapat mengirim webhook balik ke URL publik aplikasi. Jangan isi `http://tiktok-bridge:8000` jika tidak ada service dengan hostname itu. Dokumentasi private network Render: https://render.com/docs/private-network dan private services: https://render.com/docs/private-services.
-
-Jika Bridge belum disiapkan, website, Telegram, dan WhatsApp tetap dapat dijalankan terpisah, tetapi status/koneksi TikTok belum akan siap. Jangan mengaktifkan TikTok sebelum URL Bridge benar dan tombol uji koneksi berhasil.
-
-### Penyimpanan dan batasan Render
-
-Render menggunakan filesystem ephemeral secara default. Untuk menjaga file `state.json` dan sesi WhatsApp setelah restart/deploy, tambahkan Persistent Disk pada service utama dengan mount path `/app/.data`, lalu set `APP_DATA_DIR=/app/.data`. Persistent Disk tersedia untuk service berbayar dan hanya melindungi file di bawah mount path. Dokumentasi: https://render.com/docs/disks.
-
-Paket Free dapat sleep saat tidak menerima trafik dan tidak menyediakan Persistent Disk. Akibatnya Telegram/WhatsApp dapat terputus dan sesi lokal dapat hilang setelah restart atau deploy. Upload ke GitHub saja tidak membuat bot aktif 24 jam. Untuk koneksi bot yang harus terus aktif gunakan service yang selalu menyala dan storage persisten. Lihat https://render.com/docs/free.
+**Catatan Render Free:** layanan dapat sleep setelah tidak ada trafik masuk dan paket gratis tidak menyediakan persistent disk. Saat sleep, koneksi Telegram/WhatsApp dapat terputus. File konfigurasi lokal dan sesi WhatsApp dapat hilang saat service di-restart atau di-deploy ulang; jangan diasumsikan tersimpan permanen. Upload ke repository saja tidak membuat bot aktif 24 jam. Gunakan host yang selalu menyala dan storage persisten untuk bot yang harus berjalan terus. Lihat https://render.com/docs/free dan https://render.com/docs/disks.
 
 ## Data dan penyimpanan
 
@@ -231,6 +195,14 @@ ZIP memuat satu folder proyek utama. File-file aplikasi berada langsung di bawah
 Semua file bawaan ZIP diletakkan langsung di folder utama, tanpa subfolder `public`, `src`, `scripts`, `tests`, atau `vendor`. Nama file dibuat unik agar tidak ada yang tertimpa. Saat `setup.sh` dijalankan, folder `vendor/tiktok-dm-api` akan dibuat otomatis untuk source bridge eksternal yang dibutuhkan Docker.
 
 
-### Susunan kartu dan animasi
+## Deploy Render (Docker) — konfigurasi build yang sesuai
 
-Kategori AI & Bot yang paling penting ditampilkan sebagai kartu lebar di bagian paling atas. Enam kategori utama berada di bawahnya dalam susunan desktop 3 × 2 dan berubah menjadi satu kolom pada layar kecil. Scroll reveal dan kemunculan teks bertahap aktif pada bagian halaman, kartu, panel, serta konten dinamis, dengan fallback untuk perangkat yang mengurangi animasi.
+Repository ini memakai `Dockerfile`. Pada Render pilih **Web Service → Runtime: Docker**, gunakan branch yang berisi file proyek, dan biarkan Root Directory kosong jika Dockerfile berada di root repository. Jangan mengatur Build Command `npm install` terpisah karena instalasi dependency dilakukan di Dockerfile.
+
+Dockerfile memasang `git`, `openssh-client`, sertifikat CA, dan toolchain sebelum `npm install`. Ini diperlukan karena dependency `@whiskeysockets/baileys` mengambil `libsignal` melalui URL Git. Jika log masih menampilkan Dockerfile lama tanpa langkah `apk add ... git`, Render sedang membangun commit/branch yang belum memuat perbaikan tersebut. Periksa Source/Commit pada detail deploy sebelum mencoba ulang.
+
+Untuk port, image menetapkan `PORT=3000`, `EXPOSE 3000`, dan server membaca `process.env.PORT` serta bind ke `0.0.0.0`. Pertahankan nilai `PORT=3000` untuk konfigurasi Docker ini.
+
+TikTok Bridge tidak otomatis dijalankan oleh satu Render Web Service. Jalankan bridge sebagai service terpisah atau gunakan deployment Docker Compose pada host yang mendukung Compose; kemudian isi `TIKTOK_BRIDGE_URL` dengan alamat internal yang benar-benar dapat dijangkau dari service utama. Jangan isi alamat bridge sebelum service tersebut tersedia.
+
+Catatan: perbaikan Dockerfile mengatasi kebutuhan executable Git pada tahap npm install, tetapi keberhasilan deploy tetap harus dikonfirmasi dari log build Render terbaru.

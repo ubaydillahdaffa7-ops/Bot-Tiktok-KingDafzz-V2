@@ -162,7 +162,7 @@ body.modal-open{overflow:hidden}
 .category-card{animation:category-enter .38s ease both}
 .category-card:nth-child(2){animation-delay:.025s}.category-card:nth-child(3){animation-delay:.05s}.category-card:nth-child(4){animation-delay:.075s}
 @keyframes category-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.category-featured{order:-1;grid-column:1/-1;min-height:112px;display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 23px;border-color:#2678b5;background:linear-gradient(108deg,#122d4b 0%,#0d1d31 63%,#0a1727 100%);box-shadow:inset 0 0 30px #168bff0d,0 10px 28px #0002}
+.category-featured{grid-column:1/-1;min-height:112px;display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 23px;border-color:#2678b5;background:linear-gradient(108deg,#122d4b 0%,#0d1d31 63%,#0a1727 100%);box-shadow:inset 0 0 30px #168bff0d,0 10px 28px #0002}
 .category-featured:before{background:linear-gradient(110deg,#168bff1f,transparent 65%)}
 .category-featured:after{width:190px;height:190px;right:-75px;bottom:-135px;box-shadow:0 0 0 19px #168bff0d,0 0 0 38px #168bff08,0 0 0 57px #168bff04}
 .category-featured .category-top{margin:0;flex-direction:column;gap:7px;justify-content:center;align-items:center}
@@ -255,24 +255,17 @@ body.admin-info-open{overflow:hidden}
 @media(max-width:650px){.admin-info-dialog.is-open{padding:10px}.admin-info-dialog .admin-info-card{padding:17px;max-height:calc(100vh - 20px)}}
 
 /* Gentle slide-up reveal when sections enter the viewport. */
+/* Progressive enhancement: content stays visible if JS/IntersectionObserver fails. */
+.scroll-reveal{opacity:1;transform:none}
 @media(prefers-reduced-motion:no-preference){
- .scroll-reveal{opacity:0;transform:translateY(-16px);transition:opacity .55s ease var(--reveal-delay,0ms),transform .55s cubic-bezier(.2,.75,.2,1) var(--reveal-delay,0ms)}
- .scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
+ html.reveal-enabled .scroll-reveal:not(.is-visible){opacity:0;transform:translateY(18px);transition:opacity .62s ease var(--reveal-delay,0ms),transform .62s cubic-bezier(.2,.75,.2,1) var(--reveal-delay,0ms)}
+ html.reveal-enabled .scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
 }
 @media(prefers-reduced-motion:reduce){.scroll-reveal{opacity:1!important;transform:none!important;transition:none!important}}
 
 
-/* Balanced six-category layout: the featured seventh category sits above it. */
-@media(min-width:901px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}}
-
-/* Text fades in after its section enters view; content stays readable without JS/reduced motion. */
-@media(prefers-reduced-motion:no-preference){
- .text-reveal{opacity:0;transform:translateY(-7px);transition:opacity .62s ease var(--reveal-delay,0ms),transform .62s cubic-bezier(.2,.75,.2,1) var(--reveal-delay,0ms)}
- .text-reveal.is-visible{opacity:1;transform:translateY(0)}
-}
-@media(prefers-reduced-motion:reduce){.text-reveal{opacity:1!important;transform:none!important;transition:none!important}}
-
-
-/* Priority layout: the most important AI/BOT category is always the first full-width card. */
-@media(min-width:651px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.category-featured{order:-1;grid-column:1/-1}}
-@media(max-width:650px){.category-grid{grid-template-columns:1fr}.category-featured{order:-1;grid-column:1}}
+/* DAFZZ responsive layout correction: one featured card above paired category cards. */
+.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch}
+.category-grid>.category-featured{grid-column:1/-1}
+.category-grid>.category-card:not(.category-featured){min-width:0}
+@media(max-width:390px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.category-card{min-height:145px;padding:11px}.category-card strong{font-size:11px}.category-card p{font-size:8px}}
