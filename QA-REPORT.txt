@@ -80,3 +80,5 @@ PERBAIKAN REGRESI TAMPILAN DAN BUILD (27 NOV 2026)
 - Scroll reveal menggunakan progressive enhancement: konten tetap terlihat bila JavaScript/IntersectionObserver gagal; elemen muncul bertahap saat scroll, dengan timeout fail-open.
 - Dockerfile memasang Git sebelum npm install untuk dependency Git URL Baileys/libsignal, beserta CA certificates dan build tools.
 - Uji unit dan pemeriksaan sintaks dilakukan ulang setelah perubahan; ini bukan pengganti Docker build/deploy Render atau uji akun nyata.
+
+PATCH 2026-11-27: Fixed fail-open scroll reveal behavior. Critical BOT platform chooser and all three SVG platform cards are forced visible; reveal animation no longer uses a hidden-until-observed state. Render live deployment remains to be verified by the owner.

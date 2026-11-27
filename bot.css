@@ -114,3 +114,12 @@
 .bot-platform-mark.tg{border-color:#316fa0;background:#102b43;color:#81caff}
 @media(max-width:650px){.bot-platform-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.bot-platform-card{min-width:0;padding:13px;min-height:195px!important}.bot-platform-card.tiktok-card{min-height:160px!important}.bot-platform-card>strong{font-size:13px}.bot-platform-card>p{font-size:9px;line-height:1.55;min-height:0}.bot-platform-mark{width:38px;height:38px;margin:10px 0 8px}.bot-platform-mark svg{width:25px;height:25px}.bot-platform-id{font-size:7px}.bot-platform-link{font-size:8px}}
 @media(max-width:340px){.bot-platform-grid{grid-template-columns:1fr!important}.bot-platform-card.tiktok-card{grid-column:auto}}
+
+
+/* Platform cards must render even if scroll reveal initialization is unavailable. */
+.bot-platform-section,
+.bot-platform-grid,
+.bot-platform-card { visibility: visible; }
+.bot-platform-grid { display: grid; }
+.bot-platform-card { min-width: 0; }
+.bot-platform-mark svg { width: 27px; height: 27px; display: block; }

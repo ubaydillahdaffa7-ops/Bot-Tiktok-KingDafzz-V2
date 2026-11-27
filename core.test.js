@@ -461,5 +461,7 @@ test('BOT landing page renders line icons and keeps platform chooser visible wit
   assert.match(styleCss, /category-grid\{grid-template-columns:repeat\(2/);
   assert.match(styleCss, /html\.reveal-enabled \.scroll-reveal/);
   assert.match(reveal, /window\.setTimeout/);
-  assert.match(reveal, /Array\.from\(pending\)\.forEach\(reveal\)/);
+  assert.match(reveal, /Always reveal critical content immediately/);
+  assert.match(reveal, /document\.querySelectorAll\('\.scroll-reveal'\)\.forEach\(reveal\)/);
+  assert.match(styleCss, /\.scroll-reveal\s*\{[^}]*opacity:\s*1\s*!important/s);
 });

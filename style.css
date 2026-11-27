@@ -269,3 +269,55 @@ body.admin-info-open{overflow:hidden}
 .category-grid>.category-featured{grid-column:1/-1}
 .category-grid>.category-card:not(.category-featured){min-width:0}
 @media(max-width:390px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.category-card{min-height:145px;padding:11px}.category-card strong{font-size:11px}.category-card p{font-size:8px}}
+
+
+/* DAFZZ reveal safety: never keep page content hidden while waiting for JS/IO. */
+.scroll-reveal {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none;
+}
+.scroll-reveal.is-visible {
+  animation: dafzzRevealIn .58s cubic-bezier(.2,.75,.2,1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+@keyframes dafzzRevealIn {
+  from { opacity: .72; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal, .scroll-reveal.is-visible {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Platform chooser: keep all three selectable cards visible and aligned. */
+.bot-platform-section { display: block !important; }
+.bot-platform-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.bot-platform-card {
+  display: flex !important;
+  visibility: visible !important;
+  min-width: 0;
+}
+.bot-platform-mark svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 650px) {
+  .bot-platform-grid { grid-template-columns: 1fr; }
+}
