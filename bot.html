@@ -117,6 +117,23 @@
         <p class="bot-disclaimer">*Penyimpanan mengikuti kemampuan disk pada layanan hosting. Hosting gratis Render memakai filesystem sementara; sesi WhatsApp dan data lokal dapat hilang saat restart, sleep, atau deploy ulang.</p>
       </section>
 
+      <section class="bot-section command-tester-section">
+        <div class="bot-section-heading"><div><p class="eyebrow">05 / COMMAND VALIDATION</p><h2>Command Tester</h2><p class="muted">Uji pencocokan dan handler tanpa mengirim pesan ke grup atau pengguna sungguhan.</p></div><span class="section-note">MODE UJI</span></div>
+        <div class="command-tester-panel">
+          <label for="testPlatform">Platform</label>
+          <select id="testPlatform">
+            <option value="tiktok">TikTok</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="telegram">Telegram</option>
+          </select>
+          <label for="testCommand">Perintah yang diuji</label>
+          <input id="testCommand" type="text" maxlength="3500" placeholder="Contoh: .ping atau .sentence-counter Halo semua">
+          <button class="btn primary" id="runCommandTest" type="button">Uji handler</button>
+          <pre id="commandTestResult" class="command-test-result" aria-live="polite">Hasil pengujian akan tampil di sini.</pre>
+          <p class="muted small-copy">Catatan: mode uji tidak mengirim foto/audio, mengubah pengaturan grup, atau memanggil aksi akun sebenarnya. Uji integrasi nyata tetap perlu dilakukan melalui bot yang terhubung.</p>
+        </div>
+      </section>
+
       <section class="bot-section bot-bottom-grid">
         <div class="activity-panel"><div class="bot-section-heading"><div><p class="eyebrow">05 / LIVE ACTIVITY</p><h2>Log aktivitas</h2></div><span class="section-note">30 AKTIVITAS TERBARU</span></div><div id="activityList" class="activity-list"><div class="activity-empty">Belum ada aktivitas yang tercatat.</div></div></div>
         <aside class="bot-shortcuts"><p class="eyebrow">06 / QUICK ACCESS</p><h2>Pengaturan bot</h2><p class="muted">Pilih platform yang ingin diatur. Setiap panel memiliki data dan langkah pemasangan tersendiri.</p><a class="btn primary" href="/admin">Buka konfigurasi bot</a><a class="btn" href="/">Kembali ke Menu Tools</a><div class="shortcut-rule"></div><span class="shortcut-label">PENYIMPANAN SERVER</span><strong>APP DATA / TIKTOK VOLUME</strong><small>Secret dan sesi tidak ditampilkan di dashboard.</small></aside>

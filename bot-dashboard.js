@@ -153,4 +153,31 @@ $('refreshBtn').addEventListener('click', async () => {
   finally { $('refreshBtn').disabled = false; $('refreshBtn').textContent = 'Perbarui status'; }
 });
 
+const runCommandTest = $('runCommandTest');
+if (runCommandTest) {
+  runCommandTest.addEventListener('click', async () => {
+    const output = $('commandTestResult');
+    const command = $('testCommand').value.trim();
+    if (!command) { output.textContent = 'Masukkan perintah, contoh: .ping'; return; }
+    runCommandTest.disabled = true;
+    runCommandTest.textContent = 'Menguji...';
+    output.textContent = 'Menjalankan pemeriksaan handler...';
+    try {
+      const result = await api('/api/admin/command-test', {
+        method: 'POST',
+        body: JSON.stringify({ platform: $('testPlatform').value, command })
+      });
+      const status = result.ok ? 'TERDAFTAR / LULUS SIMULASI' : 'TIDAK LOLOS';
+      const mode = String(result.mode || 'unknown').toUpperCase();
+      const stats = result.stats ? `\nTOTAL PLATFORM: ${result.stats.total} | MENU: ${result.stats.menuCategories}` : '';
+      output.textContent = `${status}\nMODE: ${mode}${stats}\n\n${result.output || 'Tidak ada keluaran.'}`;
+    } catch (error) {
+      output.textContent = `ERROR\n${error.message}`;
+    } finally {
+      runCommandTest.disabled = false;
+      runCommandTest.textContent = 'Uji handler';
+    }
+  });
+}
+
 initialize();

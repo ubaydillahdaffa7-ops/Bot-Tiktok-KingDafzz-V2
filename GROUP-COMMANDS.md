@@ -1,36 +1,53 @@
 # DAFZZ Bot — Perintah Grup
 
-Perintah grup tersedia pada WhatsApp dan Telegram. Tambahkan bot ke grup; untuk tindakan moderasi, jadikan bot admin dan berikan izin yang diperlukan.
+WhatsApp dan Telegram masing-masing memiliki **25 perintah grup**. Tambahkan bot ke grup. Pengaturan grup memerlukan admin grup; tindakan moderasi tertentu juga memerlukan bot menjadi admin dengan izin yang sesuai.
+
+## Perintah bersama (21)
 
 | Perintah | Fungsi |
 |---|---|
-| `.groupmenu` | Daftar perintah grup |
-| `.groupinfo` | Info grup |
-| `.admins` | Daftar admin |
-| `.members` | Jumlah anggota |
+| `.groupmenu` | Menampilkan daftar perintah grup |
+| `.groupinfo` | Informasi dan jumlah anggota grup |
+| `.admins` | Daftar admin yang dapat dibaca konektor |
+| `.members` | Jumlah anggota grup |
 | `.welcome on/off` | Aktif/nonaktif sambutan anggota baru |
-| `.setwelcome teks` | Atur template sambutan; `{user}` dan `{group}` didukung |
+| `.setwelcome teks` | Template sambutan; `{user}` dan `{group}` didukung |
 | `.goodbye on/off` | Aktif/nonaktif pesan anggota keluar |
-| `.setgoodbye teks` | Atur template pesan keluar; `{user}` didukung |
-| `.antilink on/off` | Hapus pesan berisi tautan (izin bot admin diperlukan) |
+| `.setgoodbye teks` | Template pesan keluar; `{user}` didukung |
+| `.antilink on/off` | Aktif/nonaktif penghapusan tautan oleh bot |
 | `.antispam on/off` | Aktif/nonaktif pembatasan spam sederhana |
 | `.antiflood on/off` | Aktif/nonaktif pembatasan pesan bertubi-tubi |
-| `.slowmode detik` | Simpan konfigurasi slow mode; penerapan otomatis bergantung platform |
-| `.setrules teks` | Simpan peraturan grup |
-| `.rules` | Tampilkan peraturan grup |
-| `.linkgroup` | Ambil tautan undangan bila API mengizinkan |
-| `.tagall` | Tag semua anggota (WhatsApp; bergantung metadata grup) |
-| `.hidetag` | Kirim pengumuman dengan mention tersembunyi (WhatsApp) |
-| `.poll Pertanyaan \| Opsi 1 \| Opsi 2` | Buat polling |
-| `.close` / `.open` | Batasi/buka kirim pesan grup |
-| `.kick` | Keluarkan anggota; balas pesan target atau sertakan ID |
-| `.promote` / `.demote` | Jadikan/cabut admin; balas pesan target atau sertakan ID |
-| `.mute` / `.unmute` | Batasi/buka izin kirim anggota (Telegram) |
+| `.slowmode detik` | Mengatur jeda pesan per pengirim (0 untuk mematikan) |
+| `.setrules teks` | Menyimpan peraturan grup |
+| `.rules` | Menampilkan peraturan grup |
+| `.linkgroup` | Mengambil tautan undangan bila API mengizinkan |
+| `.poll Pertanyaan \| Opsi 1 \| Opsi 2` | Membuat polling |
+| `.close` / `.open` | Membatasi/membuka pengiriman pesan grup |
+| `.kick` | Mengeluarkan anggota; balas pesan target atau masukkan ID |
+| `.promote` / `.demote` | Memberi/mencabut hak admin |
 
-## Batasan platform
+## Khusus WhatsApp (4)
 
-- Telegram Bot API tidak menyediakan daftar lengkap semua anggota grup untuk tag massal. Karena itu `.tagall` dan `.hidetag` tidak dapat bekerja seperti di WhatsApp.
-- WhatsApp tidak menyediakan pembatasan pesan individual yang setara dengan Telegram; `.mute` dan `.unmute` belum tersedia di WhatsApp.
-- `.slowmode` menyimpan pengaturan, tetapi pembatasan interval otomatis belum diterapkan.
-- Moderasi membutuhkan bot admin dan hak API yang sesuai. Bot tidak dapat menghapus atau mengubah pesan jika platform menolak izinnya.
-- TikTok tidak memiliki menu grup karena Bridge yang digunakan tidak menyediakan fitur grup.
+| Perintah | Fungsi |
+|---|---|
+| `.tagall` | Menandai anggota yang tercantum pada metadata grup |
+| `.hidetag` | Mengirim pengumuman dengan mention tersembunyi |
+| `.settitle teks` | Mengubah nama grup |
+| `.setdesc teks` | Mengubah deskripsi grup |
+
+## Khusus Telegram (4)
+
+| Perintah | Fungsi |
+|---|---|
+| `.mute` | Membatasi izin mengirim anggota (target ID atau reply) |
+| `.unmute` | Mengembalikan izin mengirim anggota |
+| `.pinmsg` | Mem-pin pesan yang memanggil perintah |
+| `.unpin` | Melepas pin pesan grup |
+
+## Batasan dan izin
+
+- Telegram Bot API tidak menyediakan daftar lengkap seluruh anggota grup untuk tag massal. `.tagall` dan `.hidetag` tidak masuk menu Telegram.
+- WhatsApp tidak menyediakan pembisuan satu anggota melalui konektor ini. `.mute` dan `.unmute` tidak masuk menu WhatsApp.
+- Anti-link, anti-spam, anti-flood, dan slowmode diproses pada pesan teks yang diterima bot. Penghapusan pesan membutuhkan izin bot admin; bila izin tidak ada, bot hanya dapat memberi peringatan.
+- `.close`, `.open`, `.kick`, `.promote`, `.demote`, `.mute`, `.unmute`, `.pinmsg`, `.unpin`, `.tagall`, `.hidetag`, `.settitle`, dan `.setdesc` memanggil API platform dan dapat gagal bila izin/parameter tidak mencukupi.
+- TikTok Bridge yang digunakan hanya mendukung percakapan satu lawan satu berbasis teks; tidak ada menu atau handler grup TikTok.

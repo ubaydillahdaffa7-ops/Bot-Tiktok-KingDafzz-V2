@@ -3,9 +3,9 @@ import { askFreeAI } from './ai.js';
 import { getDb } from './store.js';
 
 const COMMANDS = [
-  ['pin','Mencari gambar melalui tautan pencarian','.pin Naruto #7'],
-  ['s','Konversi gambar ke stiker; memerlukan dukungan media' ,'.s (balas gambar)'],
-  ['toimg','Konversi stiker ke gambar; memerlukan dukungan media' ,'.toimg (balas stiker)'],
+  ['pin','Mencari gambar di Pinterest','.pin Naruto'],
+  ['shortlink','Membuat tautan pendek untuk URL','.shortlink https://example.com/halaman-panjang'],
+  ['qrtext','Membuat tautan QR dari teks atau URL','.qrtext https://example.com'],
   ['anime','Mencari informasi anime','.anime Naruto'],
   ['manga','Mencari informasi manga','.manga One Piece'],
   ['randomanime','Rekomendasi anime acak','.randomanime'],
@@ -85,22 +85,11 @@ function timeId() {
   return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }).format(new Date());
 }
 
-async function pinImageSearch(term, count) {
-  const params = new URLSearchParams({
-    action: 'query', generator: 'search', gsrsearch: term, gsrnamespace: '6',
-    gsrwhat: 'text', gsrlimit: String(count), prop: 'imageinfo', iiprop: 'url',
-    iiurlwidth: '640', format: 'json', origin: '*'
-  });
-  try {
-    const data = await fetchJson(`https://commons.wikimedia.org/w/api.php?${params}`);
-    const pages = Object.values(data.query?.pages || {});
-    const images = pages.map(page => ({
-      name: page.title?.replace(/^File:/, '') || 'Gambar',
-      url: page.imageinfo?.[0]?.thumburl || page.imageinfo?.[0]?.url || ''
-    })).filter(item => item.url).slice(0, count);
-    if (images.length) return `Hasil gambar untuk: ${term}\nDitemukan: ${images.length} dari maksimal ${count}\n\n${images.map((item, index) => `${index + 1}. ${item.name}\n${item.url}`).join('\n\n')}\n\nSumber: Wikimedia Commons. Bridge hanya mengirim tautan teks, bukan lampiran foto.`.slice(0, 3800);
-  } catch { /* fall back to a public image-search page */ }
-  return `Pencarian gambar: ${term}\nJumlah yang diminta: ${count} (maksimal 10).\nHasil dikirim sebagai tautan pencarian karena konektor chat saat ini hanya mengirim teks.\n${googleSearch(term, 'images')}`;
+async function pinImageSearch(term) {
+  const query = cleanQuery(term, 150);
+  if (!query) return 'Contoh: .pin Naruto';
+  const url = `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(query)}`;
+  return `╔════ PINTEREST SEARCH ════╗\nKata kunci: ${query}\nBuka hasil pencarian Pinterest:\n${url}\n╚════════════════════════╝`;
 }
 
 async function jikanSearch(kind, query) {
@@ -224,15 +213,22 @@ async function answerCommand(command, argument) {
     case 'ai':
       return query ? askFreeAI(query, { includePrefix: false, requesterIp: 'tiktok-command' }) : 'Contoh: .ai Jelaskan cara kerja internet';
     case 'pin': {
-      const countMatch = query.match(/^(.*?)\s+#(\d+)$/);
-      const term = cleanQuery(countMatch ? countMatch[1] : query, 120);
-      const count = Math.max(1, Math.min(10, Number(countMatch?.[2] || 1)));
-      if (!term) return 'Contoh: .pin Naruto atau .pin Naruto #7';
-      return pinImageSearch(term, count);
+      const term = cleanQuery(query, 150);
+      if (!term) return 'Contoh: .pin Naruto';
+      return pinImageSearch(term);
     }
-    case 's':
-    case 'toimg':
-      return `Perintah .${command} dikenali, tetapi pemrosesan lampiran belum tersedia. Konektor chat saat ini memproses teks dan tautan; fitur media membutuhkan modul unggah dan kirim media terpisah.`;
+    case 'shortlink': {
+      if (!/^https?:\/\//i.test(query)) return 'Contoh: .shortlink https://example.com/halaman-panjang';
+      const response = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(API_TIMEOUT) });
+      const result = (await response.text()).trim();
+      if (!response.ok || !/^https?:\/\//i.test(result)) throw new Error('Layanan pemendek tautan tidak tersedia.');
+      return `TAUTAN PENDEK\nAsli: ${query}\nHasil: ${result}`;
+    }
+    case 'qrtext': {
+      if (!query) return 'Contoh: .qrtext https://example.com';
+      const qr = `https://quickchart.io/qr?size=300&text=${encodeURIComponent(query)}`;
+      return `QR DIBUAT\nIsi: ${query.slice(0, 500)}\nBuka gambar QR: ${qr}`;
+    }
     case 'anime': return jikanSearch('anime', query);
     case 'manga': return jikanSearch('manga', query);
     case 'character': return jikanSearch('characters', query);
@@ -397,7 +393,7 @@ async function answerCommand(command, argument) {
       return `${entry.word || query}\n${entry.phonetic || ''}\n${meanings.join('\n')}`.slice(0, 3200);
     }
     case 'commands':
-      return ['DAFZZ — 50 BOT COMMANDS', '', ...COMMANDS.map(item => `${item.usage} — ${item.description}`), '', 'Catatan media: .pin memberikan tautan pencarian; .s dan .toimg belum dapat memproses media karena Bridge bawaan hanya mendukung teks.'].join('\n').slice(0, 3900);
+      return ['╔════ DAFZZ BOT COMMANDS ════╗', '50 PERINTAH TAMBAHAN', '', ...COMMANDS.map(item => `${item.usage}  |  ${item.description}`), '╚═══════════════════════════╝'].join('\n').slice(0, 3900);
     default: return null;
   }
 }

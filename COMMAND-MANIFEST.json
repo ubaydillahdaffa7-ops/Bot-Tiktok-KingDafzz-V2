@@ -9,7 +9,8 @@
       "file",
       "konverter",
       "keamanan",
-      "web"
+      "web",
+      "chat-tools"
     ],
     "whatsapp": [
       "ai-bot",
@@ -2854,16 +2855,16 @@
       "command": ".pin"
     },
     {
-      "name": "s",
-      "description": "Konversi gambar ke stiker; memerlukan dukungan media",
+      "name": "shortlink",
+      "description": "Membuat tautan pendek untuk URL",
       "usage": ".s (balas gambar)",
-      "command": ".s"
+      "command": ".shortlink"
     },
     {
-      "name": "toimg",
-      "description": "Konversi stiker ke gambar; memerlukan dukungan media",
+      "name": "qrtext",
+      "description": "Membuat tautan QR dari teks atau URL",
       "usage": ".toimg (balas stiker)",
-      "command": ".toimg"
+      "command": ".qrtext"
     },
     {
       "name": "anime",
@@ -3580,8 +3581,119 @@
     }
   ],
   "notes": [
-    "Menu TikTok tidak menampilkan fitur grup.",
-    "WhatsApp dan Telegram memiliki 25 perintah grup. Setiap tindakan moderasi membutuhkan izin admin yang sesuai.",
-    "Ketersediaan fitur media bergantung pada jenis lampiran yang diterima dan dukungan API platform; TikTok Bridge saat ini hanya mengirim teks."
-  ]
+    "Setiap platform menampilkan 8 kategori menu. TikTok memakai kategori Perintah Chat sebagai pengganti Grup.",
+    "Jumlah target menghitung 401 entri katalog, perintah dasar, pembuka kategori, perintah tambahan platform, dan perintah grup.",
+    "WhatsApp dan Telegram masing-masing memiliki 25 perintah grup yang disesuaikan dengan kemampuan API. Izin admin tetap diperlukan untuk moderasi.",
+    "TikTok Bridge bawaan hanya mengirim teks; pengiriman foto/audio langsung dan fitur grup tidak ditampilkan untuk TikTok.",
+    "Perintah .setprofile menyimpan nama, umur, dan bio di profil DAFZZ; foto profil platform harus diubah manual dari pengaturan aplikasi.",
+    "Perintah katalog 300 tools membuka sesi di website untuk memproses file atau teks, bukan menjalankan semua pemrosesan langsung di chat."
+  ],
+  "platformGroupCommands": {
+    "whatsapp": [
+      "groupmenu",
+      "groupinfo",
+      "admins",
+      "members",
+      "welcome",
+      "setwelcome",
+      "goodbye",
+      "setgoodbye",
+      "antilink",
+      "antispam",
+      "antiflood",
+      "slowmode",
+      "setrules",
+      "rules",
+      "linkgroup",
+      "poll",
+      "close",
+      "open",
+      "kick",
+      "promote",
+      "demote",
+      "tagall",
+      "hidetag",
+      "settitle",
+      "setdesc"
+    ],
+    "telegram": [
+      "groupmenu",
+      "groupinfo",
+      "admins",
+      "members",
+      "welcome",
+      "setwelcome",
+      "goodbye",
+      "setgoodbye",
+      "antilink",
+      "antispam",
+      "antiflood",
+      "slowmode",
+      "setrules",
+      "rules",
+      "linkgroup",
+      "poll",
+      "close",
+      "open",
+      "kick",
+      "promote",
+      "demote",
+      "mute",
+      "unmute",
+      "pinmsg",
+      "unpin"
+    ]
+  },
+  "extraCommands": {
+    "tiktok": [
+      "ping",
+      "runtime",
+      "id",
+      "calc",
+      "echo",
+      "upper",
+      "lower"
+    ],
+    "whatsapp": [
+      "ping",
+      "runtime",
+      "id",
+      "calc",
+      "echo",
+      "upper",
+      "lower",
+      "setprofile",
+      "profile",
+      "tts",
+      "afk",
+      "back",
+      "report"
+    ],
+    "telegram": [
+      "ping",
+      "runtime",
+      "id",
+      "calc",
+      "echo",
+      "upper",
+      "lower",
+      "setprofile",
+      "profile",
+      "tts",
+      "afk",
+      "back",
+      "report"
+    ]
+  },
+  "coreCommands": [
+    "menu",
+    "help",
+    "info",
+    "cancel"
+  ],
+  "platformCommandTotals": {
+    "tiktok": 420,
+    "whatsapp": 450,
+    "telegram": 450
+  }
 }

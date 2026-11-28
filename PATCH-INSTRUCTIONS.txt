@@ -1,0 +1,29 @@
+DAFZZ BOT — PETUNJUK PATCH GITHUB
+=================================
+
+1. Unduh dan ekstrak ZIP patch ini. Di dalamnya hanya ada satu folder utama.
+2. Buka folder patch tersebut. Salin semua folder/file di dalam folder utama patch ke ROOT repository GitHub kamu.
+3. Saat diminta, pilih OVERWRITE / REPLACE untuk file dengan nama yang sama. File baru cukup ditambahkan.
+4. Jangan hapus seluruh repository dan jangan menghapus file lain yang tidak ada di patch. File yang tidak berubah memang tidak disertakan.
+5. Commit dan deploy ulang repository.
+
+Pemeriksaan lokal (Node.js 20 atau lebih baru):
+  npm test
+  npm run check
+  npm start
+
+Sesudah deploy:
+- Isi konfigurasi TikTok Bridge, token Telegram, serta tautkan WhatsApp dari dashboard/panel admin.
+- Atur URL publik HTTPS untuk link sesi tools.
+- Jadikan bot admin grup WhatsApp/Telegram dan berikan izin sesuai tindakan yang digunakan.
+- Uji pesan nyata dengan akun masing-masing platform. Command Tester hanya simulasi handler; ia tidak menggantikan tes live dengan akun/token.
+
+CATATAN KEMAMPUAN:
+- Menu: TikTok 420 perintah/8 kategori; WhatsApp 450/8; Telegram 450/8. Angka menghitung entri katalog, perintah dasar, pembuka kategori, tambahan platform, dan grup sesuai platform.
+- 300 tools katalog dijalankan pada halaman website /run, bukan sebagai pemrosesan file langsung di chat.
+- TikTok Bridge dalam proyek hanya mendukung DM teks satu lawan satu. Media langsung dan fitur grup TikTok tidak ditampilkan.
+- .tts menggunakan layanan TTS eksternal dan mengirim audio hanya pada konektor WhatsApp/Telegram.
+- Foto profil WhatsApp/Telegram diganti manual di pengaturan aplikasi; .setprofile menyimpan nama, umur, dan bio di database bot.
+- Aksi grup membutuhkan hak admin yang tepat. Hasil nyata dapat ditolak oleh platform bila izin tidak cukup.
+
+Jangan memasukkan token, password, cookie, file sesi, atau webhook secret ke repository publik.

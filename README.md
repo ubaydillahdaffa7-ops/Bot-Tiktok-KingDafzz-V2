@@ -5,9 +5,9 @@ Paket gabungan DAFZZ-TOOLS, backend bot TikTok, WhatsApp, Telegram, panel konfig
 ## Isi paket
 
 - file frontend di folder utama berisi website DAFZZ-TOOLS dari sumber pengguna, dengan tema dan navigasi aslinya tetap dipakai.
-- `tools.json` adalah katalog sumber: 401 entri. Enam kategori lama tetap memiliki 50 tools per kategori; kategori ke-7 berisi 1 Chat AI unggulan, 50 AI/Local Tools, dan 50 Bot Commands.
+- `tools.json` adalah katalog sumber: 401 entri unik. Enam kategori lama berisi 300 tools browser (6 x 50); kategori AI & Bot Commands berisi 1 AI unggulan, 25 AI Tools, 25 Local Tools, dan 50 Bot Commands.
 - `admin.html`, `admin.css`, dan `admin.js` adalah panel konfigurasi bergaya DAFZZ dengan tiga menu terpisah: TikTok, WhatsApp, dan Telegram.
-- `bot.html`, `bot.css`, dan `bot-dashboard.js` menyediakan dashboard Menu Bot dengan status TikTok, WhatsApp, Telegram, statistik, penyimpanan, AI, dan log aktivitas.
+- `bot.html`, `bot.css`, dan `bot-dashboard.js` menyediakan dashboard Menu Bot, statistik, status koneksi, log, serta Command Tester untuk simulasi handler.
 - `bot-commands.js` menyimpan kode 50 Bot Commands tambahan serta handler chat untuk seluruh 25 AI Tools dan 25 Local Tools baru.
 - file `server.js`, `bot.js`, `connectors.js`, `store.js`, `security.js`, `ai.js` berisi backend bersama, webhook TikTok, polling Telegram, konektor WhatsApp Baileys, penyimpanan, dan AI fallback. `admin-info.js` mengaktifkan panel Info Admin pada ikon D.
 - `docker-compose.yml` menjalankan aplikasi DAFZZ dan TikTok DM bridge dalam jaringan privat.
@@ -15,13 +15,13 @@ Paket gabungan DAFZZ-TOOLS, backend bot TikTok, WhatsApp, Telegram, panel konfig
 
 ## Yang sudah disiapkan
 
-1. Perintah `.menu`, `.help`, `.start`, `.info`, dan `.cancel`.
-2. Perintah kategori `.ai-bot`, `.foto`, `.teks`, `.file`, `.konverter`, `.keamanan`, dan `.web`.
-3. Seluruh slug tools lama tetap dapat dipanggil dengan awalan titik dan membuka sesi tool website. Seluruh 50 AI/Local Tools baru juga dapat dipanggil langsung dari chat bot, misalnya `.ai-story ide cerita`, `.sentence-counter teks`, atau `.json-to-typescript {\"nama\":\"DAFZZ\"}`.
-4. Kode untuk 50 Bot Commands dan 50 AI/Local Tools baru dikumpulkan dalam `bot-commands.js`. Tool AI memanggil AI sisi server yang sama; tool lokal diproses di bot tanpa API key. Tombol katalog menyiapkan teks perintah agar mudah disalin.
+1. Setiap platform memiliki total perintah yang ditetapkan: TikTok 420, WhatsApp 450, dan Telegram 450. Tiap platform menampilkan 8 kategori menu.
+2. Terdapat 401 entri katalog: 300 tools browser, 50 Bot Commands, 25 AI Tools, 25 Local Tools, dan 1 AI unggulan. Selain itu ada perintah dasar, pembuka kategori, dan perintah khusus platform.
+3. Enam kategori tools browser tetap tersedia melalui sesi website `/run`; 50 Bot Commands dan 25 Local Tools memiliki handler chat. 25 AI Tools menggunakan layanan AI server dan memerlukan koneksi/provider aktif.
+4. Perintah tambahan WhatsApp/Telegram mencakup `.setprofile`, `.profile`, `.tts`, `.afk`, `.back`, dan `.report`; TikTok memiliki perintah chat tambahan yang kompatibel dengan konektor teks.
 5. Saat fungsi website menghasilkan file atau teks melalui fungsi hasil standar DAFZZ, hasil dikirim ke server. Server menyimpan file sementara selama 24 jam dan mengirim tautan unduhan kembali ke platform chat asal.
 6. Panel admin memiliki pengaturan token bridge, webhook secret, alamat publik, kontrol bot ON/OFF, dan AI fallback.
-7. Menu Bot menampilkan tiga pintu konfigurasi, statistik pesan, balasan bot/AI, sesi tool, status koneksi, penyimpanan, dan log aktivitas.
+7. Dashboard `/bot` menyediakan Command Tester. Tester menjalankan handler lokal dalam mode simulasi, menandai kebutuhan API/layanan eksternal, dan mensimulasikan aksi grup tanpa mengubah grup asli.
 8. Perintah `.ai pertanyaan` dan pesan yang tidak dikenali diarahkan ke Pollinations. Jika gagal, sistem mencoba Kilo Auto Free, LLM7 anonim, lalu AI Horde anonim. Mode AI manual juga tersedia; jika endpoint manual gagal, tiga gateway cadangan tetap dicoba. Tidak ada jaminan kuota atau uptime layanan gratis.
 9. Sesi tool dan tautan unduhan memiliki masa berlaku 24 jam. File sementara dibersihkan secara berkala.
 
@@ -123,24 +123,57 @@ Skrip mengimpor sesi ke volume privat bridge, lalu menghapus file ekspor lokal s
 
 Jangan pernah menempelkan `inbox.fetch`, `socket.fetch`, API token, webhook secret, cookie, atau password di percakapan ini atau di repository publik. Data bridge berisi sesi akun dan riwayat pesan; batasi akses server dan backup.
 
-## Perintah bot
+## Jumlah dan kategori perintah per platform
 
-- `.menu` — 7 kategori dan jumlah tools.
-- `.foto` — 50 tools Foto & Desain.
-- `.teks` — 50 tools Teks & Data.
-- `.file` — 50 tools Dokumen & File.
-- `.konverter` — 50 tools Konverter & Kalkulator.
-- `.keamanan` — 50 tools Keamanan & Privasi.
-- `.web` — 50 tools Web & Developer.
-- `.ai-bot` — kategori Chat AI, 50 AI/Local Tools, dan 50 Bot Commands.
-- `.commands` — daftar 50 perintah Bot Commands.
-- Perintah tambahan antara lain `.pin`, `.anime`, `.pokemon`, `.github`, `.weather`, `.earthquake`, `.iss`, `.trivia`, `.rps`, `.dog`, `.cat`, `.recipe`, `.holidays`, dan `.define`.
-- `.pin` mengambil hingga 10 tautan gambar dari Wikimedia Commons (atau tautan pencarian cadangan); Bridge mengirim tautan teks, bukan lampiran foto.
-- `.s` dan `.toimg` dikenali, tetapi belum dapat memproses media karena Bridge bawaan tidak mendukung lampiran.
-- `.help`, `.start`, `.info`, `.cancel`.
-- Nama tool langsung dengan titik di depan, misalnya `.potong-gambar` atau `.sentence-counter`.
+| Platform | Total perintah | Kategori menu | Komposisi utama |
+|---|---:|---:|---|
+| TikTok | 420 | 8 | 401 katalog + 4 perintah dasar + 8 pembuka kategori + 7 perintah chat tambahan |
+| WhatsApp | 450 | 8 | 401 katalog + 4 perintah dasar + 7 pembuka kategori + 13 perintah tambahan + 25 perintah grup |
+| Telegram | 450 | 8 | 401 katalog + 4 perintah dasar + 7 pembuka kategori + 13 perintah tambahan + 25 perintah grup |
 
-Sistem ini tidak membuat alur tanya-jawab berbeda untuk setiap parameter secara otomatis. Website sumber tetap meminta input melalui kontrolnya sendiri, termasuk unggahan file, ukuran, teks, pilihan, dan parameter lain. Validasi tiap tool mengikuti implementasi aslinya.
+Jumlah di atas adalah jumlah nama perintah/menu yang didaftarkan pada tiap platform. Bukan berarti seluruhnya memproses data di dalam chat: 300 tools katalog dijalankan melalui halaman website `/run`, sedangkan Bot Commands dan Local Tools memiliki handler chat, dan AI Tools memerlukan provider AI aktif.
+
+### Kategori TikTok
+
+1. AI & Bot Commands
+2. Foto & Desain
+3. Teks & Data
+4. Dokumen & File
+5. Konverter & Kalkulator
+6. Keamanan & Privasi
+7. Web & Developer
+8. Perintah Chat
+
+### Kategori WhatsApp dan Telegram
+
+1. AI & Bot Commands
+2. Foto & Desain
+3. Teks & Data
+4. Dokumen & File
+5. Konverter & Kalkulator
+6. Keamanan & Privasi
+7. Web & Developer
+8. Grup
+
+Menu `.menu` menggunakan bingkai teks dekoratif tanpa emoji. WhatsApp dan Telegram mengirim aset `og-preview.png` di atas caption menu; TikTok Bridge mengirim teks saja. Pembuka kategori: `.ai-bot`, `.foto`, `.teks`, `.file`, `.konverter`, `.keamanan`, `.web`; TikTok juga menyediakan `.chat-tools`, sedangkan WhatsApp/Telegram menyediakan `.groupmenu`.
+
+### Perintah tambahan dan profil
+
+WhatsApp dan Telegram menyediakan `.setprofile Nama | Umur | Bio`, `.profile`, `.tts teks`, `.afk alasan`, `.back`, `.report masalah`, `.ping`, `.runtime`, `.id`, `.calc`, `.echo`, `.upper`, dan `.lower`. Foto profil akun tidak diubah oleh bot: ganti foto melalui pengaturan profil WhatsApp atau Telegram secara manual. Nama, umur, dan bio yang dimasukkan melalui `.setprofile` disimpan pada database bot.
+
+TikTok menyediakan perintah chat tambahan `.ping`, `.runtime`, `.id`, `.calc`, `.echo`, `.upper`, dan `.lower`. Perintah yang memerlukan pengiriman media tidak ditampilkan sebagai fungsi aktif TikTok karena Bridge yang dipakai hanya mendukung teks.
+
+`.pin kata_kunci` membuka halaman pencarian Pinterest. `.tts` mengubah teks (maksimal 200 karakter) menjadi audio dan mengirimkan file suara melalui konektor WhatsApp/Telegram; layanan TTS eksternal dan koneksi platform harus tersedia.
+
+### Perintah grup WhatsApp dan Telegram
+
+Kedua platform memiliki 25 perintah grup: `.groupmenu`, `.groupinfo`, `.admins`, `.members`, `.welcome`, `.setwelcome`, `.goodbye`, `.setgoodbye`, `.antilink`, `.antispam`, `.antiflood`, `.slowmode`, `.setrules`, `.rules`, `.linkgroup`, `.poll`, `.close`, `.open`, `.kick`, `.promote`, dan `.demote`, ditambah empat perintah spesifik platform. WhatsApp menambah `.tagall`, `.hidetag`, `.settitle`, `.setdesc`. Telegram menambah `.mute`, `.unmute`, `.pinmsg`, `.unpin`.
+
+Untuk tindakan moderasi, bot harus menjadi admin dan memiliki izin yang relevan. `.slowmode` diterapkan oleh handler pembatasan laju pesan; pelanggaran hanya dapat dihapus bila bot punya izin menghapus pesan. Telegram tidak menyediakan daftar lengkap anggota untuk tag massal, sehingga `.tagall` dan `.hidetag` tidak ditampilkan di Telegram. TikTok Bridge tidak memiliki fitur grup.
+
+### Command Tester
+
+Buka Dashboard Bot `/bot` dan gunakan bagian **Command Tester**. Pilih platform dan masukkan perintah. Mode `handler` menjalankan fungsi lokal, `website-session` memeriksa dispatch ke halaman tool, `group-simulation` menjalankan handler grup dalam dry-run, sedangkan `integration-required` atau `live-api-required` menunjukkan bahwa hasil nyata membutuhkan akun/provider eksternal. Tes simulasi tidak membuktikan akun platform sudah berhasil terhubung.
 
 ## AI otomatis Pollinations dan tiga layanan cadangan
 
@@ -156,9 +189,9 @@ Panel `/admin` juga menyediakan mode AI manual untuk endpoint OpenAI-compatible,
 
 ## Koneksi Telegram dan WhatsApp
 
-**Telegram:** Buat token melalui akun resmi [@BotFather](https://t.me/BotFather), masukkan token ke `/admin` → Bot Telegram, periksa, lalu aktifkan. Konektor menggunakan Telegram Bot API long polling. Saat diaktifkan, webhook lama pada token yang sama dihapus agar `getUpdates` dapat digunakan. Pengguna perlu menekan Start pada chat bot. Grup tidak diproses. Jalankan satu instance aplikasi untuk token tersebut; dua poller akan saling memutus koneksi.
+**Telegram:** Buat token melalui akun resmi [@BotFather](https://t.me/BotFather), masukkan token ke `/admin` → Bot Telegram, periksa, lalu aktifkan. Konektor menggunakan Telegram Bot API long polling. Saat diaktifkan, webhook lama pada token yang sama dihapus agar `getUpdates` dapat digunakan. Pengguna perlu menekan Start pada chat bot. Handler grup tersedia untuk fitur yang diizinkan Telegram Bot API; bot perlu menjadi admin untuk tindakan moderasi. Jalankan satu instance aplikasi untuk token tersebut; dua poller akan saling memutus koneksi.
 
-**WhatsApp:** memakai Baileys 6.7.x dengan pairing code atau QR. Baileys adalah library komunitas dan bukan produk atau integrasi resmi WhatsApp. Tautkan hanya akun yang kamu miliki; akun dapat terkena pembatasan. Sesi disimpan di `APP_DATA_DIR/whatsapp-auth`. Jalankan satu instance aplikasi saat WhatsApp aktif. Pesan grup diabaikan; tes balasan dari nomor lain ke nomor yang tertaut.
+**WhatsApp:** memakai Baileys 6.7.x dengan pairing code atau QR. Baileys adalah library komunitas dan bukan produk atau integrasi resmi WhatsApp. Tautkan hanya akun yang kamu miliki; akun dapat terkena pembatasan. Sesi disimpan di `APP_DATA_DIR/whatsapp-auth`. Jalankan satu instance aplikasi saat WhatsApp aktif. Handler grup memerlukan bot menjadi admin untuk tindakan moderasi. Tes balasan dari nomor lain ke nomor yang tertaut.
 
 Ketika pertama kali mengaktifkan setiap platform, panel menampilkan lima peringatan. Admin harus menekan tombol **Paham** pada kelima peringatan sebelum tombol lanjut aktif. Persetujuan tidak menghilangkan risiko pembatasan akun, kebocoran data, atau gangguan penyedia.
 
@@ -183,7 +216,7 @@ Deploy Render untuk paket ini menggunakan **Runtime Docker** dan `Dockerfile` ya
 
 ## Catatan kompatibilitas tools
 
-Katalog berisi 401 entri dalam tujuh kategori: 300 tools lama tetap dipertahankan, sedangkan kategori ke-7 berisi Chat AI, 50 AI/Local Tools, dan 50 Bot Commands. Ini bukan berarti setiap fungsi identik dengan layanan desktop profesional. Website sumber sudah mencantumkan batasan untuk beberapa fitur: editor hapus objek/latar bersifat manual, annotasi bukan OCR, analisis dimensi foto bukan pengenalan wajah, beberapa layanan web memerlukan internet dan dapat terkena CORS, serta ekspor dokumen bisa berupa ekspor teks sederhana yang tidak mempertahankan seluruh tata letak. Beberapa library PDF/DOCX/XLSX dimuat dari CDN saat pertama digunakan.
+Katalog berisi 401 entri dalam tujuh kelompok katalog: 300 tools browser tetap dipertahankan, sedangkan kelompok AI & Bot Commands berisi Chat AI unggulan, 25 AI Tools, 25 Local Tools, dan 50 Bot Commands. Menu chat pada setiap platform menampilkan delapan kategori. Ini bukan berarti setiap fungsi identik dengan layanan desktop profesional. Website sumber sudah mencantumkan batasan untuk beberapa fitur: editor hapus objek/latar bersifat manual, annotasi bukan OCR, analisis dimensi foto bukan pengenalan wajah, beberapa layanan web memerlukan internet dan dapat terkena CORS, serta ekspor dokumen bisa berupa ekspor teks sederhana yang tidak mempertahankan seluruh tata letak. Beberapa library PDF/DOCX/XLSX dimuat dari CDN saat pertama digunakan.
 
 Laporan pemeriksaan teknis ada di `QA-REPORT.txt`. Pengujian integrasi langsung dengan akun TikTok, WhatsApp, dan Telegram belum dilakukan karena memerlukan token/sesi akun pemiliknya.
 
@@ -206,30 +239,3 @@ Untuk port, image menetapkan `PORT=3000`, `EXPOSE 3000`, dan server membaca `pro
 TikTok Bridge tidak otomatis dijalankan oleh satu Render Web Service. Jalankan bridge sebagai service terpisah atau gunakan deployment Docker Compose pada host yang mendukung Compose; kemudian isi `TIKTOK_BRIDGE_URL` dengan alamat internal yang benar-benar dapat dijangkau dari service utama. Jangan isi alamat bridge sebelum service tersebut tersedia.
 
 Catatan: perbaikan Dockerfile mengatasi kebutuhan executable Git pada tahap npm install, tetapi keberhasilan deploy tetap harus dikonfirmasi dari log build Render terbaru.
-
-
-## Database cloud gratis: replikasi dan failover otomatis
-
-Versi ini mendukung hingga empat layanan **PostgreSQL-compatible** secara bersamaan. Contoh provider yang dapat dipakai:
-
-1. Neon
-2. Supabase
-3. Aiven PostgreSQL
-4. Prisma Postgres
-
-Buat database sendiri pada masing-masing layanan lalu salin connection string PostgreSQL-nya ke Render → Environment:
-
-- `DATABASE_URL_NEON`
-- `DATABASE_URL_SUPABASE`
-- `DATABASE_URL_AIVEN`
-- `DATABASE_URL_PRISMA`
-
-Cukup isi satu provider untuk mulai; provider lain opsional. Semua URL yang diisi menerima salinan data yang sama. Saat salah satu database gagal, penulisan tetap dicoba ke provider lainnya. Saat aplikasi start, data dengan revision tertinggi dipilih lalu disalin ke database lain yang dapat dijangkau. Sesi login admin juga disimpan dan direplikasi pada database yang aktif.
-
-**Penting:** ini replikasi best-effort, bukan layanan database cluster dengan konsensus/strong consistency. Gunakan satu instance Render untuk aplikasi ini. Jika seluruh database mati atau kuota habis, aplikasi tidak dapat menjamin data terbaru tersimpan ke cloud; salinan lokal hanya cadangan sementara dan filesystem Render Free tidak permanen. Provider harus PostgreSQL-compatible; MongoDB, Firebase, Turso, dan Redis tidak dapat dimasukkan pada URL ini.
-
-Setelah menambah/mengganti connection string di Render, lakukan deploy ulang. Tidak perlu mengedit file lagi untuk mengganti provider: ubah nilai Environment Variables saja. Jangan pernah commit connection string ke GitHub. Gunakan SSL connection string resmi masing-masing provider.
-
-`SESSION_SECRET` dan `ADMIN_SETUP_TOKEN` harus berupa nilai tetap di Render Environment. Jangan mengacaknya saat restart. `ADMIN_SETUP_TOKEN` hanya diperlukan saat pembuatan admin pertama kali.
-
-Database gratis memiliki batas kuota, idle pause, dan aturan yang dapat berubah. Periksa ketentuan terbaru sebelum mengandalkannya untuk data penting. Simpan backup ekspor berkala di luar empat database ini.

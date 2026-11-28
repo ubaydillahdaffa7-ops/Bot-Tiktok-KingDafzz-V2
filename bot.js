@@ -3,7 +3,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { getDb, logActivity, persist, randomToken, pruneExpired } from './store.js';
 import { askFreeAI, isFallbackAIResponse } from './ai.js';
-import { handleBotCommand } from './bot-commands.js';
+import { handleBotCommand, BOT_COMMANDS, AI_TOOL_COMMANDS, LOCAL_AI_TOOL_COMMANDS } from './bot-commands.js';
+import { EXTRA_COMMANDS, getExtraCommand, handleExtraCommand } from './extra-commands.js';
+import { getGroupCommands, handleGroupMessage } from './group-manager.js';
 
 const tools = JSON.parse(await fs.readFile(path.resolve('tools.json'), 'utf8'));
 const CATEGORIES = [
@@ -15,6 +17,95 @@ const CATEGORIES = [
   ['keamanan', 'Keamanan & Privasi'],
   ['web', 'Web & Developer']
 ];
+const CORE_COMMANDS = [
+  { name: 'menu', command: '.menu', description: 'Tampilkan menu utama' },
+  { name: 'help', command: '.help', description: 'Panduan penggunaan bot' },
+  { name: 'info', command: '.info', description: 'Informasi bot' },
+  { name: 'cancel', command: '.cancel', description: 'Batalkan sesi tool' }
+];
+const PLATFORM_CATEGORY_COMMANDS = {
+  tiktok: [...CATEGORIES.map(([slug]) => `.${slug}`), '.chat-tools'],
+  whatsapp: CATEGORIES.map(([slug]) => `.${slug}`),
+  telegram: CATEGORIES.map(([slug]) => `.${slug}`)
+};
+
+function totalCommands(platform) {
+  const extraCount = EXTRA_COMMANDS[platform]?.length || 0;
+  const groupCount = platform === 'whatsapp' || platform === 'telegram' ? getGroupCommands(platform).length : 0;
+  return tools.length + CORE_COMMANDS.length + PLATFORM_CATEGORY_COMMANDS[platform].length + extraCount + groupCount;
+}
+
+function menuText(platform = 'tiktok') {
+  const tiktok = platform === 'tiktok';
+  const extraCount = EXTRA_COMMANDS[platform]?.length || 0;
+  const aiCount = 101 + 1 + CORE_COMMANDS.length + (tiktok ? 0 : extraCount);
+  const rows = [
+    [`AI & Bot Commands`, aiCount, '.ai-bot'],
+    ...CATEGORIES.slice(1).map(([slug, name]) => [name, tools.filter(tool => tool.category === slug).length + 1, `.${slug}`]),
+    tiktok ? ['Perintah Chat', extraCount + 1, '.chat-tools'] : ['Grup', getGroupCommands(platform).length, '.groupmenu']
+  ];
+  return [
+    '╔════════════════════════════════════╗',
+    `║       D A F Z Z   B O T  /  ${platform.toUpperCase()}       ║`,
+    '╚════════════════════════════════════╝',
+    `TOTAL PERINTAH AKTIF: ${totalCommands(platform)}`,
+    `KATEGORI MENU: 8`,
+    '────────────────────────────────────',
+    ...rows.map((row, index) => `${String(index + 1).padStart(2, '0')}. ${row[0]}  [${row[1]}]
+    Buka: ${row[2]}`),
+    '────────────────────────────────────',
+    'Perintah dasar: .menu | .help | .info | .cancel',
+    'Semua perintah memakai awalan titik (.)',
+    tiktok ? 'Perintah media langsung dan Grup tidak didukung oleh TikTok Bridge.' : 'Foto menu dikirim di atas. Fitur grup tersedia melalui .groupmenu.',
+    '╔════════════════════════════════════╗',
+    '║             DAFZZ TOOLS            ║',
+    '╚════════════════════════════════════╝'
+  ].join('\n');
+}
+
+function categoryEntries(categorySlug, platform) {
+  const platformExtras = EXTRA_COMMANDS[platform] || [];
+  if (categorySlug === 'ai-bot') {
+    return [
+      ...tools.filter(tool => tool.category === 'ai-bot').map(tool => ({ command: tool.command || `.${tool.slug}`, name: tool.name, description: tool.description })),
+      ...CORE_COMMANDS,
+      { command: '.ai-bot', name: 'Buka kategori AI & Bot Commands', description: 'Navigasi kategori' },
+      ...(platform === 'tiktok' ? [] : platformExtras)
+    ];
+  }
+  if (categorySlug === 'chat-tools') {
+    return [
+      { command: '.chat-tools', name: 'Buka kategori Perintah Chat', description: 'Navigasi kategori' },
+      ...platformExtras
+    ];
+  }
+  if (categorySlug === 'group') return getGroupCommands(platform);
+  return [
+    ...tools.filter(tool => tool.category === categorySlug && tool.group !== 'bot-command' && tool.group !== 'featured')
+      .map(tool => ({ command: `.${tool.slug}`, name: tool.name, description: tool.description })),
+    { command: `.${categorySlug}`, name: 'Buka kategori', description: 'Navigasi kategori' }
+  ];
+}
+
+function categoryText(categorySlug, platform = 'tiktok', page = 1) {
+  const entries = categoryEntries(categorySlug, platform);
+  const pageSize = 25;
+  const totalPages = Math.max(1, Math.ceil(entries.length / pageSize));
+  const currentPage = Math.max(1, Math.min(totalPages, Number(page) || 1));
+  const pageItems = entries.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const name = categorySlug === 'chat-tools' ? 'PERINTAH CHAT' : categorySlug === 'group'
+    ? 'PENGELOLAAN GRUP' : CATEGORIES.find(([slug]) => slug === categorySlug)?.[1] || categorySlug;
+  const lines = pageItems.map(item => `${item.command}  |  ${String(item.name || '').replace(/\s+/g, ' ').slice(0, 110)}`);
+  return [
+    `╔════ ${name.toUpperCase()} ════╗`,
+    `JUMLAH PERINTAH: ${entries.length}  |  HALAMAN ${currentPage}/${totalPages}`,
+    '────────────────────────────────────',
+    ...lines,
+    '────────────────────────────────────',
+    totalPages > 1 ? `Halaman berikutnya: .${categorySlug} ${Math.min(totalPages, currentPage + 1)} | Sebelumnya: .${categorySlug} ${Math.max(1, currentPage - 1)}` : 'Semua perintah pada kategori ini ditampilkan.',
+    '╚══════════════════════════════════╝'
+  ].join('\n').slice(0, 3900);
+}
 
 function publicBase() {
   const configured = getDb().settings.publicBaseUrl || process.env.APP_PUBLIC_URL;
@@ -52,38 +143,11 @@ export function sendTikTokText(conversationId, text, idempotencyKey) {
   return operation;
 }
 
-function menuText(platform = 'tiktok') {
-  const common = [
-    ['ai-bot', 'AI'], ['foto', 'Media'], ['teks', 'Teks'], ['file', 'File'],
-    ['konverter', 'Konverter'], ['keamanan', 'Keamanan'], ['web', 'Internet']
-  ];
-  const rows = common.map(([slug, name]) => `${name} — ${tools.filter(tool => tool.category === slug).length} tools\nKetik .${slug}`);
-  if (platform === 'whatsapp' || platform === 'telegram') rows.push('Grup — 25 perintah pengelolaan grup\nKetik .groupmenu');
-  return [
-    'DAFZZ BOT — MENU UTAMA',
-    'KATALOG TOOLS: 401 ENTRI - 7 KATEGORI',
-    platform === 'tiktok' ? 'MENU TIKTOK: 7' : 'MENU ' + platform.toUpperCase() + ': 8', '',
-    ...rows, '',
-    'Perintah umum: .ai pertanyaan | .commands | .help | .info',
-    'Semua tool lama tetap tersedia melalui .nama-tool',
-    'Contoh: .potong-gambar',
-    platform === 'tiktok' ? 'Fitur grup tidak tersedia pada konektor TikTok.' : 'Perintah grup: .groupmenu'
-  ].join('\n');
-}
-
-function categoryText(categorySlug) {
-  const group = tools.filter(tool => tool.category === categorySlug);
-  if (categorySlug === 'ai-bot') return ['AI & BOT COMMANDS - 101 ENTRI', '', 'CHAT AI - .ai untuk bertanya langsung di chat', '50 AI & LOCAL TOOLS - tersedia di website dan chat dengan format .slug teks', 'Contoh: .ai-story ide cerita atau .sentence-counter teks', '50 BOT COMMANDS - ketik .commands untuk daftar lengkap', '', 'Catatan: .pin menghasilkan tautan pencarian. Pemrosesan dan pengiriman lampiran media belum diaktifkan pada konektor chat.'].join('\n');
-  const name = CATEGORIES.find(([slug]) => slug === categorySlug)?.[1] || categorySlug;
-  const lines = group.filter(tool => tool.group !== 'bot-command' && tool.group !== 'featured').map(tool => `.${tool.slug} - ${tool.name}`);
-  return [`${name.toUpperCase()} - ${group.length} TOOLS`, '', ...lines, '', 'Ketik perintah tool yang dipilih.'].join('\n').slice(0, 3900);
-}
-
 function findTool(message) {
   const command = String(message).trim().toLowerCase().split(/\s+/)[0];
   if (!command.startsWith('.')) return null;
   const slug = command.slice(1);
-  return tools.find(tool => tool.slug === slug && tool.group !== 'bot-command' && tool.group !== 'featured') || null;
+  return tools.find(tool => tool.slug === slug && !['bot-command', 'featured', 'ai-local'].includes(tool.group)) || null;
 }
 
 function normalizedMessage(event) {
@@ -205,25 +269,34 @@ async function processIncomingMessage(message, sendText) {
   const categoryAliases = { '.media': '.foto', '.internet': '.web' };
   command = categoryAliases[command] || command;
   if (command === '.menu' || command === '.start') {
-    await sendText(message.conversationId, menuText(platform), `${id}:menu`);
+    const caption = menuText(platform);
+    try {
+      if ((platform === 'whatsapp' || platform === 'telegram') && typeof sendText.sendMenu === 'function') {
+        await sendText.sendMenu(message.conversationId, caption, `${id}:menu`);
+      } else {
+        await sendText(message.conversationId, caption, `${id}:menu`);
+      }
+    } catch (error) {
+      await sendText(message.conversationId, `${caption}\n\nBanner gagal dikirim: ${error.message}`, `${id}:menu-fallback`);
+    }
     db.stats.replied += 1;
     logActivity('bot_reply', `Menu utama dikirim melalui ${platform}`);
     await persist();
-    return { replied: true, type: 'menu' };
+    return { replied: true, type: 'menu', commandCount: totalCommands(platform) };
   }
   if (command === '.help') {
     const text = [
-      'PANDUAN DAFZZ BOT',
-      '.menu - tampilkan menu platform (TikTok 7, WA/Telegram 8)',
-      '.ai pertanyaan - tanya langsung ke AI',
-      '.ai-bot - ringkasan kategori AI & Bot Commands',
-      '.commands - tampilkan 50 perintah tambahan',
-      '.foto / .teks / .file / .konverter / .keamanan / .web - tampilkan daftar tools',
-      '.groupmenu - daftar perintah grup (WhatsApp/Telegram)',
-      '.cancel - batalkan sesi sebelumnya',
-      '.info - informasi bot',
-      '',
-      'Gunakan nama perintah dengan titik di depan. Contoh: .word-to-pdf.'
+      '╔════ PANDUAN DAFZZ BOT ════╗',
+      `.menu - menu utama (${totalCommands(platform)} perintah / 8 kategori)`,
+      '.ai - bertanya langsung kepada AI',
+      '.ai-bot - daftar perintah AI dan bot',
+      '.commands - daftar 50 perintah utama tambahan',
+      '.foto / .teks / .file / .konverter / .keamanan / .web - daftar tools',
+      platform === 'tiktok' ? '.chat-tools - perintah chat yang tersedia di TikTok' : '.groupmenu - daftar 25 perintah pengelolaan grup',
+      '.cancel - batalkan sesi tool sebelumnya',
+      '.info - informasi dan jumlah perintah bot',
+      '╚════════════════════════════╝',
+      'Contoh penggunaan: .word-to-pdf'
     ].join('\n');
     await sendText(message.conversationId, text, `${id}:help`);
     db.stats.replied += 1;
@@ -242,11 +315,30 @@ async function processIncomingMessage(message, sendText) {
     return { replied: true, type: 'cancel' };
   }
   if (command === '.info') {
-    await sendText(message.conversationId, 'DAFZZ BOT\nKatalog: 401 entri\nKategori: 7\nKategori AI & Bot Commands: Chat AI + 50 AI/Local Tools + 50 Bot Commands\nEnam kategori lama: masing-masing 50 tools\nKetik .menu untuk melihat daftar.', `${id}:info`);
+    await sendText(message.conversationId, `╔════ INFO DAFZZ BOT ════╗\nPlatform: ${platform.toUpperCase()}\nTotal perintah: ${totalCommands(platform)}\nJumlah menu: 8\nTools utama: 401\nPerintah tambahan: ${CORE_COMMANDS.length + (EXTRA_COMMANDS[platform]?.length || 0)}\nPerintah grup: ${platform === 'tiktok' ? 0 : getGroupCommands(platform).length}\nKetik .menu untuk melihat daftar lengkap.\n╚════════════════════════╝`, `${id}:info`);
     db.stats.replied += 1;
     logActivity('bot_reply', `Informasi bot dikirim melalui ${platform}`);
     await persist();
     return { replied: true, type: 'info' };
+  }
+
+  const extraCommand = await handleExtraCommand(rawText, {
+    platform, senderId: message.senderId, conversationId: message.conversationId
+  });
+  if (extraCommand) {
+    if (extraCommand.type === 'audio') {
+      if (typeof sendText.sendAudio !== 'function') {
+        await sendText(message.conversationId, 'Perintah TTS tersedia pada WhatsApp dan Telegram yang sudah mendukung pengiriman audio.', `${id}:tts-unavailable`);
+      } else {
+        await sendText.sendAudio(message.conversationId, extraCommand.audio, extraCommand.caption, extraCommand.fileName);
+      }
+    } else {
+      await sendText(message.conversationId, extraCommand.reply, `${id}:extra:${extraCommand.command}`);
+    }
+    db.stats.replied += 1;
+    logActivity('bot_reply', `Perintah ${extraCommand.command} diproses melalui ${platform}`);
+    await persist();
+    return { replied: true, type: extraCommand.type, command: extraCommand.command };
   }
 
   const customCommand = await handleBotCommand(rawText);
@@ -259,13 +351,26 @@ async function processIncomingMessage(message, sendText) {
     return { replied: true, type: 'bot-command', command: customCommand.command };
   }
 
-  const category = CATEGORIES.find(([slug]) => command === `.${slug}`);
-  if (category) {
-    await sendText(message.conversationId, categoryText(category[0]), `${id}:category:${category[0]}`);
+  if (command === '.groupmenu' && (platform === 'whatsapp' || platform === 'telegram')) {
+    await sendText(message.conversationId, categoryText('group', platform, 1), `${id}:category:group`);
     db.stats.replied += 1;
-    logActivity('bot_reply', `Daftar kategori ${category[0]} dikirim melalui ${platform}`);
+    logActivity('bot_reply', `Daftar kategori grup dikirim melalui ${platform}`);
     await persist();
-    return { replied: true, type: 'category' };
+    return { replied: true, type: 'category', category: 'group' };
+  }
+
+  const categoryMatch = rawText.match(/^\.([a-z0-9-]+)(?:\s+(\d+))?$/i);
+  const categorySlug = categoryMatch?.[1]?.toLowerCase();
+  const category = CATEGORIES.find(([slug]) => categorySlug === slug);
+  const isChatTools = platform === 'tiktok' && categorySlug === 'chat-tools';
+  const isGroupMenu = (platform === 'whatsapp' || platform === 'telegram') && categorySlug === 'group';
+  if (category || isChatTools || isGroupMenu) {
+    const slug = isGroupMenu ? 'group' : isChatTools ? 'chat-tools' : category[0];
+    await sendText(message.conversationId, categoryText(slug, platform, categoryMatch?.[2] || 1), `${id}:category:${slug}`);
+    db.stats.replied += 1;
+    logActivity('bot_reply', `Daftar kategori ${slug} dikirim melalui ${platform}`);
+    await persist();
+    return { replied: true, type: 'category', category: slug };
   }
 
   const tool = findTool(rawText);
@@ -341,6 +446,63 @@ export function getCatalogStats() {
   return { total: tools.length, categories: CATEGORIES.map(([slug, name]) => ({ slug, name, count: tools.filter(tool => tool.category === slug).length })) };
 }
 
+export function getCommandStats(platform = 'tiktok') {
+  return {
+    platform,
+    total: totalCommands(platform),
+    catalogTools: tools.length,
+    coreCommands: CORE_COMMANDS.length,
+    categoryCommands: PLATFORM_CATEGORY_COMMANDS[platform]?.length || 0,
+    extraCommands: EXTRA_COMMANDS[platform]?.length || 0,
+    groupCommands: platform === 'whatsapp' || platform === 'telegram' ? getGroupCommands(platform).length : 0,
+    menuCategories: 8
+  };
+}
+
 export function getPlatformMenu(platform = 'tiktok') { return menuText(platform); }
 
 export function findCatalogTool(slug) { return tools.find(tool => tool.slug === slug) || null; }
+
+export async function testBotCommand(platform, rawText) {
+  const name = String(rawText || '').trim().match(/^\.([a-z0-9-]+)/i)?.[1]?.toLowerCase();
+  if (!name) return { ok: false, mode: 'invalid', output: 'Masukkan perintah dengan awalan titik.' };
+  if (!['tiktok','whatsapp','telegram'].includes(platform)) return { ok: false, mode: 'invalid', output: 'Platform tidak dikenal.' };
+  if (['menu','help','info','cancel'].includes(name)) return { ok: true, mode: 'handler', output: `Handler .${name} terdaftar untuk ${platform}.` };
+  if (['ai-bot','foto','teks','file','konverter','keamanan','web'].includes(name)) return { ok: true, mode: 'handler', output: categoryText(name, platform, 1) };
+  if (name === 'chat-tools' && platform === 'tiktok') return { ok: true, mode: 'handler', output: categoryText(name, platform, 1) };
+  if (name === 'groupmenu' && platform !== 'tiktok') return { ok: true, mode: 'group-simulation', output: categoryText('group', platform, 1) };
+  if (name === 'groupmenu' && platform === 'tiktok') return { ok: false, mode: 'unsupported', output: 'TikTok Bridge tidak memiliki fitur grup pada konektor ini.' };
+  if (platform !== 'tiktok' && getGroupCommands(platform).some(item => item.name === name)) {
+    const output = [];
+    const targetChat = platform === 'whatsapp' ? 'tester@g.us' : 'tester-group';
+    const handled = await handleGroupMessage({
+      platform, chatId: targetChat, text: rawText, senderId: 'tester-admin', senderName: 'Command Tester',
+      isAdmin: true, isBotAdmin: true, memberCount: 5, admins: ['tester-admin'], inviteLink: 'https://example.test/invite',
+      replyTo: '123456789', dryRun: true, send: async (_chat, text) => output.push(String(text)),
+      action: async (kind, data = {}) => `SIMULASI AKSI ${kind.toUpperCase()} BERHASIL${data.target ? ` UNTUK ${data.target}` : ''}.`
+    });
+    return { ok: Boolean(handled), mode: 'group-simulation', output: output.join('\n') || 'Handler grup dipanggil tanpa mengirim aksi ke grup asli.' };
+  }
+  if (AI_TOOL_COMMANDS.includes(name)) return { ok: true, mode: 'integration-required', output: `Handler AI .${name} tersedia. Pengujian jawaban memerlukan layanan AI aktif.` };
+  if (LOCAL_AI_TOOL_COMMANDS.includes(name)) {
+    const result = await handleBotCommand(rawText);
+    return { ok: Boolean(result), mode: 'handler', output: result?.reply || `Handler lokal .${name} terdaftar.` };
+  }
+  const extraDefinition = getExtraCommand(name);
+  if (extraDefinition) {
+    if (!extraDefinition.platforms.includes(platform)) return { ok: false, mode: 'unsupported', output: `.${name} tidak didukung pada ${platform}.` };
+    const result = await handleExtraCommand(rawText, { platform, senderId: 'command-tester', conversationId: 'command-tester', dryRun: true });
+    if (name === 'tts') return { ok: true, mode: 'integration-required', output: result?.reply || 'Handler TTS tersedia. Pengiriman audio nyata membutuhkan koneksi akun platform dan layanan TTS.' };
+    return { ok: true, mode: 'handler', output: result?.reply || `Handler .${name} terdaftar.` };
+  }
+  const tool = findTool(rawText);
+  if (tool) return { ok: true, mode: 'website-session', output: `.${tool.slug} terdaftar. Handler membuat sesi website /run untuk menjalankan tool ${tool.name}. Pengolahan file/hasil harus diuji melalui halaman tool.` };
+  if (BOT_COMMANDS.some(item => item.name === name)) {
+    if (['ai','shortlink','anime','manga','randomanime','randommanga','topanime','character','pokemon','randompokemon','pokemonmove','github','repo','npm','book','author','country','university','weather','earthquake','iss','wiki','joke','dadjoke','fact','trivia','dog','cat','define'].includes(name)) {
+      return { ok: true, mode: 'live-api-required', output: `Handler .${name} terdaftar. Pengujian hasilnya memerlukan akses layanan API eksternal.` };
+    }
+    const safeResult = await handleBotCommand(rawText);
+    return { ok: Boolean(safeResult), mode: 'handler', output: safeResult?.reply || `Handler .${name} tidak memberi hasil.` };
+  }
+  return { ok: false, mode: 'missing', output: `Perintah .${name} tidak ditemukan pada handler ${platform}.` };
+}

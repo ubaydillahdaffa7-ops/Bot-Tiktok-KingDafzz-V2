@@ -2621,24 +2621,24 @@
     "usage": ".pin Naruto #7"
   },
   {
-    "slug": "botcmd-s",
-    "name": ".s — Konversi gambar ke stiker; memerlukan dukungan media Bridge",
-    "description": "Perintah TikTok: .s (balas gambar). Jalankan melalui DM pada percakapan bot.",
+    "slug": "botcmd-shortlink",
+    "name": ".shortlink — Membuat tautan pendek",
+    "description": "Perintah chat: .shortlink https://example.com. Membuat tautan pendek melalui layanan is.gd.",
     "category": "ai-bot",
     "icon": "terminal",
     "group": "bot-command",
-    "command": ".s",
-    "usage": ".s (balas gambar)"
+    "command": ".shortlink",
+    "usage": ".shortlink https://example.com"
   },
   {
-    "slug": "botcmd-toimg",
-    "name": ".toimg — Konversi stiker ke gambar; memerlukan dukungan media Bridge",
-    "description": "Perintah TikTok: .toimg (balas stiker). Jalankan melalui DM pada percakapan bot.",
+    "slug": "botcmd-qrtext",
+    "name": ".qrtext — Membuat tautan QR",
+    "description": "Perintah chat: .qrtext isi atau URL. Membuat tautan gambar QR.",
     "category": "ai-bot",
     "icon": "terminal",
     "group": "bot-command",
-    "command": ".toimg",
-    "usage": ".toimg (balas stiker)"
+    "command": ".qrtext",
+    "usage": ".qrtext https://example.com"
   },
   {
     "slug": "botcmd-anime",

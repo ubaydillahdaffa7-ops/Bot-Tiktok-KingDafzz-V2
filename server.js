@@ -4,9 +4,9 @@ import crypto from 'node:crypto';
 import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
-import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword, hasDatabase, getDatabaseStatus, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession } from './store.js';
+import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
-import { handleTikTokEvent, getCatalogStats, findCatalogTool } from './bot.js';
+import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
@@ -28,24 +28,9 @@ app.use((req, res, next) => {
 });
 
 const sessionSecret = await getSessionSecret();
-class ReplicatedPostgresSessionStore extends session.Store {
-  get(sid, callback) {
-    getStoredSession(sid).then(value => callback(null, value)).catch(error => callback(error));
-  }
-  set(sid, sess, callback = () => {}) {
-    setStoredSession(sid, sess).then(() => callback(null)).catch(error => callback(error));
-  }
-  touch(sid, sess, callback = () => {}) {
-    touchStoredSession(sid, sess).then(() => callback(null)).catch(error => callback(error));
-  }
-  destroy(sid, callback = () => {}) {
-    destroyStoredSession(sid).then(() => callback(null)).catch(error => callback(error));
-  }
-}
 app.use(session({
   name: 'dafzz.admin',
   secret: sessionSecret,
-  store: hasDatabase() ? new ReplicatedPostgresSessionStore() : undefined,
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -248,7 +233,7 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
     stats: db.stats,
     bridge,
     bot: { enabled: db.settings.botEnabled !== false, webhookPath: '/webhooks/tiktok', activeSessions, storedResults },
-    storage: { location: 'PostgreSQL replicated (Neon/Supabase/Aiven/Prisma) with local emergency cache', database: getDatabaseStatus(), activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
+    storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
       mode: aiMode,
@@ -273,6 +258,19 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
       publicBaseUrl: db.settings.publicBaseUrl
     }
   });
+});
+
+app.post('/api/admin/command-test', requireAdmin, ensureCsrf, async (req, res) => {
+  const platform = String(req.body?.platform || '').toLowerCase();
+  const command = String(req.body?.command || '').trim();
+  if (!['tiktok', 'whatsapp', 'telegram'].includes(platform)) return sendError(res, 400, 'Pilih platform yang tersedia.');
+  if (!command || command.length > 3500) return sendError(res, 400, 'Masukkan satu perintah (maksimal 3.500 karakter).');
+  try {
+    const result = await testBotCommand(platform, command);
+    return res.json({ ...result, stats: getCommandStats(platform) });
+  } catch (error) {
+    return sendError(res, 500, error?.message || 'Pengujian perintah gagal.');
+  }
 });
 
 app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {

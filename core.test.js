@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
-import { getCatalogStats, findCatalogTool, handleExternalMessage } from './bot.js';
+import { getCatalogStats, findCatalogTool, handleExternalMessage, getCommandStats, testBotCommand, getPlatformMenu } from './bot.js';
 import { BOT_COMMANDS, AI_LOCAL_BOT_COMMANDS, AI_TOOL_COMMANDS, LOCAL_AI_TOOL_COMMANDS, handleBotCommand } from './bot-commands.js';
 import { askFreeAI, resolveAIConfiguration } from './ai.js';
 import { getDb, initStore, persist } from './store.js';
@@ -57,12 +57,22 @@ test('every catalog entry has a slug, name, description and valid category', () 
   }
 });
 
-test('tool lookup resolves known source tools', () => {
+test('tool lookup resolves known source tools', async () => {
   assert.equal(findCatalogTool('potong-gambar')?.name, catalog.find(x => x.slug === 'potong-gambar').name);
   assert.ok(findCatalogTool('word-to-pdf'));
+  assert.equal((await testBotCommand('whatsapp', '.word-to-pdf')).mode, 'website-session');
   assert.equal(findCatalogTool('not-a-real-tool'), null);
 });
 
+
+test('platform command totals are 420/450/450 with eight menus and 25 group commands per WA/Telegram', () => {
+  assert.deepEqual(['tiktok','whatsapp','telegram'].map(platform => getCommandStats(platform).total), [420, 450, 450]);
+  assert.deepEqual(['tiktok','whatsapp','telegram'].map(platform => getCommandStats(platform).menuCategories), [8, 8, 8]);
+  assert.equal(getCommandStats('whatsapp').groupCommands, 25);
+  assert.equal(getCommandStats('telegram').groupCommands, 25);
+  assert.equal(getCommandStats('tiktok').groupCommands, 0);
+  assert.match(getPlatformMenu('tiktok'), /Perintah Chat/);
+});
 
 test('50 Bot Commands are unique and new commands work without duplicating old utility tools', async () => {
   assert.equal(BOT_COMMANDS.length, 50);
@@ -77,22 +87,18 @@ test('50 Bot Commands are unique and new commands work without duplicating old u
   const choose = await handleBotCommand('.choose merah | biru | hijau');
   assert.equal(choose.command, 'choose');
   assert.match(choose.reply, /Pilihan terpilih:/);
+  const pin = await handleBotCommand('.pin Naruto');
+  assert.match(pin.reply, /pinterest\.com\/search\/pins/);
+  assert.equal(await handleBotCommand('.s'), null);
+  assert.equal(await handleBotCommand('.toimg'), null);
+  const qr = await handleBotCommand('.qrtext https://example.com');
+  assert.match(qr.reply, /quickchart\.io\/qr/);
   const previousFetch = globalThis.fetch;
-  let pinUrl = '';
-  globalThis.fetch = async url => {
-    pinUrl = String(url);
-    return new Response(JSON.stringify({ query: { pages: { '42': { title: 'File:Naruto test.png', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/example.png' }] } } } }), {
-      status: 200, headers: { 'Content-Type': 'application/json' }
-    });
-  };
-  let pin;
-  try { pin = await handleBotCommand('.pin Naruto #77'); }
-  finally { globalThis.fetch = previousFetch; }
-  assert.match(pinUrl, /gsrlimit=10/);
-  assert.match(pin.reply, /maksimal 10/);
-  assert.match(pin.reply, /upload.wikimedia.org\/example.png/);
-  const sticker = await handleBotCommand('.s');
-  assert.match(sticker.reply, /memproses teks/);
+  globalThis.fetch = async () => new Response('https://is.gd/short123', { status: 200 });
+  try {
+    const shortlink = await handleBotCommand('.shortlink https://example.com/path');
+    assert.match(shortlink.reply, /https:\/\/is\.gd\/short123/);
+  } finally { globalThis.fetch = previousFetch; }
   assert.equal(await handleBotCommand('.calc 2+2'), null);
   const count = await handleBotCommand('.sentence-counter Satu. Dua!');
   assert.match(count.reply, /Jumlah kalimat: 2/);
@@ -155,8 +161,8 @@ test('Telegram and WhatsApp share the same 401-tool menu and platform-aware sess
     assert.equal(telegram.type, 'menu');
     assert.equal(whatsapp.type, 'menu');
     assert.equal(replies.length, 2);
-    assert.match(replies[0].text, /401 ENTRI - 7 KATEGORI/);
-    assert.match(replies[1].text, /401 ENTRI - 7 KATEGORI/);
+    assert.match(replies[0].text, /TOTAL PERINTAH AKTIF: 450/);
+    assert.match(replies[1].text, /KATEGORI MENU: 8/);
     assert.equal(replies[0].chatId, 'tg-chat-1');
     assert.equal(replies[1].chatId, '6281234567890@s.whatsapp.net');
     const duplicate = await handleExternalMessage({
