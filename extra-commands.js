@@ -7,7 +7,8 @@ const COMMON = [
   ['calc', 'Hitung operasi matematika dasar', '.calc (12+8)*3'],
   ['echo', 'Kirim kembali teks yang dimasukkan', '.echo Halo'],
   ['upper', 'Ubah teks menjadi huruf kapital', '.upper halo'],
-  ['lower', 'Ubah teks menjadi huruf kecil', '.lower HALO']
+  ['lower', 'Ubah teks menjadi huruf kecil', '.lower HALO'],
+  ['alive', 'Periksa bahwa handler bot sedang aktif', '.alive']
 ];
 const EXTENDED = [
   ['setprofile', 'Atur nama, umur, dan bio profil bot', '.setprofile Nama | Umur | Bio'],
@@ -115,6 +116,7 @@ export async function handleExtraCommand(rawText, context = {}) {
     case 'echo': return reply(arg || 'Contoh: .echo Halo');
     case 'upper': return reply(arg ? arg.toLocaleUpperCase('id-ID') : 'Contoh: .upper halo');
     case 'lower': return reply(arg ? arg.toLocaleLowerCase('id-ID') : 'Contoh: .lower HALO');
+    case 'alive': return reply(`DAFZZ BOT AKTIF\nPlatform: ${platform.toUpperCase()}\nHandler: SIAP\nWaktu server: ${new Date().toISOString()}`);
     case 'setprofile': {
       if (!arg) return reply([
         '╔══════ SET PROFILE ══════╗',

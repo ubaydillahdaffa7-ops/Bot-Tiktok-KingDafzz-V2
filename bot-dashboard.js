@@ -153,29 +153,75 @@ $('refreshBtn').addEventListener('click', async () => {
   finally { $('refreshBtn').disabled = false; $('refreshBtn').textContent = 'Perbarui status'; }
 });
 
+function addTestChatMessage(role, label, message) {
+  const history = $('commandTestResult');
+  const empty = history.querySelector('.ai-chat-empty');
+  if (empty) empty.remove();
+  const bubble = document.createElement('div');
+  bubble.className = `ai-chat-message ${role}`;
+  const heading = document.createElement('strong');
+  heading.textContent = label;
+  const body = document.createElement('p');
+  body.textContent = message;
+  bubble.append(heading, body);
+  history.appendChild(bubble);
+  history.scrollTop = history.scrollHeight;
+  return body;
+}
+
+const testMode = $('testMode');
+const testModeStatus = $('testModeStatus');
+function updateTestModeLabel() {
+  if (testModeStatus) testModeStatus.textContent = testMode?.value === 'live' ? 'LIVE TERPILIH' : 'SIMULASI AKTIF';
+}
+testMode?.addEventListener('change', updateTestModeLabel);
+updateTestModeLabel();
+
 const runCommandTest = $('runCommandTest');
 if (runCommandTest) {
-  runCommandTest.addEventListener('click', async () => {
+  const submitCommandTest = async () => {
+    const commandInput = $('testCommand');
+    const command = commandInput.value.trim();
     const output = $('commandTestResult');
-    const command = $('testCommand').value.trim();
-    if (!command) { output.textContent = 'Masukkan perintah, contoh: .ping'; return; }
+    if (!command) {
+      addTestChatMessage('bot', 'DAFZZ BOT', 'Ketik satu perintah yang diawali titik (.), contohnya .menu 1.');
+      return;
+    }
+    const platform = $('testPlatform').value;
+    const mode = testMode?.value === 'live' ? 'live' : 'simulation';
+    addTestChatMessage('user', `KAMU / ${platform.toUpperCase()}`, command);
+    commandInput.value = '';
+    const responseBody = addTestChatMessage('bot', 'DAFZZ BOT', 'Memeriksa perintah dan menjalankan handler...');
     runCommandTest.disabled = true;
-    runCommandTest.textContent = 'Menguji...';
-    output.textContent = 'Menjalankan pemeriksaan handler...';
+    runCommandTest.textContent = 'Mengirim...';
     try {
       const result = await api('/api/admin/command-test', {
         method: 'POST',
-        body: JSON.stringify({ platform: $('testPlatform').value, command })
+        body: JSON.stringify({ platform, command, mode })
       });
-      const status = result.ok ? 'TERDAFTAR / LULUS SIMULASI' : 'TIDAK LOLOS';
-      const mode = String(result.mode || 'unknown').toUpperCase();
-      const stats = result.stats ? `\nTOTAL PLATFORM: ${result.stats.total} | MENU: ${result.stats.menuCategories}` : '';
-      output.textContent = `${status}\nMODE: ${mode}${stats}\n\n${result.output || 'Tidak ada keluaran.'}`;
+      const status = !result.ok
+        ? (result.mode === 'unsupported' ? 'TIDAK DIDUKUNG PLATFORM' : 'GAGAL')
+        : ['integration-required', 'live-api-required', 'configuration-required'].includes(result.mode)
+          ? 'HANDLER TERDETEKSI / BUTUH INTEGRASI'
+          : 'BERHASIL';
+      const stats = result.stats
+        ? `\nTOTAL PERINTAH: ${result.stats.total} | MENU: ${result.stats.menuCategories}`
+        : '';
+      responseBody.textContent = `${status}\nMODE: ${String(result.mode || mode).toUpperCase()}${stats}\n\n${result.output || 'Handler tidak mengembalikan pesan.'}`;
     } catch (error) {
-      output.textContent = `ERROR\n${error.message}`;
+      responseBody.textContent = `ERROR\n${error.message}`;
     } finally {
+      output.scrollTop = output.scrollHeight;
       runCommandTest.disabled = false;
-      runCommandTest.textContent = 'Uji handler';
+      runCommandTest.textContent = 'Kirim perintah';
+      commandInput.focus();
+    }
+  };
+  runCommandTest.addEventListener('click', submitCommandTest);
+  $('testCommand')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      submitCommandTest();
     }
   });
 }

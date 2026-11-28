@@ -263,10 +263,11 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
 app.post('/api/admin/command-test', requireAdmin, ensureCsrf, async (req, res) => {
   const platform = String(req.body?.platform || '').toLowerCase();
   const command = String(req.body?.command || '').trim();
+  const mode = String(req.body?.mode || 'simulation').toLowerCase() === 'live' ? 'live' : 'simulation';
   if (!['tiktok', 'whatsapp', 'telegram'].includes(platform)) return sendError(res, 400, 'Pilih platform yang tersedia.');
   if (!command || command.length > 3500) return sendError(res, 400, 'Masukkan satu perintah (maksimal 3.500 karakter).');
   try {
-    const result = await testBotCommand(platform, command);
+    const result = await testBotCommand(platform, command, mode);
     return res.json({ ...result, stats: getCommandStats(platform) });
   } catch (error) {
     return sendError(res, 500, error?.message || 'Pengujian perintah gagal.');

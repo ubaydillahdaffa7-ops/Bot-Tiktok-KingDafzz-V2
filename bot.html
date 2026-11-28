@@ -118,19 +118,39 @@
       </section>
 
       <section class="bot-section command-tester-section">
-        <div class="bot-section-heading"><div><p class="eyebrow">05 / COMMAND VALIDATION</p><h2>Command Tester</h2><p class="muted">Uji pencocokan dan handler tanpa mengirim pesan ke grup atau pengguna sungguhan.</p></div><span class="section-note">MODE UJI</span></div>
-        <div class="command-tester-panel">
-          <label for="testPlatform">Platform</label>
-          <select id="testPlatform">
-            <option value="tiktok">TikTok</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="telegram">Telegram</option>
-          </select>
-          <label for="testCommand">Perintah yang diuji</label>
-          <input id="testCommand" type="text" maxlength="3500" placeholder="Contoh: .ping atau .sentence-counter Halo semua">
-          <button class="btn primary" id="runCommandTest" type="button">Uji handler</button>
-          <pre id="commandTestResult" class="command-test-result" aria-live="polite">Hasil pengujian akan tampil di sini.</pre>
-          <p class="muted small-copy">Catatan: mode uji tidak mengirim foto/audio, mengubah pengaturan grup, atau memanggil aksi akun sebenarnya. Uji integrasi nyata tetap perlu dilakukan melalui bot yang terhubung.</p>
+        <div class="bot-section-heading"><div><p class="eyebrow">05 / COMMAND VALIDATION</p><h2>Command Tester</h2><p class="muted">Kirim perintah sebagai pesan teks. Tampilan chat memakai komponen visual yang sama dengan Chat AI DAFZZ.</p></div><span class="section-note">CHAT TEST</span></div>
+        <div class="command-tester-panel command-tester-chat">
+          <div class="command-tester-options">
+            <div class="control">
+              <label for="testPlatform">Platform bot</label>
+              <select id="testPlatform" class="field">
+                <option value="tiktok">TikTok</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="telegram">Telegram</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="testMode">Mode pengujian</label>
+              <select id="testMode" class="field">
+                <option value="simulation">SIMULASI / MOCK</option>
+                <option value="live">LIVE / HANDLER &amp; PROVIDER</option>
+              </select>
+            </div>
+          </div>
+          <div class="ai-chat-shell">
+            <div class="ai-chat-top"><span class="ai-chat-live"></span><strong>DAFZZ BOT COMMAND TESTER</strong><small id="testModeStatus">SIMULASI AKTIF</small></div>
+            <div id="commandTestResult" class="ai-chat-history command-test-result" role="log" aria-live="polite">
+              <div class="ai-chat-message bot"><strong>DAFZZ BOT</strong><p>Tester siap. Ketik pesan perintah, misalnya .menu 1, .ping, atau .sentence-counter Halo dunia.</p></div>
+            </div>
+            <div class="tester-compose">
+              <div class="control">
+                <label for="testCommand">Pesan perintah</label>
+                <textarea id="testCommand" class="field ai-chat-input" rows="2" maxlength="3500" placeholder="Ketik perintah dengan awalan titik (.)..."></textarea>
+              </div>
+              <button class="btn primary" id="runCommandTest" type="button">Kirim perintah</button>
+            </div>
+            <p class="muted small-copy">SIMULASI menjalankan handler aman tanpa mengubah akun atau grup. LIVE menjalankan handler/provider sebenarnya untuk perintah yang aman; tindakan grup dan perubahan data akun tetap disimulasikan agar tidak mengubah data asli.</p>
+          </div>
         </div>
       </section>
 

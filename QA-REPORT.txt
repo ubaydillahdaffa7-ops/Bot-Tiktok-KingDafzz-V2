@@ -1,48 +1,43 @@
 DAFZZ BOT — LAPORAN PEMERIKSAAN PATCH
 =====================================
 
-TARGET MENU DAN JUMLAH
-----------------------
-- TikTok: 420 perintah, 8 kategori.
-- WhatsApp: 450 perintah, 8 kategori.
-- Telegram: 450 perintah, 8 kategori.
-- Jumlah mencakup 401 entri katalog + perintah dasar + pembuka kategori + perintah tambahan platform + 25 perintah grup (WhatsApp/Telegram).
-- Menu dihias dengan bingkai teks Unicode dan tidak memakai emoji.
+TARGET JUMLAH DAN MENU
+---------------------
+- TikTok: 420 perintah terdaftar, 8 kategori menu.
+- WhatsApp: 450 perintah terdaftar, 8 kategori menu.
+- Telegram: 450 perintah terdaftar, 8 kategori menu.
+- Katalog tools.json memiliki 401 entri; 400 nama perintah unik karena satu entri unggulan Chat AI berbagi handler dengan .ai.
+- Perhitungan total: 400 perintah katalog unik + 4 perintah dasar + pembuka kategori + tambahan platform + perintah grup sesuai dukungan platform.
+- Dashboard .menu memakai bingkai teks Unicode yang diminta. .menu 1 sampai .menu 8 membuka daftar kategori dengan fungsi dan contoh penggunaan. Pesan kategori panjang dipecah menjadi beberapa pesan. WhatsApp/Telegram mengirim og-preview.png di atas caption; TikTok Bridge mengirim teks saja.
 
-FITUR YANG DITAMBAHKAN / DISESUAIKAN
------------------------------------
-- Menu platform-aware 8 kategori; WhatsApp/Telegram mengirim og-preview.png di atas caption. TikTok Bridge mengirim teks saja.
-- .setprofile dan .profile untuk nama, umur, bio; foto profil platform tetap harus diganti manual melalui pengaturan WhatsApp/Telegram.
-- .tts menghasilkan MP3 melalui layanan TTS eksternal dan mengirim audio melalui konektor WhatsApp/Telegram. TikTok tidak menampilkan perintah ini karena Bridge hanya mendukung teks.
-- .pin mengirim tautan pencarian Pinterest.
-- 7 perintah chat tambahan untuk TikTok dan 13 perintah tambahan untuk WhatsApp/Telegram.
-- 25 perintah grup untuk WhatsApp dan 25 untuk Telegram; masing-masing memakai daftar kemampuan yang sesuai platform.
-- Command Tester di /bot memanggil handler langsung dalam dry-run untuk perintah grup, dan membedakan simulasi, handler lokal, sesi website, serta kebutuhan integrasi eksternal.
-- .s dan .toimg yang sebelumnya tidak didukung dihapus dari menu/daftar aktif dan diganti .shortlink serta .qrtext yang mempunyai implementasi.
-
-KATALOG DAN HANDLER
+FITUR YANG DIPERIKSA
 -------------------
-- Katalog tools.json: 401 entri unik.
-- 300 tools lama tetap dipakai lewat sesi website /run.
-- 50 Bot Commands dipertahankan sebagai handler bot chat.
-- 25 AI Tools memerlukan provider AI; 25 Local Tools memiliki handler lokal.
-- Seluruh 50 Bot Commands, 25 AI Tools, dan 25 Local Tools diperiksa untuk kecocokan nama dan handler pada kode.
+- Dashboard .menu hanya menampilkan delapan kategori: AI BOT, FOTO, TEKS, FILE, KONVERTER, KEAMANAN, WEB, GROUP.
+- WhatsApp dan Telegram memiliki 25 perintah grup masing-masing, termasuk command welcome/goodbye, anti-link, anti-spam, anti-flood, slowmode, rules, polling, serta moderasi sesuai izin.
+- TikTok Bridge hanya mendukung DM teks satu lawan satu. Kategori GROUP ditampilkan sebagai penjelasan keterbatasan; aksi grup/media TikTok tidak diklaim tersedia.
+- 300 tools website menggunakan sesi /run dan halaman browser; tidak diproses langsung sebagai lampiran chat.
+- 100 perintah katalog unik gabungan AI/Bot/Local menggunakan dispatcher chat. AI Tools membutuhkan provider; Local Tools diproses lokal; beberapa Bot Commands membutuhkan API eksternal.
+- .setprofile menyimpan nama, umur, bio; foto profil platform tetap perlu diubah melalui pengaturan aplikasi.
+- .tts mengambil audio dari endpoint TTS eksternal dan meneruskannya lewat konektor WhatsApp/Telegram. Tes otomatis memakai respons audio mock; layanan eksternal dan pengiriman live belum dibuktikan di akun nyata.
+- Command Tester di /bot memakai tampilan chat AI, pilihan platform, mode SIMULASI dan LIVE. Perintah grup dan perubahan data akun tetap dry-run agar tester tidak mengubah data asli.
 
-PENGUJIAN OTOMATIS
-------------------
-- npm test: 31/31 tes lulus.
+PENGUJIAN OTOMATIS DAN SIMULASI
+-------------------------------
+- npm test: 34/34 tes lulus.
 - npm run check: pemeriksaan sintaks JavaScript lulus.
-- Cakupan tes termasuk hitungan/menu semua platform, tanpa emoji, profil, TTS dengan mock audio, menu foto, tester, sesi website, AI/local command, webhook security, dan simulasi perintah grup.
+- Pemeriksaan tester lintas platform mencakup 1.613 eksekusi perintah katalog, bot, AI, local, tambahan, grup, dan pembuka menu. Seluruh handler yang didukung lolos; satu hasil `.menu 8` TikTok dengan status unsupported adalah batas kemampuan Bridge yang memang diharapkan, bukan kegagalan dispatcher.
+- Tes kategori memastikan daftar panjang dibagi menjadi beberapa pesan, setiap entri mempunyai fungsi dan contoh penggunaan, dan kategori grup Telegram memuat .kick.
 
 BELUM DAPAT DIUJI SECARA LIVE
 -----------------------------
-- Tidak ada kredensial akun TikTok, WhatsApp, Telegram atau API AI pengguna dalam lingkungan build; koneksi real-time dan pengiriman pesan live tidak dapat dibuktikan di sini.
-- Pengiriman foto WhatsApp/Telegram, TTS MP3, polling, moderasi, dan aksi admin harus diuji setelah akun ditautkan.
-- Provider TTS/AI/API pihak ketiga dapat membatasi kuota, akses, atau berubah endpoint.
-- 300 tools browser dibuka melalui website; pengolahan akhir tiap tool perlu diuji dari halaman tool masing-masing.
-- TikTok Bridge pihak ketiga tidak resmi dan hanya mendukung DM teks one-to-one pada percakapan yang sudah ada. Media dan grup tidak tersedia melalui bridge ini.
-- Command Tester memverifikasi jalur handler/simulasi; status `integration-required` atau `live-api-required` bukan bukti layanan eksternal sedang tersedia.
+- Lingkungan build tidak memiliki kredensial akun TikTok, WhatsApp, Telegram, AI provider, dan izin admin milik pengguna. Koneksi nyata dan pengiriman pesan live belum dapat dibuktikan.
+- Pengiriman foto menu, audio TTS, polling, moderasi, dan tindakan admin harus diuji setelah akun ditautkan serta izin platform diberikan.
+- Provider AI/TTS/API pihak ketiga dapat membatasi kuota, akses, atau mengubah endpoint.
+- 300 tools browser harus diuji lebih lanjut dari halaman masing-masing; pemeriksaan command tester memastikan dispatch sesi, bukan kualitas setiap pemrosesan browser.
+- TikTok Bridge pihak ketiga tidak resmi dan hanya mendukung DM teks one-to-one pada percakapan yang sudah ada. Media langsung dan grup tidak tersedia.
+- Mode LIVE pada tester menjalankan handler/provider hanya pada perintah aman yang ditandai; untuk grup dan perubahan data akun ia sengaja tetap simulasi.
+- Smoke test HTTP server tidak dijalankan di sandbox ini karena paket npm runtime (termasuk express) belum terpasang. Docker/setup pada README menginstal dependensi dari package.json sebelum server dijalankan.
 
 STATUS
 ------
-Patch telah lolos 31 tes otomatis dan pemeriksaan sintaks. Ini bukan jaminan bebas bug atau bukti koneksi live berhasil. Kredensial, izin admin, domain HTTPS, dan uji akun nyata diperlukan setelah deploy.
+Patch lolos seluruh 34 tes otomatis dan pemeriksaan sintaks. Pemeriksaan lintas katalog tidak menemukan kegagalan pada handler yang didukung. Ini bukan jaminan bahwa semua layanan pihak ketiga, koneksi akun, atau pemrosesan setiap tool website akan sukses sebelum kredensial, izin, domain HTTPS, dan uji akun nyata dilakukan.

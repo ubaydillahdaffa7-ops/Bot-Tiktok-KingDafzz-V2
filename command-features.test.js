@@ -80,7 +80,10 @@ test('TikTok menu is text-only and WhatsApp/Telegram menu handlers invoke their 
     const result = await handleExternalMessage({ platform: 'whatsapp', conversationId: 'wa-menu', senderId: 'tester', messageId: 'menu-image-test', text: '.menu' }, sender);
     assert.equal(result.commandCount, 450);
     assert.equal(sent[0].type, 'image');
-    assert.match(sent[0].caption, /TOTAL PERINTAH AKTIF: 450/);
+    assert.match(sent[0].caption, /☾ DAFZZ BOT DASHBOARD ☽/);
+    assert.match(sent[0].caption, /01\. AI BOT/);
+    assert.match(sent[0].caption, /08\. GROUP/);
+    assert.match(sent[0].caption, /Cara buka: \.menu 8/);
   } finally {
     settings.platforms.whatsapp.enabled = old;
     delete getDb().processedEvents['menu-image-test'];
@@ -95,15 +98,70 @@ test('TikTok menu is text-only and WhatsApp/Telegram menu handlers invoke their 
   assert.equal((await testBotCommand('telegram', '.groupmenu')).mode, 'group-simulation');
 });
 
+test('dashboard memakai line break asli dan persis delapan kategori bernomor', async () => {
+  const { getPlatformMenu } = await import('./bot.js');
+  for (const platform of ['tiktok', 'whatsapp', 'telegram']) {
+    const menu = getPlatformMenu(platform);
+    assert.ok(menu.startsWith('╭───「 ☾ DAFZZ BOT DASHBOARD ☽ 」───╮'));
+    assert.ok(menu.endsWith('╰────「 DAFZZ BOT 」────╯'));
+    assert.equal(menu.split('\n').length, 43);
+    assert.ok(!menu.includes('\\n'), 'menu tidak boleh berisi karakter backslash-n literal');
+    for (let index = 1; index <= 8; index += 1) {
+      assert.ok(menu.includes(`│  ${String(index).padStart(2, '0')}.`));
+      assert.ok(menu.includes(`Cara buka: .menu ${index}`));
+    }
+  }
+  const tikTokGroup = await testBotCommand('tiktok', '.menu 8');
+  assert.equal(tikTokGroup.ok, false);
+  assert.equal(tikTokGroup.mode, 'unsupported');
+  assert.match(tikTokGroup.output, /GROUP belum tersedia/);
+});
+
 test('category counts match each platform total and menu text contains no emoji', async () => {
   for (const platform of ['tiktok', 'whatsapp', 'telegram']) {
     const menu = (await testBotCommand(platform, '.ai-bot')).output;
-    const expected = platform === 'tiktok' ? 106 : 119;
-    assert.match(menu, new RegExp(`JUMLAH PERINTAH: ${expected}`));
+    const expected = platform === 'tiktok' ? 113 : 119;
+    assert.match(menu, new RegExp(`TOTAL: ${expected} PERINTAH`));
+    assert.match(menu, /Contoh:/);
     const main = (await import('./bot.js')).getPlatformMenu(platform);
-    assert.match(main, /KATEGORI MENU: 8/);
-    assert.doesNotMatch(main, /\p{Extended_Pictographic}/u);
+    for (const category of ['AI BOT', 'FOTO', 'TEKS', 'FILE', 'KONVERTER', 'KEAMANAN', 'WEB', 'GROUP']) assert.ok(main.includes(category));
+    for (let index = 1; index <= 8; index += 1) assert.ok(main.includes(`.menu ${index}`));
+    assert.doesNotMatch(main.replace(/[☾☽]/g, ''), /\p{Extended_Pictographic}/u);
     assert.doesNotMatch(menu, /\p{Extended_Pictographic}/u);
+  }
+});
+
+test('.menu 1 sampai .menu 8 membuka kategori dan mengirim semua baris perintah dengan contoh penggunaan', async () => {
+  const settings = getDb().settings;
+  const oldEnabled = settings.platforms.telegram.enabled;
+  settings.platforms.telegram.enabled = true;
+  const sent = [];
+  const sender = async (_chat, text, key) => sent.push({ text, key });
+  try {
+    const first = await handleExternalMessage({
+      platform: 'telegram', conversationId: 'menu-number-chat', senderId: 'tester',
+      messageId: 'menu-number-1', text: '.menu 1'
+    }, sender);
+    assert.equal(first.type, 'category');
+    assert.equal(first.category, 'ai-bot');
+    assert.ok(sent.length > 1, 'kategori AI BOT yang panjang harus dikirim dalam beberapa pesan, bukan dipotong');
+    const combined = sent.map(item => item.text).join('\n');
+    assert.match(combined, /\.ai-story/);
+    assert.match(combined, /\.sentence-counter/);
+    assert.match(combined, /Contoh:/);
+    assert.match(combined, /\.menu 1/);
+    sent.length = 0;
+    const group = await handleExternalMessage({
+      platform: 'telegram', conversationId: 'menu-number-chat', senderId: 'tester',
+      messageId: 'menu-number-8', text: '.menu 8'
+    }, sender);
+    assert.equal(group.category, 'group');
+    assert.ok(sent.some(item => item.text.includes('.kick')));
+  } finally {
+    settings.platforms.telegram.enabled = oldEnabled;
+    delete getDb().processedEvents['menu-number-1'];
+    delete getDb().processedEvents['menu-number-8'];
+    await persist();
   }
 });
 
@@ -117,6 +175,21 @@ test('Command Tester runs real group handler in dry-run mode without saving sett
   const kick = await testBotCommand('telegram', '.kick 123456789');
   assert.equal(kick.mode, 'group-simulation');
   assert.match(kick.output, /SIMULASI AKSI KICK BERHASIL/);
+});
+
+test('Command Tester supports simulation and live handler mode without unsafe group/account mutation', async () => {
+  const simulation = await testBotCommand('whatsapp', '.alive', 'simulation');
+  assert.equal(simulation.mode, 'handler');
+  assert.match(simulation.output, /Handler: SIAP/);
+  const live = await testBotCommand('telegram', '.alive', 'live');
+  assert.equal(live.mode, 'live-handler');
+  assert.match(live.output, /Handler: SIAP/);
+  const groupLive = await testBotCommand('whatsapp', '.kick 123456789', 'live');
+  assert.equal(groupLive.mode, 'group-simulation');
+  assert.match(groupLive.output, /tetap disimulasikan/);
+  const profileLive = await testBotCommand('whatsapp', '.setprofile Tester | 20 | Uji', 'live');
+  assert.equal(profileLive.mode, 'safe-simulation');
+  assert.equal(getDb().profiles?.['whatsapp:command-tester'], undefined);
 });
 
 test('AI and local command tester classification uses chat handlers, not website sessions', async () => {

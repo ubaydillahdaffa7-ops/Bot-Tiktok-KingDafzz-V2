@@ -10,7 +10,7 @@
       "konverter",
       "keamanan",
       "web",
-      "chat-tools"
+      "group"
     ],
     "whatsapp": [
       "ai-bot",
@@ -3581,12 +3581,12 @@
     }
   ],
   "notes": [
-    "Setiap platform menampilkan 8 kategori menu. TikTok memakai kategori Perintah Chat sebagai pengganti Grup.",
-    "Jumlah target menghitung 401 entri katalog, perintah dasar, pembuka kategori, perintah tambahan platform, dan perintah grup.",
-    "WhatsApp dan Telegram masing-masing memiliki 25 perintah grup yang disesuaikan dengan kemampuan API. Izin admin tetap diperlukan untuk moderasi.",
-    "TikTok Bridge bawaan hanya mengirim teks; pengiriman foto/audio langsung dan fitur grup tidak ditampilkan untuk TikTok.",
-    "Perintah .setprofile menyimpan nama, umur, dan bio di profil DAFZZ; foto profil platform harus diubah manual dari pengaturan aplikasi.",
-    "Perintah katalog 300 tools membuka sesi di website untuk memproses file atau teks, bukan menjalankan semua pemrosesan langsung di chat."
+    "Setiap platform memiliki tepat delapan kategori yang ditampilkan oleh .menu. Kategori dibuka dengan .menu 1 sampai .menu 8.",
+    "Target perintah aktif dihitung dari bentuk perintah unik dan alias kategori yang ditetapkan sebagai pembuka, bukan sekadar jumlah baris katalog. Entri unggulan .ai yang memiliki handler sama hanya dihitung satu kali.",
+    "Sebanyak 300 tools foto/teks/file/konverter/keamanan/web berjalan melalui sesi website /run; 100 perintah unik AI/Bot/Local menggunakan handler chat, ditambah perintah dasar, tambahan platform, dan fitur grup WhatsApp/Telegram.",
+    "TikTok Bridge pada paket ini hanya mendukung DM teks satu lawan satu. Kategori GROUP tetap tampil sesuai struktur delapan menu, tetapi belum memiliki aksi grup.",
+    "Kategori GROUP WhatsApp dan Telegram berisi 25 perintah termasuk pembuka .groupmenu; .menu 8 menjadi cara buka kategori yang ditampilkan di dashboard.",
+    "Command Tester memiliki mode SIMULASI dan LIVE. Aksi grup dan perubahan data akun tetap disimulasikan untuk mencegah perubahan tidak sengaja."
   ],
   "platformGroupCommands": {
     "whatsapp": [
@@ -3652,7 +3652,8 @@
       "calc",
       "echo",
       "upper",
-      "lower"
+      "lower",
+      "alive"
     ],
     "whatsapp": [
       "ping",
@@ -3667,7 +3668,8 @@
       "tts",
       "afk",
       "back",
-      "report"
+      "report",
+      "alive"
     ],
     "telegram": [
       "ping",
@@ -3682,7 +3684,8 @@
       "tts",
       "afk",
       "back",
-      "report"
+      "report",
+      "alive"
     ]
   },
   "coreCommands": [

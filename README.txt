@@ -1,20 +1,24 @@
 DAFZZ-TOOLS + BOT MULTI-PLATFORM
 ================================
 
-Katalog website memiliki 401 entri: 300 tools browser, 50 Bot Commands, 25 AI Tools, 25 Local Tools, dan satu AI unggulan. Menu bot per platform telah disesuaikan: TikTok 420 perintah/8 kategori, WhatsApp 450/8, dan Telegram 450/8. Rincian komposisi dan batasan tersedia di README.md dan QA-REPORT.txt.
+Katalog tools.json memiliki 401 entri: 300 tools browser, 50 Bot Commands, 25 AI Tools, 25 Local Tools, dan satu AI unggulan. Karena entri unggulan Chat AI menggunakan handler .ai yang sama dengan Bot Command .ai, terdapat 400 nama perintah katalog yang unik. Menu bot per platform: TikTok 420 perintah/8 kategori, WhatsApp 450/8, Telegram 450/8.
 
-Bot Commands dan Local Tools diproses melalui handler chat. AI Tools memerlukan provider AI aktif. 300 tools browser dijalankan melalui halaman website /run dan hasilnya dapat dikirim kembali ke chat asal melalui URL sesi/unduhan.
+Bot Commands dan Local Tools diproses melalui handler chat. AI Tools dijalankan melalui handler AI dan memerlukan provider aktif. 300 tools browser dijalankan melalui halaman website /run; bot membuat sesi dan mengirim tautan untuk melanjutkan pemrosesan di browser. Hasil dapat kembali ke chat bila URL publik HTTPS dan penyimpanan server telah dikonfigurasi.
+
+MENU
+- .menu menampilkan delapan kategori dengan bingkai teks Unicode. WhatsApp/Telegram mengirim og-preview.png di atas caption; TikTok Bridge mengirim teks saja.
+- .menu 1 sampai .menu 8 menampilkan semua perintah kategori, deskripsi, dan contoh penggunaan.
+- WhatsApp/Telegram: kategori GROUP memuat 25 perintah masing-masing.
+- TikTok Bridge hanya mendukung DM teks satu lawan satu. Kategori GROUP tetap tampil sebagai penjelasan batas dukungan; aksi grup TikTok tidak tersedia.
 
 PERINTAH TAMBAHAN
-- WhatsApp/Telegram: .setprofile, .profile, .tts, .pin, .afk, .back, .report, dan perintah chat lain sesuai menu.
-- TikTok: hanya perintah tambahan yang cocok dengan Bridge teks. .pin menampilkan tautan pencarian Pinterest.
-- WhatsApp/Telegram masing-masing memiliki 25 perintah grup. Perintahnya berbeda sesuai dukungan API tiap platform.
-- Menu .menu memakai hiasan teks tanpa emoji. WhatsApp/Telegram mengirim gambar og-preview.png di atas caption; TikTok mengirim teks saja.
+- Semua platform: .ping, .runtime, .id, .calc, .echo, .upper, .lower, .alive, dan .pin.
+- WhatsApp/Telegram: .setprofile, .profile, .tts, .afk, .back, dan .report.
+- .setprofile menyimpan nama, umur, dan bio yang diisi sendiri. Foto profil akun platform tetap harus diganti manual melalui pengaturan aplikasi.
+- .tts mengambil audio dari layanan TTS eksternal lalu mengirim melalui konektor WhatsApp/Telegram. Ketersediaan endpoint dan pengiriman live perlu diuji setelah akun terhubung.
+- Aksi moderasi grup membutuhkan izin admin bot sesuai tindakan.
 
-TikTok Bridge pihak ketiga hanya mendukung DM teks satu lawan satu pada percakapan yang telah ada. Bridge tidak mendukung grup atau kirim/terima lampiran media. Karena itu perintah media dan grup tidak ditampilkan pada menu TikTok.
+COMMAND TESTER
+Tersedia di /bot dengan tampilan percakapan yang seirama dengan Chat AI. Pilih platform dan mode SIMULASI atau LIVE, lalu kirim perintah berawalan titik. Simulasi tidak mengubah akun/grup. Perintah yang memerlukan provider, API eksternal, koneksi, atau URL publik akan ditandai dan harus diuji setelah konfigurasi.
 
-.setprofile menyimpan nama, umur, dan bio yang diisi sendiri. Foto profil akun WhatsApp/Telegram tetap harus diganti manual melalui pengaturan aplikasi. .tts membutuhkan layanan TTS eksternal serta koneksi platform. Aksi moderasi grup membutuhkan izin admin.
-
-Command Tester tersedia di /bot. Tes grup berjalan dry-run dan tidak mengubah grup asli. Pengujian langsung tetap harus dilakukan sesudah akun dan token platform dikonfigurasi.
-
-Untuk instalasi, bridge TikTok, panel admin, AI fallback, domain HTTPS, dan halaman download, baca README.md.
+Untuk instalasi, konfigurasi bridge TikTok, panel admin, AI fallback, domain HTTPS, dan halaman download, baca README.md. Jalankan npm test dan npm run check sebelum deploy.

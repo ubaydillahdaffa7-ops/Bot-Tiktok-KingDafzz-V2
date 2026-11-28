@@ -5,7 +5,7 @@ Paket gabungan DAFZZ-TOOLS, backend bot TikTok, WhatsApp, Telegram, panel konfig
 ## Isi paket
 
 - file frontend di folder utama berisi website DAFZZ-TOOLS dari sumber pengguna, dengan tema dan navigasi aslinya tetap dipakai.
-- `tools.json` adalah katalog sumber: 401 entri unik. Enam kategori lama berisi 300 tools browser (6 x 50); kategori AI & Bot Commands berisi 1 AI unggulan, 25 AI Tools, 25 Local Tools, dan 50 Bot Commands.
+- `tools.json` adalah katalog sumber dengan 401 entri (400 nama perintah unik; entri unggulan Chat AI menduplikasi `.ai`). Enam kategori lama berisi 300 tools browser (6 x 50); kategori AI & Bot Commands berisi 1 AI unggulan, 25 AI Tools, 25 Local Tools, dan 50 Bot Commands.
 - `admin.html`, `admin.css`, dan `admin.js` adalah panel konfigurasi bergaya DAFZZ dengan tiga menu terpisah: TikTok, WhatsApp, dan Telegram.
 - `bot.html`, `bot.css`, dan `bot-dashboard.js` menyediakan dashboard Menu Bot, statistik, status koneksi, log, serta Command Tester untuk simulasi handler.
 - `bot-commands.js` menyimpan kode 50 Bot Commands tambahan serta handler chat untuk seluruh 25 AI Tools dan 25 Local Tools baru.
@@ -15,8 +15,8 @@ Paket gabungan DAFZZ-TOOLS, backend bot TikTok, WhatsApp, Telegram, panel konfig
 
 ## Yang sudah disiapkan
 
-1. Setiap platform memiliki total perintah yang ditetapkan: TikTok 420, WhatsApp 450, dan Telegram 450. Tiap platform menampilkan 8 kategori menu.
-2. Terdapat 401 entri katalog: 300 tools browser, 50 Bot Commands, 25 AI Tools, 25 Local Tools, dan 1 AI unggulan. Selain itu ada perintah dasar, pembuka kategori, dan perintah khusus platform.
+1. Setiap platform memiliki tepat 420/450 perintah unik aktif dan delapan kategori menu bernomor; `.menu 1` sampai `.menu 8` membuka kategori.
+2. Terdapat 401 entri katalog: 300 tools browser, 50 Bot Commands, 25 AI Tools, 25 Local Tools, dan 1 AI unggulan (baris unggulan berbagi handler `.ai`, sehingga total nama perintah unik katalog adalah 400). Selain itu ada perintah dasar, pembuka kategori, dan perintah khusus platform.
 3. Enam kategori tools browser tetap tersedia melalui sesi website `/run`; 50 Bot Commands dan 25 Local Tools memiliki handler chat. 25 AI Tools menggunakan layanan AI server dan memerlukan koneksi/provider aktif.
 4. Perintah tambahan WhatsApp/Telegram mencakup `.setprofile`, `.profile`, `.tts`, `.afk`, `.back`, dan `.report`; TikTok memiliki perintah chat tambahan yang kompatibel dengan konektor teks.
 5. Saat fungsi website menghasilkan file atau teks melalui fungsi hasil standar DAFZZ, hasil dikirim ke server. Server menyimpan file sementara selama 24 jam dan mengirim tautan unduhan kembali ke platform chat asal.
@@ -125,55 +125,51 @@ Jangan pernah menempelkan `inbox.fetch`, `socket.fetch`, API token, webhook secr
 
 ## Jumlah dan kategori perintah per platform
 
-| Platform | Total perintah | Kategori menu | Komposisi utama |
-|---|---:|---:|---|
-| TikTok | 420 | 8 | 401 katalog + 4 perintah dasar + 8 pembuka kategori + 7 perintah chat tambahan |
-| WhatsApp | 450 | 8 | 401 katalog + 4 perintah dasar + 7 pembuka kategori + 13 perintah tambahan + 25 perintah grup |
-| Telegram | 450 | 8 | 401 katalog + 4 perintah dasar + 7 pembuka kategori + 13 perintah tambahan + 25 perintah grup |
+| Platform | Total perintah aktif | Kategori |
+|---|---:|---:|
+| TikTok | **420** | 8 |
+| WhatsApp | **450** | 8 |
+| Telegram | **450** | 8 |
 
-Jumlah di atas adalah jumlah nama perintah/menu yang didaftarkan pada tiap platform. Bukan berarti seluruhnya memproses data di dalam chat: 300 tools katalog dijalankan melalui halaman website `/run`, sedangkan Bot Commands dan Local Tools memiliki handler chat, dan AI Tools memerlukan provider AI aktif.
+Angka dihitung dari perintah unik yang benar-benar dikenali dispatcher: **400 nama perintah katalog unik**, empat perintah dasar, pembuka kategori, perintah tambahan per platform, dan perintah grup. `tools.json` berisi 401 entri katalog karena entri unggulan Chat AI dan perintah `.ai` menunjuk ke handler yang sama, sehingga dihitung satu kali. Jumlah tidak dinaikkan dengan membuat nama perintah palsu atau duplikat.
 
-### Kategori TikTok
+Komposisi per platform:
 
-1. AI & Bot Commands
-2. Foto & Desain
-3. Teks & Data
-4. Dokumen & File
-5. Konverter & Kalkulator
-6. Keamanan & Privasi
-7. Web & Developer
-8. Perintah Chat
+- TikTok: 400 katalog unik + 4 dasar + 8 pembuka kategori + 8 perintah tambahan = **420**.
+- WhatsApp: 400 katalog unik + 4 dasar + 7 pembuka kategori non-grup + 14 perintah tambahan + 25 perintah grup = **450**.
+- Telegram: 400 katalog unik + 4 dasar + 7 pembuka kategori non-grup + 14 perintah tambahan + 25 perintah grup = **450**.
 
-### Kategori WhatsApp dan Telegram
+Pada WhatsApp dan Telegram, `.menu 8` membuka kategori GROUP melalui handler yang sama dengan `.groupmenu`, sehingga tidak dihitung dua kali. Perintah alias lama tetap diterima untuk kompatibilitas, tetapi alias tidak dihitung sebagai perintah tambahan. Pada TikTok, kategori GROUP tetap tampil agar delapan kategori sama; `.menu 8` menjelaskan bahwa TikTok Bridge pada paket ini belum menyediakan fitur grup.
 
-1. AI & Bot Commands
-2. Foto & Desain
-3. Teks & Data
-4. Dokumen & File
-5. Konverter & Kalkulator
-6. Keamanan & Privasi
-7. Web & Developer
-8. Grup
+### Delapan kategori menu
 
-Menu `.menu` menggunakan bingkai teks dekoratif tanpa emoji. WhatsApp dan Telegram mengirim aset `og-preview.png` di atas caption menu; TikTok Bridge mengirim teks saja. Pembuka kategori: `.ai-bot`, `.foto`, `.teks`, `.file`, `.konverter`, `.keamanan`, `.web`; TikTok juga menyediakan `.chat-tools`, sedangkan WhatsApp/Telegram menyediakan `.groupmenu`.
+Saat pengguna mengirim `.menu`, bot hanya menampilkan dashboard berikut—bukan ratusan perintah sekaligus:
 
-### Perintah tambahan dan profil
+1. **AI BOT** — `.menu 1`
+2. **FOTO** — `.menu 2`
+3. **TEKS** — `.menu 3`
+4. **FILE** — `.menu 4`
+5. **KONVERTER** — `.menu 5`
+6. **KEAMANAN** — `.menu 6`
+7. **WEB** — `.menu 7`
+8. **GROUP** — `.menu 8`
 
-WhatsApp dan Telegram menyediakan `.setprofile Nama | Umur | Bio`, `.profile`, `.tts teks`, `.afk alasan`, `.back`, `.report masalah`, `.ping`, `.runtime`, `.id`, `.calc`, `.echo`, `.upper`, dan `.lower`. Foto profil akun tidak diubah oleh bot: ganti foto melalui pengaturan profil WhatsApp atau Telegram secara manual. Nama, umur, dan bio yang dimasukkan melalui `.setprofile` disimpan pada database bot.
+Setiap kategori menampilkan seluruh perintah yang terdaftar, deskripsi singkat, dan contoh penggunaan. Daftar yang panjang dikirim menjadi beberapa pesan berurutan agar tidak terpotong batas panjang pesan WhatsApp/Telegram. `.menu 8` dan `.groupmenu` menampilkan perintah grup pada WhatsApp/Telegram. Pada TikTok, `.menu 8` memberikan penjelasan batas dukungan Bridge.
 
-TikTok menyediakan perintah chat tambahan `.ping`, `.runtime`, `.id`, `.calc`, `.echo`, `.upper`, dan `.lower`. Perintah yang memerlukan pengiriman media tidak ditampilkan sebagai fungsi aktif TikTok karena Bridge yang dipakai hanya mendukung teks.
+### Cara kerja perintah
 
-`.pin kata_kunci` membuka halaman pencarian Pinterest. `.tts` mengubah teks (maksimal 200 karakter) menjadi audio dan mengirimkan file suara melalui konektor WhatsApp/Telegram; layanan TTS eksternal dan koneksi platform harus tersedia.
-
-### Perintah grup WhatsApp dan Telegram
-
-Kedua platform memiliki 25 perintah grup: `.groupmenu`, `.groupinfo`, `.admins`, `.members`, `.welcome`, `.setwelcome`, `.goodbye`, `.setgoodbye`, `.antilink`, `.antispam`, `.antiflood`, `.slowmode`, `.setrules`, `.rules`, `.linkgroup`, `.poll`, `.close`, `.open`, `.kick`, `.promote`, dan `.demote`, ditambah empat perintah spesifik platform. WhatsApp menambah `.tagall`, `.hidetag`, `.settitle`, `.setdesc`. Telegram menambah `.mute`, `.unmute`, `.pinmsg`, `.unpin`.
-
-Untuk tindakan moderasi, bot harus menjadi admin dan memiliki izin yang relevan. `.slowmode` diterapkan oleh handler pembatasan laju pesan; pelanggaran hanya dapat dihapus bila bot punya izin menghapus pesan. Telegram tidak menyediakan daftar lengkap anggota untuk tag massal, sehingga `.tagall` dan `.hidetag` tidak ditampilkan di Telegram. TikTok Bridge tidak memiliki fitur grup.
+- **300 tools website** (enam kategori FOTO sampai WEB) dipanggil dari chat menggunakan perintah seperti `.word-to-pdf`. Bot membuat sesi `/run` dan mengirim tautan. Pengguna melanjutkan pemrosesan di halaman website; hasil kembali ke chat jika server dan URL publik HTTPS sudah dikonfigurasi.
+- **100 perintah unik AI/Bot/Local** dijalankan melalui handler chat. Perintah AI memerlukan provider AI yang aktif; Local Tools diproses lokal; Bot Commands tertentu memerlukan API eksternal.
+- **Perintah tambahan** mencakup `.ping`, `.runtime`, `.id`, `.calc`, `.echo`, `.upper`, `.lower`, `.alive`; WhatsApp/Telegram juga memiliki `.setprofile`, `.profile`, `.tts`, `.afk`, `.back`, dan `.report`.
+- **Perintah grup** tersedia untuk WhatsApp dan Telegram. Bot harus menjadi admin dengan izin sesuai tindakan. TikTok Bridge hanya menangani DM teks one-to-one, sehingga tidak ada klaim perintah grup TikTok yang tidak didukung.
 
 ### Command Tester
 
-Buka Dashboard Bot `/bot` dan gunakan bagian **Command Tester**. Pilih platform dan masukkan perintah. Mode `handler` menjalankan fungsi lokal, `website-session` memeriksa dispatch ke halaman tool, `group-simulation` menjalankan handler grup dalam dry-run, sedangkan `integration-required` atau `live-api-required` menunjukkan bahwa hasil nyata membutuhkan akun/provider eksternal. Tes simulasi tidak membuktikan akun platform sudah berhasil terhubung.
+Di `/bot`, bagian **Command Tester** sekarang memakai tampilan percakapan berbentuk pesan yang sama dengan komponen Chat AI pada halaman Tools. Pilih platform TikTok/WhatsApp/Telegram, pilih mode, lalu kirim perintah dengan awalan titik.
+
+- **SIMULASI / MOCK** menjalankan handler aman tanpa mengubah akun atau grup.
+- **LIVE / HANDLER & PROVIDER** menjalankan handler dan provider sebenarnya untuk perintah yang aman. Perintah yang mengubah data profil/AFK/laporan dan tindakan moderasi grup tetap disimulasikan supaya pengujian tidak mengubah data asli.
+- Hasil menunjukkan status, mode, jumlah perintah platform, dan keluaran handler. Live tester bukan pengganti uji koneksi langsung menggunakan akun WhatsApp/Telegram/TikTok yang sudah ditautkan.
 
 ## AI otomatis Pollinations dan tiga layanan cadangan
 

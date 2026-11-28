@@ -71,7 +71,7 @@ test('platform command totals are 420/450/450 with eight menus and 25 group comm
   assert.equal(getCommandStats('whatsapp').groupCommands, 25);
   assert.equal(getCommandStats('telegram').groupCommands, 25);
   assert.equal(getCommandStats('tiktok').groupCommands, 0);
-  assert.match(getPlatformMenu('tiktok'), /Perintah Chat/);
+  assert.match(getPlatformMenu('tiktok'), /08\. GROUP/);
 });
 
 test('50 Bot Commands are unique and new commands work without duplicating old utility tools', async () => {
@@ -161,8 +161,8 @@ test('Telegram and WhatsApp share the same 401-tool menu and platform-aware sess
     assert.equal(telegram.type, 'menu');
     assert.equal(whatsapp.type, 'menu');
     assert.equal(replies.length, 2);
-    assert.match(replies[0].text, /TOTAL PERINTAH AKTIF: 450/);
-    assert.match(replies[1].text, /KATEGORI MENU: 8/);
+    assert.match(replies[0].text, /☾ DAFZZ BOT DASHBOARD ☽/);
+    assert.match(replies[1].text, /08\. GROUP/);
     assert.equal(replies[0].chatId, 'tg-chat-1');
     assert.equal(replies[1].chatId, '6281234567890@s.whatsapp.net');
     const duplicate = await handleExternalMessage({

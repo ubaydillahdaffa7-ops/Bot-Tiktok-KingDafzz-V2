@@ -132,3 +132,25 @@
 .command-test-result{grid-column:1/-1;min-height:92px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0;padding:14px;border:1px solid #203b56;border-radius:8px;background:#050d17;color:#c7ddf2;font:11px/1.7 ui-monospace,SFMono-Regular,monospace}
 .command-tester-panel .small-copy{grid-column:1/-1;margin:0;font-size:9px;line-height:1.7}
 @media(max-width:650px){.command-tester-panel{grid-template-columns:1fr;gap:8px}.command-tester-panel .btn{grid-column:1;grid-row:auto;width:100%;justify-content:center}.command-test-result,.command-tester-panel .small-copy{grid-column:1}}
+
+
+/* Command Tester memakai komponen chat yang sama dengan DAFZZ Chat AI. */
+.command-tester-chat{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px;border:1px solid #294968;border-radius:12px;background:linear-gradient(140deg,#0d1e31,#081321);box-shadow:inset 0 0 28px #168bff08}
+.command-tester-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.command-tester-options .control{display:grid;gap:7px}
+.command-tester-options select{width:100%;min-width:0;padding:11px 13px;border:1px solid #2b4a69;border-radius:8px;background:#071321;color:#e6f3ff;font:12px Inter,system-ui,sans-serif}
+.command-tester-chat .ai-chat-shell{display:grid;gap:12px}
+.command-tester-chat .ai-chat-top{min-height:43px}
+.command-tester-chat .command-test-result{display:grid;grid-column:auto;gap:10px;min-height:210px;max-height:430px;overflow-y:auto;white-space:normal;overflow-wrap:anywhere;margin:0;padding:13px;border:1px solid #203e5b;border-radius:10px;background:#081525}
+.command-tester-chat .ai-chat-message p{white-space:pre-wrap}
+.command-tester-chat .tester-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.command-tester-chat .tester-compose .control{display:grid;gap:7px}
+.command-tester-chat .ai-chat-input{width:100%;min-height:72px;resize:vertical}
+.command-tester-chat .tester-compose .btn{grid-column:auto;grid-row:auto;min-width:145px;min-height:44px}
+.command-tester-chat .small-copy{grid-column:auto;margin:0;font-size:10px;line-height:1.7}
+@media(max-width:650px){
+  .command-tester-chat{padding:12px}
+  .command-tester-options{grid-template-columns:1fr}
+  .command-tester-chat .tester-compose{grid-template-columns:1fr}
+  .command-tester-chat .tester-compose .btn{width:100%;justify-content:center}
+}
