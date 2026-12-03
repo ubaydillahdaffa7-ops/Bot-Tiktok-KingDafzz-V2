@@ -78,60 +78,12 @@ export async function sendTelegramText(chatId, text) {
   return telegramRequest('sendMessage', {}, { body: { chat_id: String(chatId), text: value, disable_web_page_preview: false } });
 }
 
-async function telegramUpload(method, chatId, fileField, buffer, fileName, mimeType, caption = '') {
-  const token = getDb().settings.telegramBotToken;
-  if (!token) throw new Error('Token Bot Telegram belum disimpan.');
-  const form = new FormData();
-  form.set('chat_id', String(chatId));
-  if (caption) form.set('caption', String(caption).slice(0, 1024));
-  form.set(fileField, new Blob([buffer], { type: mimeType }), fileName);
-  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST', body: form, signal: AbortSignal.timeout(30_000)
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.ok !== true) throw new Error(payload.description || `Telegram ${method} gagal (HTTP ${response.status}).`);
-  return payload.result;
-}
-
-export async function sendTelegramMenu(chatId, caption) {
-  const image = await fs.readFile(new URL('./og-preview.png', import.meta.url));
-  return telegramUpload('sendPhoto', chatId, 'photo', image, 'dafzz-menu.png', 'image/png', caption);
-}
-export async function sendTelegramAudio(chatId, buffer, caption = '') {
-  return telegramUpload('sendAudio', chatId, 'audio', Buffer.from(buffer), 'dafzz-tts.mp3', 'audio/mpeg', caption);
-}
-
-function makeTelegramSender() {
-  const send = (chatId, text) => sendTelegramText(chatId, text);
-  send.sendMenu = (chatId, caption) => sendTelegramMenu(chatId, caption);
-  send.sendAudio = (chatId, buffer, caption) => sendTelegramAudio(chatId, buffer, caption);
-  return send;
-}
-
-async function sendWhatsAppMenu(chatId, caption) {
-  if (!whatsappSocket || !whatsappState.connected) throw new Error('WhatsApp belum terhubung.');
-  const image = await fs.readFile(new URL('./og-preview.png', import.meta.url));
-  return whatsappSocket.sendMessage(String(chatId), { image, caption: String(caption || '').slice(0, 1024) });
-}
-async function sendWhatsAppAudio(chatId, buffer, caption = '') {
-  if (!whatsappSocket || !whatsappState.connected) throw new Error('WhatsApp belum terhubung.');
-  const result = await whatsappSocket.sendMessage(String(chatId), { audio: Buffer.from(buffer), mimetype: 'audio/mpeg', ptt: true });
-  if (caption) await sendWhatsAppText(chatId, String(caption).slice(0, 300));
-  return result;
-}
-function makeWhatsAppSender() {
-  const send = (chatId, text) => sendWhatsAppText(chatId, text);
-  send.sendMenu = (chatId, caption) => sendWhatsAppMenu(chatId, caption);
-  send.sendAudio = (chatId, buffer, caption) => sendWhatsAppAudio(chatId, buffer, caption);
-  return send;
-}
-
 async function processTelegramUpdate(update) {
   const message = update?.message || update?.edited_message;
   if (!message || message.from?.is_bot || !message.chat?.id) return;
   const text = String(textOf(message) || '').trim();
   const chatId = String(message.chat.id);
-  const send = makeTelegramSender();
+  const send = (id, reply) => sendTelegramText(id, reply);
   if (message.chat.type !== 'private') {
     for (const joined of message.new_chat_members || []) await groupMemberNotice({ chatId, platform: 'telegram', user: joined.username || joined.first_name || joined.id, group: message.chat.title || 'grup', joined: true, send }).catch(() => {});
     if (message.left_chat_member) await groupMemberNotice({ chatId, platform: 'telegram', user: message.left_chat_member.username || message.left_chat_member.first_name || message.left_chat_member.id, group: message.chat.title || 'grup', joined: false, send }).catch(() => {});
@@ -142,29 +94,12 @@ async function processTelegramUpdate(update) {
       const target = String(data.target || message.reply_to_message?.from?.id || '').replace(/^@/, '');
       if (kind === 'delete') { await telegramRequest('deleteMessage', {}, { body: { chat_id: chatId, message_id: message.message_id } }); return 'Pesan dihapus.'; }
       if (kind === 'poll') { await telegramRequest('sendPoll', {}, { body: { chat_id: chatId, question: data.question, options: data.options } }); return 'Polling dibuat.'; }
-      if (kind === 'pinmsg') { await telegramRequest('pinChatMessage', {}, { body: { chat_id: chatId, message_id: message.message_id, disable_notification: true } }); return 'Pesan berhasil dipin.'; }
-      if (kind === 'unpin') { await telegramRequest('unpinChatMessage', { chat_id: chatId }); return 'Pin pesan dilepas.'; }
-      if (kind === 'settitle') { await telegramRequest('setChatTitle', {}, { body: { chat_id: chatId, title: data.text.slice(0, 128) } }); return 'Nama grup diperbarui.'; }
-      if (kind === 'setdesc') { await telegramRequest('setChatDescription', {}, { body: { chat_id: chatId, description: data.text.slice(0, 255) } }); return 'Deskripsi grup diperbarui.'; }
       if (kind === 'close' || kind === 'open') { await telegramRequest('setChatPermissions', {}, { body: { chat_id: chatId, permissions: kind === 'close' ? { can_send_messages: false } : { can_send_messages: true, can_send_other_messages: true, can_add_web_page_previews: true } } }); return kind === 'close' ? 'Grup dibatasi.' : 'Grup dibuka.'; }
       if (!target || !/^\d+$/.test(target)) return 'Balas pesan anggota atau masukkan ID numerik.';
-      if (kind === 'kick') {
-        await telegramRequest('banChatMember', {}, { body: { chat_id: chatId, user_id: Number(target) } });
-        await telegramRequest('unbanChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), only_if_banned: true } });
-        return 'Anggota dikeluarkan dari grup.';
-      }
+      if (kind === 'kick') { await telegramRequest('banChatMember', {}, { body: { chat_id: chatId, user_id: Number(target) } }); return 'Anggota dikeluarkan.'; }
       if (kind === 'mute') { await telegramRequest('restrictChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), permissions: { can_send_messages: false, can_send_other_messages: false } } }); return 'Anggota dibisukan.'; }
-      if (kind === 'unmute') {
-        const permissions = { can_send_messages: true, can_send_audios: true, can_send_documents: true, can_send_photos: true, can_send_videos: true, can_send_video_notes: true, can_send_voice_notes: true, can_send_polls: true, can_send_other_messages: true, can_add_web_page_previews: true };
-        await telegramRequest('restrictChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), permissions } });
-        return 'Batasan anggota dibuka.';
-      }
-      if (kind === 'promote' || kind === 'demote') {
-        const keys = ['can_manage_chat','can_change_info','can_post_messages','can_edit_messages','can_delete_messages','can_invite_users','can_restrict_members','can_pin_messages','can_promote_members','can_manage_video_chats'];
-        const permissions = Object.fromEntries(keys.map(key => [key, kind === 'promote' && ['can_manage_chat','can_delete_messages','can_invite_users'].includes(key)]));
-        await telegramRequest('promoteChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), ...permissions } });
-        return kind === 'promote' ? 'Anggota dipromosikan dengan izin admin terbatas.' : 'Hak admin anggota dicabut.';
-      }
+      if (kind === 'unmute') { await telegramRequest('restrictChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), permissions: { can_send_messages: true, can_send_other_messages: true } } }); return 'Batasan anggota dibuka.'; }
+      if (kind === 'promote' || kind === 'demote') { await telegramRequest('promoteChatMember', {}, { body: { chat_id: chatId, user_id: Number(target), can_manage_chat: kind === 'promote', can_delete_messages: kind === 'promote', can_invite_users: kind === 'promote' } }); return 'Status admin diperbarui.'; }
       if (kind === 'tagall' || kind === 'hidetag') return 'Telegram Bot API tidak menyediakan daftar seluruh anggota grup untuk tag massal.';
       return 'Aksi tidak didukung.';
     };
@@ -281,10 +216,24 @@ function normalizePhoneNumber(value) {
 }
 
 export async function startWhatsApp(phoneNumber = '') {
+  const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
   if (whatsappStartPromise) return whatsappStartPromise;
-  if (whatsappSocket && (whatsappState.connected || whatsappState.status === 'waiting-for-link' || whatsappState.status === 'connecting')) return getWhatsAppStatus();
+  if (whatsappSocket && whatsappState.connected) return getWhatsAppStatus();
+  // Explicitly requesting a code again must replace an old, unregistered socket.
+  if (whatsappSocket && normalizedPhone && !whatsappState.connected) {
+    whatsappState.active = false;
+    if (whatsappReconnectTimer) clearTimeout(whatsappReconnectTimer);
+    whatsappReconnectTimer = null;
+    const previousSocket = whatsappSocket;
+    whatsappSocket = null;
+    try { previousSocket.end(new Error('Pairing session refreshed')); } catch {}
+    whatsappState.status = 'disconnected';
+    whatsappState.pairingCode = '';
+    whatsappState.qr = '';
+  } else if (whatsappSocket && (whatsappState.status === 'waiting-for-link' || whatsappState.status === 'connecting')) {
+    return getWhatsAppStatus();
+  }
   whatsappStartPromise = (async () => {
-    const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
     const deps = await whatsappDependencies();
     const latest = await deps.fetchLatestBaileysVersion?.().catch(() => null);
     await fs.mkdir(whatsappAuthDir, { recursive: true, mode: 0o700 });
@@ -354,16 +303,11 @@ export async function startWhatsApp(phoneNumber = '') {
     });
     socket.ev.on('messages.upsert', async event => {
       if (event.type !== 'notify') return;
-      const send = makeWhatsAppSender();
       for (const item of event.messages || []) {
         const jid = item.key?.remoteJid || '';
-        if (!jid || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
+        if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
         const body = item.message || {};
         const messageText = String(textOf(body) || '').trim();
-        // Allow the linked account owner to issue dot-commands from their own
-        // WhatsApp account (including the self-chat and groups). Ignore all
-        // other fromMe echoes so normal bot replies cannot trigger a loop.
-        if (item.key?.fromMe && !messageText.startsWith('.')) continue;
         try {
           if (jid.endsWith('@g.us')) {
             const metadata = await socket.groupMetadata(jid).catch(() => null);
@@ -379,8 +323,6 @@ export async function startWhatsApp(phoneNumber = '') {
               if (kind === 'poll') { await socket.sendMessage(jid, { poll: { name: data.question, values: data.options, selectableCount: 1 } }); return 'Polling dibuat.'; }
               if (kind === 'tagall' || kind === 'hidetag') { const ids = (metadata?.participants || []).map(x => x.id); await socket.sendMessage(jid, { text: kind === 'tagall' ? ids.map(x => `@${x.split('@')[0]}`).join(' ') : 'Pengumuman grup', mentions: ids }); return 'Anggota ditandai.'; }
               if (kind === 'close' || kind === 'open') { await socket.groupSettingUpdate(jid, kind === 'close' ? 'announcement' : 'not_announcement'); return kind === 'close' ? 'Grup hanya admin yang dapat mengirim pesan.' : 'Semua anggota dapat mengirim pesan.'; }
-              if (kind === 'settitle') { await socket.groupUpdateSubject(jid, String(data.text || '').slice(0, 100)); return 'Nama grup diperbarui.'; }
-              if (kind === 'setdesc') { await socket.groupUpdateDescription(jid, String(data.text || '').slice(0, 512)); return 'Deskripsi grup diperbarui.'; }
               if (!target || !target.includes('@')) return 'Balas pesan anggota atau gunakan nomor/ID WhatsApp.';
               if (kind === 'kick') await socket.groupParticipantsUpdate(jid, [target], 'remove');
               else if (kind === 'promote') await socket.groupParticipantsUpdate(jid, [target], 'promote');
@@ -388,10 +330,10 @@ export async function startWhatsApp(phoneNumber = '') {
               else return 'Aksi tidak didukung konektor ini.';
               return 'Aksi grup berhasil dikirim ke WhatsApp.';
             };
-            const handled = await handleGroupMessage({ platform: 'whatsapp', chatId: jid, text: messageText, senderId: participant, senderName: actor?.name || participant, isAdmin: Boolean(actor?.admin || actor?.isAdmin), isBotAdmin: Boolean(botParticipant?.admin || botParticipant?.isAdmin), memberCount: metadata?.participants?.length, admins, inviteLink: await socket.groupInviteCode(jid).then(code => `https://chat.whatsapp.com/${code}`).catch(() => ''), replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '', send, action });
+            const handled = await handleGroupMessage({ platform: 'whatsapp', chatId: jid, text: messageText, senderId: participant, senderName: actor?.name || participant, isAdmin: Boolean(actor?.admin || actor?.isAdmin), isBotAdmin: Boolean(botParticipant?.admin || botParticipant?.isAdmin), memberCount: metadata?.participants?.length, admins, inviteLink: await socket.groupInviteCode(jid).then(code => `https://chat.whatsapp.com/${code}`).catch(() => ''), replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '', send: (id, reply) => sendWhatsAppText(id, reply), action });
             if (handled) continue;
             if (messageText.startsWith('.')) {
-              await handleExternalMessage({ platform: 'whatsapp', conversationId: jid, senderId: participant, messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`, text: messageText, messageType: 'text' }, send);
+              await handleExternalMessage({ platform: 'whatsapp', conversationId: jid, senderId: participant, messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`, text: messageText, messageType: 'text' }, (chatId, reply) => sendWhatsAppText(chatId, reply));
             }
             continue;
           }
@@ -403,7 +345,7 @@ export async function startWhatsApp(phoneNumber = '') {
             messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`,
             text: messageText,
             messageType: body.imageMessage || body.documentMessage || body.videoMessage ? 'media' : 'text'
-          }, send);
+          }, (chatId, reply) => sendWhatsAppText(chatId, reply));
         } catch (error) {
           whatsappState.lastError = error?.message || 'Gagal memproses pesan WhatsApp.';
           console.warn('[whatsapp-message]', whatsappState.lastError);
@@ -412,8 +354,23 @@ export async function startWhatsApp(phoneNumber = '') {
     });
 
     if (whatsappState.phoneNumber && !state.creds.registered) {
-      whatsappState.pairingCode = await socket.requestPairingCode(whatsappState.phoneNumber);
-      whatsappState.status = 'waiting-for-link';
+      // Let the Baileys WebSocket initialize before asking WhatsApp for a code.
+      await sleep(2500);
+      if (whatsappSocket !== socket || !whatsappState.active) {
+        throw new Error('Sesi pairing WhatsApp berubah sebelum kode dibuat. Minta kode baru.');
+      }
+      try {
+        const code = await socket.requestPairingCode(whatsappState.phoneNumber);
+        whatsappState.pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        if (!whatsappState.pairingCode) throw new Error('Baileys tidak mengembalikan kode pairing.');
+        whatsappState.status = 'waiting-for-link';
+        whatsappState.lastError = '';
+      } catch (error) {
+        whatsappState.pairingCode = '';
+        whatsappState.status = 'error';
+        whatsappState.lastError = `Gagal membuat kode pairing WhatsApp: ${error?.message || 'kesalahan tidak diketahui'}`;
+        throw new Error(whatsappState.lastError);
+      }
     }
     return getWhatsAppStatus();
   })().catch(error => {
