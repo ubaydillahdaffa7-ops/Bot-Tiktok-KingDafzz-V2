@@ -223,6 +223,8 @@ async function establishUserSession(req, payload) {
 
 app.post('/api/admin/setup', ensureCsrf, (_req, res) => sendError(res, 410, 'Setup token lama sudah dinonaktifkan. Gunakan pendaftaran akun.'));
 app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
@@ -234,7 +236,7 @@ app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
       return res.json({ ok: true, authenticated: true });
     }
     return res.status(202).json({ ok: true, confirmationRequired: true, message: 'Periksa email untuk mengonfirmasi akun, lalu masuk.' });
-  } catch (error) { return sendError(res, 400, error.message); }
+  } catch (error) { failLogin(ip); return sendError(res, 400, error.message); }
 });
 
 app.post('/api/admin/login', ensureCsrf, async (req, res) => {
