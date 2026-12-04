@@ -290,11 +290,7 @@ $('authForm').addEventListener('submit', async event => {
     const route = authMode === 'signup' ? '/api/admin/signup' : '/api/admin/login';
     const data = await api(route, { method: 'POST', body: JSON.stringify(body) });
     $('adminPassword').value = '';
-    if (data.confirmationRequired) {
-      setStatus('authStatus', data.message || 'Periksa email untuk konfirmasi akun.');
-      return;
-    }
-    setStatus('authStatus', 'Akun berhasil dibuat dan masuk.');
+    setStatus('authStatus', authMode === 'signup' ? 'Akun berhasil dibuat dan masuk.' : 'Berhasil masuk.');
     await refreshState();
   } catch (error) { setStatus('authStatus', error.message, true); }
 });
