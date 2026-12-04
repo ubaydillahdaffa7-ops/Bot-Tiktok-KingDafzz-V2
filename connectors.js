@@ -125,7 +125,7 @@ async function processTelegramUpdate(update) {
     for (const joined of message.new_chat_members || []) await groupMemberNotice({ chatId, platform: 'telegram', user: joined.username || joined.first_name || joined.id, group: message.chat.title || 'grup', joined: true, send }).catch(() => {});
     if (message.left_chat_member) await groupMemberNotice({ chatId, platform: 'telegram', user: message.left_chat_member.username || message.left_chat_member.first_name || message.left_chat_member.id, group: message.chat.title || 'grup', joined: false, send }).catch(() => {});
     const member = await telegramRequest('getChatMember', { chat_id: chatId, user_id: message.from.id }).catch(() => null);
-    const botMember = await telegramRequest('getChatMember', { chat_id: chatId, user_id: telegramBotId }).catch(() => null);
+    const botMember = await telegramRequest('getChatMember', { chat_id: chatId, user_id: telegramBotId.current }).catch(() => null);
     const admins = await telegramRequest('getChatAdministrators', { chat_id: chatId }).catch(() => []);
     const action = async (kind, data = {}) => {
       const target = String(data.target || message.reply_to_message?.from?.id || '').replace(/^@/, '');
@@ -162,16 +162,16 @@ async function processTelegramUpdate(update) {
 export async function stopTelegramPolling() {
   telegramState.running = false;
   telegramState.connected = false;
-  telegramAbort?.abort();
-  telegramAbort = null;
-  if (telegramLoopPromise) await Promise.race([telegramLoopPromise.catch(() => {}), sleep(1500)]);
-  telegramLoopPromise = null;
+  telegramAbort.current?.abort();
+  telegramAbort.current = null;
+  if (telegramLoopPromise.current) await Promise.race([telegramLoopPromise.current.catch(() => {}), sleep(1500)]);
+  telegramLoopPromise.current = null;
   telegramState.lastError = '';
 }
 
 export async function startTelegramPolling() {
   if (!getDb().settings.telegramBotToken) throw new Error('Simpan token Telegram terlebih dahulu.');
-  if (telegramLoopPromise) return getTelegramStatus();
+  if (telegramLoopPromise.current) return getTelegramStatus();
 
   const identity = await testTelegramToken();
   if (identity.webhook?.url) {
@@ -179,21 +179,21 @@ export async function startTelegramPolling() {
     await telegramRequest('deleteWebhook', {}, { body: { drop_pending_updates: false } });
   }
 
-  telegramBotId = Number(identity.bot.id || 0);
+  telegramBotId.current = Number(identity.bot.id || 0);
   telegramState.username = identity.bot.username || '';
   telegramState.displayName = [identity.bot.first_name, identity.bot.last_name].filter(Boolean).join(' ');
   telegramState.lastError = '';
   telegramState.running = true;
-  telegramLoopPromise = (async () => {
+  telegramLoopPromise.current = (async () => {
     while (telegramState.running) {
       try {
-        telegramAbort = new AbortController();
+        telegramAbort.current = new AbortController();
         const offset = Number(getDb().settings.telegramUpdateOffset || 0);
         const result = await telegramRequest('getUpdates', {
           offset: String(offset),
           timeout: '20',
           allowed_updates: JSON.stringify(['message', 'edited_message'])
-        }, { signal: telegramAbort.signal });
+        }, { signal: telegramAbort.current.signal });
         telegramState.connected = true;
         telegramState.lastError = '';
         let retryUpdate = false;
@@ -217,12 +217,12 @@ export async function startTelegramPolling() {
         console.warn('[telegram-poll]', telegramState.lastError);
         await sleep(4000);
       } finally {
-        telegramAbort = null;
+        telegramAbort.current = null;
       }
     }
     telegramState.running = false;
     telegramState.connected = false;
-  })().finally(() => { telegramLoopPromise = null; });
+  })().finally(() => { telegramLoopPromise.current = null; });
 
   logActivity('telegram_started', `Bot Telegram ${telegramState.username || ''} mulai polling`);
   await persist();
@@ -264,39 +264,39 @@ function normalizePhoneNumber(value) {
 
 export async function startWhatsApp(phoneNumber = '') {
   const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
-  if (whatsappStartPromise) {
-    if (!normalizedPhone) return whatsappStartPromise;
+  if (whatsappStartPromise.current) {
+    if (!normalizedPhone) return whatsappStartPromise.current;
     // Wait for an in-flight QR startup, then create a dedicated pairing-code session.
-    await whatsappStartPromise.catch(() => {});
+    await whatsappStartPromise.current.catch(() => {});
     if (whatsappState.pairingCode) return getWhatsAppStatus();
   }
-  if (whatsappSocket && whatsappState.connected) return getWhatsAppStatus();
-  if (whatsappSocket && !normalizedPhone && (whatsappState.status === 'waiting-for-link' || whatsappState.status === 'connecting')) {
+  if (whatsappSocket.current && whatsappState.connected) return getWhatsAppStatus();
+  if (whatsappSocket.current && !normalizedPhone && (whatsappState.status === 'waiting-for-link' || whatsappState.status === 'connecting')) {
     return getWhatsAppStatus();
   }
 
-  const generation = ++whatsappSocketGeneration;
+  const generation = ++whatsappSocketGeneration.current;
   // Only a new, explicit pairing request replaces an unregistered socket.
-  if (whatsappSocket && normalizedPhone && !whatsappState.connected) {
+  if (whatsappSocket.current && normalizedPhone && !whatsappState.connected) {
     whatsappState.active = false;
-    if (whatsappReconnectTimer) clearTimeout(whatsappReconnectTimer);
-    whatsappReconnectTimer = null;
-    const previousSocket = whatsappSocket;
-    whatsappSocket = null;
+    if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
+    whatsappReconnectTimer.current = null;
+    const previousSocket = whatsappSocket.current;
+    whatsappSocket.current = null;
     try { previousSocket.end(new Error('Pairing session refreshed')); } catch {}
     whatsappState.status = 'disconnected';
     whatsappState.pairingCode = '';
     whatsappState.qr = '';
   }
 
-  whatsappStartPromise = (async () => {
+  whatsappStartPromise.current = (async () => {
     const deps = await whatsappDependencies();
-    if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
+    if (generation !== whatsappSocketGeneration.current) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     const latest = await deps.fetchLatestBaileysVersion?.().catch(() => null);
-    if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
+    if (generation !== whatsappSocketGeneration.current) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     await fs.mkdir(getWhatsAppAuthDir(), { recursive: true, mode: 0o700 });
     const { state, saveCreds } = await deps.useMultiFileAuthState(getWhatsAppAuthDir());
-    if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
+    if (generation !== whatsappSocketGeneration.current) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     whatsappState.active = true;
     whatsappState.status = 'connecting';
     whatsappState.lastError = '';
@@ -313,19 +313,19 @@ export async function startWhatsApp(phoneNumber = '') {
       syncFullHistory: false,
       generateHighQualityLinkPreview: false
     });
-    whatsappSocket = socket;
+    whatsappSocket.current = socket;
     socket.ev.on('creds.update', (...args) => {
-      if (generation === whatsappSocketGeneration && whatsappSocket === socket) return saveCreds(...args);
+      if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) return saveCreds(...args);
     });
     socket.ev.on('connection.update', async update => {
-      if (generation !== whatsappSocketGeneration || whatsappSocket !== socket) return;
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
       if (update.qr) {
         whatsappState.status = 'waiting-for-link';
         try {
           const qrDataUrl = await deps.QRCode.toDataURL(update.qr, { width: 280, margin: 1, errorCorrectionLevel: 'M' });
-          if (generation === whatsappSocketGeneration && whatsappSocket === socket) whatsappState.qr = qrDataUrl;
+          if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) whatsappState.qr = qrDataUrl;
         } catch (error) {
-          if (generation === whatsappSocketGeneration && whatsappSocket === socket) whatsappState.lastError = `QR gagal dibuat: ${error.message}`;
+          if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) whatsappState.lastError = `QR gagal dibuat: ${error.message}`;
         }
       }
       if (update.connection === 'open') {
@@ -348,13 +348,13 @@ export async function startWhatsApp(phoneNumber = '') {
         } else if (whatsappState.active) {
           whatsappState.status = 'reconnecting';
           whatsappState.lastError = 'Koneksi terputus. Mencoba menyambung kembali.';
-          if (whatsappReconnectTimer) clearTimeout(whatsappReconnectTimer);
-          whatsappReconnectTimer = setTimeout(() => {
-            if (generation !== whatsappSocketGeneration || !whatsappState.active) return;
-            whatsappReconnectTimer = null;
-            whatsappSocket = null;
+          if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
+          whatsappReconnectTimer.current = setTimeout(() => {
+            if (generation !== whatsappSocketGeneration.current || !whatsappState.active) return;
+            whatsappReconnectTimer.current = null;
+            whatsappSocket.current = null;
             startWhatsApp().catch(error => {
-              if (generation === whatsappSocketGeneration) {
+              if (generation === whatsappSocketGeneration.current) {
                 whatsappState.lastError = error.message;
                 whatsappState.status = 'error';
               }
@@ -366,9 +366,9 @@ export async function startWhatsApp(phoneNumber = '') {
       }
     });
     socket.ev.on('group-participants.update', async update => {
-      if (generation !== whatsappSocketGeneration || whatsappSocket !== socket) return;
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
       const metadata = await socket.groupMetadata(update.id).catch(() => null);
-      if (generation !== whatsappSocketGeneration || whatsappSocket !== socket) return;
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
       for (const participant of update.participants || []) {
         const joined = update.action === 'add';
         if (!joined && update.action !== 'remove') continue;
@@ -376,7 +376,7 @@ export async function startWhatsApp(phoneNumber = '') {
       }
     });
     socket.ev.on('messages.upsert', async event => {
-      if (generation !== whatsappSocketGeneration || whatsappSocket !== socket || event.type !== 'notify') return;
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket || event.type !== 'notify') return;
       for (const item of event.messages || []) {
         const jid = item.key?.remoteJid || '';
         if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
@@ -442,12 +442,12 @@ export async function startWhatsApp(phoneNumber = '') {
     if (normalizedPhone && !state.creds.registered) {
       // Request a code only for an explicit user action, after the WebSocket is open.
       await waitForWhatsAppSocketOpen(socket, 45000);
-      if (generation !== whatsappSocketGeneration || whatsappSocket !== socket || !whatsappState.active) {
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket || !whatsappState.active) {
         throw new Error('Sesi pairing WhatsApp berubah sebelum kode dibuat. Minta kode baru.');
       }
       try {
         const code = await socket.requestPairingCode(normalizedPhone);
-        if (generation !== whatsappSocketGeneration || whatsappSocket !== socket) {
+        if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) {
           throw new Error('Permintaan kode pairing sudah tidak berlaku.');
         }
         whatsappState.pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
@@ -463,29 +463,29 @@ export async function startWhatsApp(phoneNumber = '') {
     }
     return getWhatsAppStatus();
   })().catch(error => {
-    if (generation === whatsappSocketGeneration) {
+    if (generation === whatsappSocketGeneration.current) {
       whatsappState.active = false;
       whatsappState.connected = false;
       whatsappState.status = 'error';
       whatsappState.lastError = error?.message || 'Konektor WhatsApp gagal dimulai.';
     }
     throw error;
-  }).finally(() => { whatsappStartPromise = null; });
-  return whatsappStartPromise;
+  }).finally(() => { whatsappStartPromise.current = null; });
+  return whatsappStartPromise.current;
 }
 
 export async function sendWhatsAppText(chatId, text) {
-  if (!whatsappSocket || !whatsappState.connected) throw new Error('WhatsApp belum terhubung. Tautkan akun terlebih dahulu.');
-  return whatsappSocket.sendMessage(String(chatId), { text: String(text || '').slice(0, 3900) });
+  if (!whatsappSocket.current || !whatsappState.connected) throw new Error('WhatsApp belum terhubung. Tautkan akun terlebih dahulu.');
+  return whatsappSocket.current.sendMessage(String(chatId), { text: String(text || '').slice(0, 3900) });
 }
 
 export async function stopWhatsApp({ logout = false } = {}) {
-  ++whatsappSocketGeneration;
+  ++whatsappSocketGeneration.current;
   whatsappState.active = false;
-  if (whatsappReconnectTimer) clearTimeout(whatsappReconnectTimer);
-  whatsappReconnectTimer = null;
-  const socket = whatsappSocket;
-  whatsappSocket = null;
+  if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
+  whatsappReconnectTimer.current = null;
+  const socket = whatsappSocket.current;
+  whatsappSocket.current = null;
   if (socket) {
     try {
       if (logout) await socket.logout();
