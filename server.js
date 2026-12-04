@@ -196,7 +196,7 @@ function failLogin(ip) {
 }
 
 async function supabaseAuthRequest(route, body, accessToken = '') {
-  const base = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '');
   if (!base || !key) throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
   const response = await fetch(`${base}/auth/v1/${route}`, {
@@ -225,7 +225,7 @@ app.post('/api/admin/setup', ensureCsrf, (_req, res) => sendError(res, 410, 'Set
 app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
   if (password.length < 8 || password.length > 128) return sendError(res, 400, 'Password harus terdiri dari 8–128 karakter.');
   try {
     const payload = await supabaseAuthRequest('signup', { email, password });
