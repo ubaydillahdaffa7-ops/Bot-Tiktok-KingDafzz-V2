@@ -4,7 +4,7 @@ import { DATA_DIR, getDb, logActivity, persist } from './store.js';
 import { handleExternalMessage, sendTikTokText } from './bot.js';
 import { handleGroupMessage, groupMemberNotice } from './group-manager.js';
 
-import { getTenantContext } from './tenant-store.js';
+import { getTenantContext, getPlatformSession, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 
 function tenantKey() {
   return String(getTenantContext()?.userId || 'legacy');
@@ -55,6 +55,39 @@ const whatsappSocketGeneration = {
 function getWhatsAppAuthDir() {
   const safeTenant = tenantKey().replace(/[^a-zA-Z0-9_-]/g, '');
   return path.join(DATA_DIR, 'whatsapp-auth', safeTenant);
+}
+
+async function restoreWhatsAppAuthSnapshot() {
+  const context = getTenantContext();
+  if (!context) return;
+  const directory = getWhatsAppAuthDir();
+  const existing = await fs.readdir(directory).catch(() => []);
+  if (existing.length) return;
+  const saved = await getPlatformSession(context, 'whatsapp', 'baileys-auth');
+  const files = saved?.payload;
+  if (!files || typeof files !== 'object' || Array.isArray(files)) return;
+  for (const [name, contents] of Object.entries(files)) {
+    if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name) || typeof contents !== 'string' || contents.length > 500000) continue;
+    await fs.writeFile(path.join(directory, name), contents, { mode: 0o600 });
+  }
+}
+
+async function saveWhatsAppAuthSnapshot() {
+  const context = getTenantContext();
+  if (!context) return;
+  const directory = getWhatsAppAuthDir();
+  const names = await fs.readdir(directory).catch(() => []);
+  const files = {};
+  let total = 0;
+  for (const name of names) {
+    if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name)) continue;
+    const contents = await fs.readFile(path.join(directory, name), 'utf8');
+    total += Buffer.byteLength(contents, 'utf8');
+    if (total > 1500000) throw new Error('Data sesi WhatsApp melebihi batas sinkronisasi.');
+    files[name] = contents;
+  }
+  if (!Object.keys(files).length) return;
+  await savePlatformSession(context, 'whatsapp', 'baileys-auth', files, { fileCount: Object.keys(files).length, updatedAt: new Date().toISOString() });
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -295,6 +328,7 @@ export async function startWhatsApp(phoneNumber = '') {
     const latest = await deps.fetchLatestBaileysVersion?.().catch(() => null);
     if (generation !== whatsappSocketGeneration.current) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     await fs.mkdir(getWhatsAppAuthDir(), { recursive: true, mode: 0o700 });
+    await restoreWhatsAppAuthSnapshot();
     const { state, saveCreds } = await deps.useMultiFileAuthState(getWhatsAppAuthDir());
     if (generation !== whatsappSocketGeneration.current) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     whatsappState.active = true;
@@ -314,8 +348,15 @@ export async function startWhatsApp(phoneNumber = '') {
       generateHighQualityLinkPreview: false
     });
     whatsappSocket.current = socket;
-    socket.ev.on('creds.update', (...args) => {
-      if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) return saveCreds(...args);
+    socket.ev.on('creds.update', async (...args) => {
+      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
+      try {
+        await saveCreds(...args);
+        await saveWhatsAppAuthSnapshot();
+      } catch (error) {
+        whatsappState.lastError = 'Sinkronisasi sesi WhatsApp ke database gagal.';
+        console.warn('[whatsapp-session-save]', error?.message || error);
+      }
     });
     socket.ev.on('connection.update', async update => {
       if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
@@ -498,6 +539,8 @@ export async function stopWhatsApp({ logout = false } = {}) {
   whatsappState.status = logout ? 'logged-out' : 'disconnected';
   if (logout) {
     await fs.rm(getWhatsAppAuthDir(), { recursive: true, force: true });
+    const context = getTenantContext();
+    if (context) await deletePlatformSession(context, 'whatsapp', 'baileys-auth');
     whatsappState.phoneNumber = '';
     whatsappState.displayName = '';
   }
