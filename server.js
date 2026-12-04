@@ -414,6 +414,28 @@ app.post('/api/admin/platforms/telegram/config', requireAdmin, ensureCsrf, async
   return res.json({ ok: true, telegram: getTelegramStatus() });
 });
 
+app.post('/api/admin/platforms/whatsapp/qr', requireAdmin, ensureCsrf, async (req, res) => {
+  if (req.body?.riskAcknowledged !== true && !getDb().settings.platforms?.whatsapp?.riskAcceptedAt) return sendError(res, 428, 'Setujui lima peringatan risiko sebelum menautkan WhatsApp.');
+  const settings = getDb().settings;
+  settings.platforms ||= {};
+  settings.platforms.whatsapp ||= {};
+  settings.platforms.whatsapp.enabled = true;
+  if (req.body?.riskAcknowledged === true) settings.platforms.whatsapp.riskAcceptedAt = new Date().toISOString();
+  await persist();
+  try {
+    // Start a fresh unregistered socket for the QR flow, without deleting saved credentials.
+    await stopWhatsApp();
+    const status = await startWhatsApp();
+    logActivity('whatsapp_qr_started', 'Proses penautan WhatsApp melalui QR dimulai');
+    await persist();
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    logActivity('whatsapp_error', `Konektor QR WhatsApp gagal dimulai: ${error.message}`);
+    await persist();
+    return sendError(res, 502, error.message || 'QR WhatsApp gagal dibuat.');
+  }
+});
+
 app.post('/api/admin/platforms/whatsapp/pair', requireAdmin, ensureCsrf, async (req, res) => {
   if (req.body?.riskAcknowledged !== true && !getDb().settings.platforms?.whatsapp?.riskAcceptedAt) return sendError(res, 428, 'Setujui lima peringatan risiko sebelum menautkan WhatsApp.');
   const phoneNumber = String(req.body?.phoneNumber || '').trim();

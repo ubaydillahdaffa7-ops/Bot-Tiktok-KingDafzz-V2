@@ -156,7 +156,11 @@ function renderWhatsAppStatus(status) {
   $('whatsappAccount').textContent = status.displayName || status.phoneNumber || (status.connected ? 'Akun tertaut' : 'Belum terdeteksi');
   if (status.pairingCode || status.qr) {
     show('whatsappPairResult');
-    $('whatsappPairCode').textContent = status.pairingCode || 'Gunakan QR di samping';
+    $('whatsappPairCode').textContent = status.pairingCode || 'Kode belum tersedia';
+    $('copyWhatsAppCodeBtn').classList.toggle('hidden', !status.pairingCode);
+    $('whatsappPairHint').textContent = status.pairingCode
+      ? 'Di WhatsApp buka Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon, lalu masukkan kode ini.'
+      : 'Kode angka belum tersedia. Kamu tetap bisa menautkan akun dengan memindai QR di samping.';
     if (status.qr) {
       $('whatsappQr').src = status.qr;
       show('whatsappQr');
@@ -164,10 +168,9 @@ function renderWhatsAppStatus(status) {
       $('whatsappQr').removeAttribute('src');
       hide('whatsappQr');
     }
-  } else if (!status.connected) {
-    hide('whatsappPairResult');
   } else {
     hide('whatsappPairResult');
+    $('copyWhatsAppCodeBtn').classList.add('hidden');
   }
 }
 
@@ -330,18 +333,80 @@ $('testTelegramBtn').addEventListener('click', async () => {
 });
 
 $('pairWhatsAppBtn').addEventListener('click', () => {
+  const phoneNumber = $('whatsappPhoneNumber').value.trim();
+  if (!phoneNumber) {
+    setStatus('whatsappFormStatus', 'Masukkan nomor WhatsApp dengan kode negara untuk meminta kode angka.', true);
+    $('whatsappPhoneNumber').focus();
+    return;
+  }
   openRiskGate('WhatsApp', async () => {
-    setStatus('whatsappFormStatus', 'Memulai koneksi WhatsApp. Menyiapkan kode tautan atau QR...');
+    setStatus('whatsappFormStatus', 'Meminta kode angka WhatsApp...');
     try {
       const data = await api('/api/admin/platforms/whatsapp/pair', {
         method: 'POST',
-        body: JSON.stringify({ phoneNumber: $('whatsappPhoneNumber').value.trim(), riskAcknowledged: true })
+        body: JSON.stringify({ phoneNumber, riskAcknowledged: true })
       });
       renderWhatsAppStatus(data.whatsapp);
-      setStatus('whatsappFormStatus', data.whatsapp.pairingCode ? 'Kode tautan sudah dibuat. Masukkan kode tersebut di WhatsApp.' : 'Koneksi dimulai. Jika QR belum terlihat, tekan Perbarui status.');
+      setStatus('whatsappFormStatus', data.whatsapp.pairingCode ? 'Kode angka berhasil dibuat. Salin atau masukkan di WhatsApp.' : 'Sesi dimulai. Periksa status; jika kode gagal tersedia, gunakan QR.');
+      await refreshPlatformStates();
+    } catch (error) { setStatus('whatsappFormStatus', error.message, true); await refreshPlatformStates().catch(() => {}); }
+  });
+});
+
+$('qrWhatsAppBtn').addEventListener('click', () => {
+  openRiskGate('WhatsApp QR', async () => {
+    setStatus('whatsappFormStatus', 'Menyiapkan QR WhatsApp...');
+    try {
+      const data = await api('/api/admin/platforms/whatsapp/qr', {
+        method: 'POST',
+        body: JSON.stringify({ riskAcknowledged: true })
+      });
+      renderWhatsAppStatus(data.whatsapp);
+      setStatus('whatsappFormStatus', data.whatsapp.qr ? 'QR siap. Ketuk gambar QR untuk memperbesar.' : 'QR sedang dibuat. Tekan Perbarui status sebentar lagi.');
       await refreshPlatformStates();
     } catch (error) { setStatus('whatsappFormStatus', error.message, true); }
   });
+});
+
+async function copyWhatsAppPairingCode() {
+  const code = $('whatsappPairCode').textContent.trim();
+  if (!code || code === 'Kode belum tersedia') return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(code);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = code;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Salin otomatis tidak didukung browser ini.');
+    }
+    setStatus('whatsappFormStatus', 'Kode tautan berhasil disalin.');
+  } catch (error) { setStatus('whatsappFormStatus', error.message || 'Gagal menyalin kode.', true); }
+}
+$('copyWhatsAppCodeBtn').addEventListener('click', copyWhatsAppPairingCode);
+
+function openWhatsAppQr() {
+  const src = $('whatsappQr').src;
+  if (!src) return;
+  $('whatsappQrLarge').src = src;
+  show('whatsappQrLightbox');
+}
+$('whatsappQr').addEventListener('click', openWhatsAppQr);
+$('whatsappQr').addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openWhatsAppQr(); }
+});
+$('closeWhatsAppQr').addEventListener('click', () => hide('whatsappQrLightbox'));
+$('whatsappQrLightbox').addEventListener('click', event => {
+  if (event.target === $('whatsappQrLightbox')) hide('whatsappQrLightbox');
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('whatsappQrLightbox').classList.contains('hidden')) hide('whatsappQrLightbox');
 });
 
 $('refreshWhatsAppBtn').addEventListener('click', async () => {

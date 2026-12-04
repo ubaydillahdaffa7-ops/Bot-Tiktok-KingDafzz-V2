@@ -90,3 +90,7 @@
 @media(prefers-reduced-motion:reduce){.admin-heading:after,.metric-card,.platform-choice,.settings-form .field,.settings-form .btn,.risk-progress-track span{animation:none!important;transition:none!important}}
 
 @media(max-width:650px){.admin-info-dialog.is-open{padding:10px}.admin-info-dialog .admin-info-card{max-height:calc(100vh - 20px);padding:17px}}
+
+
+.whatsapp-code-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.whatsapp-code-row strong{overflow-wrap:anywhere}.copy-code-btn{min-height:34px;padding:0 13px;font-size:10px}.whatsapp-qr{cursor:zoom-in;transition:transform .16s,box-shadow .16s}.whatsapp-qr:hover{transform:scale(1.025);box-shadow:0 0 0 3px #4aa9ff55}.qr-lightbox[hidden],.qr-lightbox.hidden{display:none!important}.qr-lightbox{position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(1,7,15,.94);backdrop-filter:blur(8px)}.qr-lightbox img{width:min(82vw,440px);height:min(82vw,440px);max-height:72vh;padding:12px;border-radius:12px;background:#fff;object-fit:contain;image-rendering:pixelated}.qr-lightbox p{margin:0;color:#9ab0c6;font-size:11px;text-align:center}.qr-lightbox-close{position:absolute;top:18px;right:18px;width:42px;height:42px;border:1px solid #45627d;border-radius:9px;background:#10243a;color:#eaf6ff;font-size:28px;cursor:pointer}
+@media(max-width:650px){.whatsapp-code-row{align-items:center}.whatsapp-code-row strong{font-size:22px}.qr-lightbox{padding:14px}.qr-lightbox img{width:min(88vw,440px);height:min(88vw,440px)}}
