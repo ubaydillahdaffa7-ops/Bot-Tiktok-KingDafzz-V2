@@ -278,7 +278,10 @@ app.use('/api/admin', async (req, res, next) => {
     }
     if (!user?.id || user.id !== req.session.userId) return sendError(res, 401, 'Sesi akun tidak valid. Silakan masuk kembali.');
     const context = await loadTenantContext({ userId: user.id, accessToken, refreshToken: req.session.supabaseRefreshToken, user });
-    context.db = mergeStored(context.db || {});
+    if (!context.initialized) {
+      context.db = mergeStored(context.db || {});
+      context.initialized = true;
+    }
     await runWithTenantContext(context, async () => {
       if (!context.loaded) await persist();
       await startConfiguredConnectors().catch(error => console.warn('[tenant-connectors]', error?.message || error));
