@@ -282,14 +282,15 @@ export function persist() {
 export function randomToken(bytes = 24) { return crypto.randomBytes(bytes).toString('base64url'); }
 
 export function pruneExpired(now = Date.now()) {
-  for (const [token, entry] of Object.entries(db.sessions)) {
-    if (!entry.expiresAt || entry.expiresAt <= now) delete db.sessions[token];
+  const target = getDb();
+  for (const [token, entry] of Object.entries(target.sessions)) {
+    if (!entry.expiresAt || entry.expiresAt <= now) delete target.sessions[token];
   }
-  for (const [token, entry] of Object.entries(db.downloads)) {
-    if (!entry.expiresAt || entry.expiresAt <= now) delete db.downloads[token];
+  for (const [token, entry] of Object.entries(target.downloads)) {
+    if (!entry.expiresAt || entry.expiresAt <= now) delete target.downloads[token];
   }
-  for (const [eventId, entry] of Object.entries(db.processedEvents)) {
-    if (!entry.createdAt || entry.createdAt < now - 7 * 86400000) delete db.processedEvents[eventId];
+  for (const [eventId, entry] of Object.entries(target.processedEvents)) {
+    if (!entry.createdAt || entry.createdAt < now - 7 * 86400000) delete target.processedEvents[eventId];
   }
 }
 
