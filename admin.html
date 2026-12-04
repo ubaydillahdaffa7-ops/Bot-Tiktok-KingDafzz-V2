@@ -37,15 +37,13 @@
       <h1 id="authTitle">Konfigurasi administrator</h1>
       <p class="muted" id="authDescription">Masuk untuk mengelola koneksi TikTok, AI, dan katalog tools.</p>
       <form id="authForm" class="workspace auth-form">
-        <div class="control hidden" id="setupTokenWrap">
-          <label class="control-label" for="setupToken">Token setup sekali pakai</label>
-          <input class="field" type="password" id="setupToken" autocomplete="off" minlength="24">
-          <p class="hint">Ambil token dari nilai ADMIN_SETUP_TOKEN di file .env pada server. Token ini hanya dipakai untuk membuat administrator pertama.</p>
-        </div>
-        <label class="control-label" for="adminPassword">Password administrator</label>
-        <input class="field" type="password" id="adminPassword" autocomplete="current-password" minlength="12" required>
-        <p class="hint" id="authHint">Gunakan password kuat minimal 12 karakter.</p>
+        <label class="control-label" for="accountEmail">Email akun</label>
+        <input class="field" type="email" id="accountEmail" autocomplete="email" maxlength="254" required>
+        <label class="control-label" for="adminPassword">Password</label>
+        <input class="field" type="password" id="adminPassword" autocomplete="current-password" minlength="8" maxlength="128" required>
+        <p class="hint" id="authHint">Masuk dengan email dan password akun DAFZZ.</p>
         <button class="btn primary" type="submit" id="authSubmit">Masuk</button>
+        <button class="btn" type="button" id="authModeToggle">Belum punya akun? Daftar</button>
         <p class="status" id="authStatus" aria-live="polite"></p>
       </form>
     </section>
