@@ -54,6 +54,11 @@ async function refreshContext(context) {
   if (!response.ok || !payload.access_token) return false;
   context.accessToken = payload.access_token;
   context.refreshToken = payload.refresh_token || context.refreshToken;
+  if (context.session && context.session.userId === context.userId && context.sessionId && typeof context.session.save === 'function') {
+    context.session.supabaseAccessToken = context.accessToken;
+    context.session.supabaseRefreshToken = context.refreshToken;
+    await new Promise(resolve => context.session.save(() => resolve()));
+  }
   return true;
 }
 
@@ -80,16 +85,18 @@ async function request(path, context, options = {}, retry = true) {
   return response.json().catch(() => null);
 }
 
-export async function loadTenantContext({ userId, accessToken, refreshToken, user }) {
+export async function loadTenantContext({ userId, accessToken, refreshToken, user, session, sessionId }) {
   if (!userId || !accessToken) throw new Error('Sesi akun tidak valid.');
   const cached = tenantContexts.get(userId);
   if (cached) {
     cached.accessToken = accessToken;
     cached.refreshToken = refreshToken || cached.refreshToken;
     cached.user = user;
+    cached.session = session || cached.session;
+    cached.sessionId = sessionId || cached.sessionId;
     return cached;
   }
-  const context = { userId, accessToken, refreshToken, user, db: null, loaded: false };
+  const context = { userId, accessToken, refreshToken, user, session, sessionId, db: null, loaded: false };
   const rows = await request('/rest/v1/dafzz_user_configs?select=general_config&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', context);
   try { context.db = decryptState(rows?.[0]?.general_config); }
   catch (error) { throw new Error('Data akun tidak dapat dibuka. Kunci enkripsi server mungkin berubah.'); }
