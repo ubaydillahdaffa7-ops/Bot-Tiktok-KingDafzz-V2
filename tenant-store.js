@@ -81,9 +81,6 @@ export function persistTenantState(context, state) {
       body: JSON.stringify({
         user_id: context.userId,
         general_config: envelope,
-        tiktok_config: {},
-        telegram_config: {},
-        whatsapp_config: {},
         updated_at: new Date().toISOString()
       })
     });
