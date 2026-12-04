@@ -235,7 +235,7 @@ async function refreshState() {
     authMode = 'login';
     $('authTitle').textContent = 'Masuk ke akun DAFZZ';
     $('authDescription').textContent = 'Satu akun menyimpan pengaturan dan sesi bot milikmu sendiri.';
-    $('authHint').textContent = 'Gunakan email dan password akun. Pendaftaran mungkin meminta konfirmasi email.';
+    $('authHint').textContent = 'Masukkan username dan password akun DAFZZ.';
     $('authSubmit').textContent = 'Masuk';
     $('authModeToggle').textContent = 'Belum punya akun? Daftar';
     $('adminPassword').setAttribute('autocomplete', 'current-password');
@@ -270,8 +270,8 @@ $('authModeToggle').addEventListener('click', () => {
     ? 'Buat akun sekali. Pengaturan dan koneksi bot akan disimpan terpisah.'
     : 'Masuk untuk membuka pengaturan bot milik akunmu.';
   $('authHint').textContent = authMode === 'signup'
-    ? 'Gunakan email aktif. Jika diminta, konfirmasi akun melalui email sebelum masuk.'
-    : 'Gunakan email dan password akun DAFZZ.';
+    ? 'Buat username unik 3–24 karakter. Tidak perlu email atau verifikasi email.'
+    : 'Masukkan username dan password akun DAFZZ.';
   $('authSubmit').textContent = authMode === 'signup' ? 'Daftar akun' : 'Masuk';
   $('authModeToggle').textContent = authMode === 'signup' ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar';
   $('adminPassword').setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
@@ -284,7 +284,7 @@ $('authForm').addEventListener('submit', async event => {
     const state = await api('/api/admin/state');
     csrfToken = state.csrfToken;
     const body = {
-      email: $('accountEmail').value.trim(),
+      username: $('accountUsername').value.trim(),
       password: $('adminPassword').value
     };
     const route = authMode === 'signup' ? '/api/admin/signup' : '/api/admin/login';
@@ -294,7 +294,7 @@ $('authForm').addEventListener('submit', async event => {
       setStatus('authStatus', data.message || 'Periksa email untuk konfirmasi akun.');
       return;
     }
-    setStatus('authStatus', 'Akun berhasil diverifikasi.');
+    setStatus('authStatus', 'Akun berhasil dibuat dan masuk.');
     await refreshState();
   } catch (error) { setStatus('authStatus', error.message, true); }
 });
