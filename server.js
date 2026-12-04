@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
-import { DATA_DIR, getDb, getSessionSecret, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
+import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -27,8 +27,24 @@ app.use((req, res, next) => {
   next();
 });
 
+class PersistentSessionStore extends session.Store {
+  get(sid, callback) {
+    getStoredSession(sid).then(value => callback(null, value)).catch(callback);
+  }
+  set(sid, value, callback) {
+    setStoredSession(sid, value).then(() => callback?.(null)).catch(error => callback?.(error));
+  }
+  touch(sid, value, callback) {
+    touchStoredSession(sid, value).then(() => callback?.(null)).catch(error => callback?.(error));
+  }
+  destroy(sid, callback) {
+    destroyStoredSession(sid).then(() => callback?.(null)).catch(error => callback?.(error));
+  }
+}
+
 const sessionSecret = await getSessionSecret();
 app.use(session({
+  store: new PersistentSessionStore(),
   name: 'dafzz.admin',
   secret: sessionSecret,
   resave: false,

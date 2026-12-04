@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'dafzz-tools-v13';
+const CACHE_NAME = 'dafzz-tools-v14';
 const CORE_FILES = [
   './',
   './index.html',
@@ -84,7 +84,9 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.origin !== self.location.origin) return;
+  // Never cache API responses: admin state, CSRF tokens, status, and other
+  // dynamic/private data must always come from the live server.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {

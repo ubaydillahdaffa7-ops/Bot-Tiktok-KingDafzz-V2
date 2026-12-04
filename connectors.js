@@ -106,6 +106,16 @@ async function processTelegramUpdate(update) {
       const target = String(data.target || message.reply_to_message?.from?.id || '').replace(/^@/, '');
       if (kind === 'delete') { await telegramRequest('deleteMessage', {}, { body: { chat_id: chatId, message_id: message.message_id } }); return 'Pesan dihapus.'; }
       if (kind === 'poll') { await telegramRequest('sendPoll', {}, { body: { chat_id: chatId, question: data.question, options: data.options } }); return 'Polling dibuat.'; }
+      if (kind === 'pinmsg') {
+        const targetMessageId = message.reply_to_message?.message_id;
+        if (!targetMessageId) return 'Balas pesan yang ingin disematkan, lalu ketik .pinmsg.';
+        await telegramRequest('pinChatMessage', {}, { body: { chat_id: chatId, message_id: targetMessageId, disable_notification: true } });
+        return 'Pesan berhasil disematkan.';
+      }
+      if (kind === 'unpin') {
+        await telegramRequest('unpinChatMessage', {}, { body: { chat_id: chatId } });
+        return 'Sematan pesan terbaru dilepas.';
+      }
       if (kind === 'close' || kind === 'open') { await telegramRequest('setChatPermissions', {}, { body: { chat_id: chatId, permissions: kind === 'close' ? { can_send_messages: false } : { can_send_messages: true, can_send_other_messages: true, can_add_web_page_previews: true } } }); return kind === 'close' ? 'Grup dibatasi.' : 'Grup dibuka.'; }
       if (!target || !/^\d+$/.test(target)) return 'Balas pesan anggota atau masukkan ID numerik.';
       if (kind === 'kick') { await telegramRequest('banChatMember', {}, { body: { chat_id: chatId, user_id: Number(target) } }); return 'Anggota dikeluarkan.'; }
@@ -357,6 +367,18 @@ export async function startWhatsApp(phoneNumber = '') {
               if (kind === 'poll') { await socket.sendMessage(jid, { poll: { name: data.question, values: data.options, selectableCount: 1 } }); return 'Polling dibuat.'; }
               if (kind === 'tagall' || kind === 'hidetag') { const ids = (metadata?.participants || []).map(x => x.id); await socket.sendMessage(jid, { text: kind === 'tagall' ? ids.map(x => `@${x.split('@')[0]}`).join(' ') : 'Pengumuman grup', mentions: ids }); return 'Anggota ditandai.'; }
               if (kind === 'close' || kind === 'open') { await socket.groupSettingUpdate(jid, kind === 'close' ? 'announcement' : 'not_announcement'); return kind === 'close' ? 'Grup hanya admin yang dapat mengirim pesan.' : 'Semua anggota dapat mengirim pesan.'; }
+              if (kind === 'settitle') {
+                const subject = String(data.text || '').trim().slice(0, 100);
+                if (!subject) return 'Masukkan nama grup baru.';
+                await socket.groupUpdateSubject(jid, subject);
+                return 'Nama grup berhasil diperbarui.';
+              }
+              if (kind === 'setdesc') {
+                const description = String(data.text || '').trim().slice(0, 2048);
+                if (!description) return 'Masukkan deskripsi grup baru.';
+                await socket.groupUpdateDescription(jid, description);
+                return 'Deskripsi grup berhasil diperbarui.';
+              }
               if (!target || !target.includes('@')) return 'Balas pesan anggota atau gunakan nomor/ID WhatsApp.';
               if (kind === 'kick') await socket.groupParticipantsUpdate(jid, [target], 'remove');
               else if (kind === 'promote') await socket.groupParticipantsUpdate(jid, [target], 'promote');
