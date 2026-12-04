@@ -255,6 +255,8 @@ app.post('/api/admin/login', ensureCsrf, async (req, res) => {
 
 app.post('/api/admin/logout', ensureCsrf, (req, res) => {
   if (!isAdmin(req)) return sendError(res, 401, 'Sesi akun tidak aktif.');
+  const tenant = getCachedTenantContext(req.session.userId);
+  if (tenant) { tenant.session = null; tenant.sessionId = null; }
   req.session.destroy(() => res.json({ ok: true }));
 });
 
@@ -277,7 +279,7 @@ app.use('/api/admin', async (req, res, next) => {
       user = refreshed.user || await supabaseAuthRequest('user', null, accessToken);
     }
     if (!user?.id || user.id !== req.session.userId) return sendError(res, 401, 'Sesi akun tidak valid. Silakan masuk kembali.');
-    const context = await loadTenantContext({ userId: user.id, accessToken, refreshToken: req.session.supabaseRefreshToken, user });
+    const context = await loadTenantContext({ userId: user.id, accessToken, refreshToken: req.session.supabaseRefreshToken, user, session: req.session, sessionId: req.sessionID });
     if (!context.initialized) {
       context.db = mergeStored(context.db || {});
       context.initialized = true;
