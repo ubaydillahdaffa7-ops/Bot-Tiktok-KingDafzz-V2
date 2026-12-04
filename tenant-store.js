@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 
 const tenantStorage = new AsyncLocalStorage();
 const pendingWrites = new WeakMap();
+const tenantContexts = new Map();
 
 export function getTenantContext() {
   return tenantStorage.getStore() || null;
@@ -40,18 +41,37 @@ function decryptState(envelope) {
   return JSON.parse(clear.toString('utf8'));
 }
 
-async function request(path, accessToken, options = {}) {
+async function refreshContext(context) {
+  if (!context?.refreshToken) return false;
+  const { url, key } = config();
+  const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: context.refreshToken }),
+    signal: AbortSignal.timeout(10000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.access_token) return false;
+  context.accessToken = payload.access_token;
+  context.refreshToken = payload.refresh_token || context.refreshToken;
+  return true;
+}
+
+async function request(path, context, options = {}, retry = true) {
   const { url, key } = config();
   const response = await fetch(`${url}${path}`, {
     ...options,
     headers: {
       apikey: key,
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${context.accessToken}`,
       'Content-Type': 'application/json',
       ...(options.headers || {})
     },
     signal: AbortSignal.timeout(10000)
   });
+  if (response.status === 401 && retry && await refreshContext(context)) {
+    return request(path, context, options, false);
+  }
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
     throw new Error(`Supabase data request gagal (HTTP ${response.status}): ${detail.slice(0, 180)}`);
@@ -60,14 +80,30 @@ async function request(path, accessToken, options = {}) {
   return response.json().catch(() => null);
 }
 
-export async function loadTenantContext({ userId, accessToken, user }) {
+export async function loadTenantContext({ userId, accessToken, refreshToken, user }) {
   if (!userId || !accessToken) throw new Error('Sesi akun tidak valid.');
-  const rows = await request('/rest/v1/dafzz_user_configs?select=general_config&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', accessToken);
-  let state = null;
-  try { state = decryptState(rows?.[0]?.general_config); }
+  const cached = tenantContexts.get(userId);
+  if (cached) {
+    cached.accessToken = accessToken;
+    cached.refreshToken = refreshToken || cached.refreshToken;
+    cached.user = user;
+    return cached;
+  }
+  const context = { userId, accessToken, refreshToken, user, db: null, loaded: false };
+  const rows = await request('/rest/v1/dafzz_user_configs?select=general_config&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', context);
+  try { context.db = decryptState(rows?.[0]?.general_config); }
   catch (error) { throw new Error('Data akun tidak dapat dibuka. Kunci enkripsi server mungkin berubah.'); }
-  const context = { userId, accessToken, user, db: state, loaded: Boolean(state) };
+  context.loaded = Boolean(context.db);
+  tenantContexts.set(userId, context);
   return context;
+}
+
+export function getCachedTenantContext(userId) {
+  return tenantContexts.get(String(userId || '')) || null;
+}
+
+export function getCachedTenantContexts() {
+  return [...tenantContexts.values()];
 }
 
 export function persistTenantState(context, state) {
@@ -75,7 +111,7 @@ export function persistTenantState(context, state) {
   const previous = pendingWrites.get(context) || Promise.resolve();
   const next = previous.catch(() => {}).then(async () => {
     const envelope = encryptState(state);
-    await request('/rest/v1/dafzz_user_configs?on_conflict=user_id', context.accessToken, {
+    await request('/rest/v1/dafzz_user_configs?on_conflict=user_id', context, {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({
