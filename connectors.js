@@ -4,33 +4,58 @@ import { DATA_DIR, getDb, logActivity, persist } from './store.js';
 import { handleExternalMessage, sendTikTokText } from './bot.js';
 import { handleGroupMessage, groupMemberNotice } from './group-manager.js';
 
-const telegramState = {
-  running: false,
-  connected: false,
-  username: '',
-  displayName: '',
-  lastError: '',
-  lastUpdateAt: null
-};
-let telegramLoopPromise = null;
-let telegramBotId = 0;
-let telegramAbort = null;
+import { getTenantContext } from './tenant-store.js';
 
-const whatsappState = {
-  active: false,
-  connected: false,
-  status: 'not-connected',
-  qr: '',
-  pairingCode: '',
-  phoneNumber: '',
-  displayName: '',
-  lastError: ''
+function tenantKey() {
+  return String(getTenantContext()?.userId || 'legacy');
+}
+function tenantProxy(map, create) {
+  return new Proxy({}, {
+    get(_target, key) {
+      if (key === Symbol.toStringTag) return 'TenantState';
+      let value = map.get(tenantKey());
+      if (!value) { value = create(); map.set(tenantKey(), value); }
+      return value[key];
+    },
+    set(_target, key, value) {
+      let state = map.get(tenantKey());
+      if (!state) { state = create(); map.set(tenantKey(), state); }
+      state[key] = value;
+      return true;
+    }
+  });
+}
+function tenantCell(map) {
+  return {
+    get current() { return map.get(tenantKey()) ?? null; },
+    set current(value) { if (value === null || value === undefined) map.delete(tenantKey()); else map.set(tenantKey(), value); }
+  };
+}
+const telegramStates = new Map();
+const telegramLoops = new Map();
+const telegramBotIds = new Map();
+const telegramAborts = new Map();
+const whatsappStates = new Map();
+const whatsappSockets = new Map();
+const whatsappReconnectTimers = new Map();
+const whatsappStartPromises = new Map();
+const whatsappGenerations = new Map();
+const telegramState = tenantProxy(telegramStates, () => ({ running: false, connected: false, username: '', displayName: '', lastError: '', lastUpdateAt: null }));
+const telegramLoopPromise = tenantCell(telegramLoops);
+const telegramBotId = tenantCell(telegramBotIds);
+const telegramAbort = tenantCell(telegramAborts);
+const whatsappState = tenantProxy(whatsappStates, () => ({ active: false, connected: false, status: 'not-connected', qr: '', pairingCode: '', phoneNumber: '', displayName: '', lastError: '' }));
+const whatsappSocket = tenantCell(whatsappSockets);
+const whatsappReconnectTimer = tenantCell(whatsappReconnectTimers);
+const whatsappStartPromise = tenantCell(whatsappStartPromises);
+const whatsappSocketGeneration = {
+  get current() { return whatsappGenerations.get(tenantKey()) || 0; },
+  set current(value) { whatsappGenerations.set(tenantKey(), value); }
 };
-let whatsappSocket = null;
-let whatsappReconnectTimer = null;
-let whatsappStartPromise = null;
-let whatsappSocketGeneration = 0;
-let whatsappAuthDir = path.join(DATA_DIR, 'whatsapp-auth');
+function getWhatsAppAuthDir() {
+  const safeTenant = tenantKey().replace(/[^a-zA-Z0-9_-]/g, '');
+  return path.join(DATA_DIR, 'whatsapp-auth', safeTenant);
+}
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -269,8 +294,8 @@ export async function startWhatsApp(phoneNumber = '') {
     if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     const latest = await deps.fetchLatestBaileysVersion?.().catch(() => null);
     if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
-    await fs.mkdir(whatsappAuthDir, { recursive: true, mode: 0o700 });
-    const { state, saveCreds } = await deps.useMultiFileAuthState(whatsappAuthDir);
+    await fs.mkdir(getWhatsAppAuthDir(), { recursive: true, mode: 0o700 });
+    const { state, saveCreds } = await deps.useMultiFileAuthState(getWhatsAppAuthDir());
     if (generation !== whatsappSocketGeneration) throw new Error('Permintaan koneksi WhatsApp dibatalkan.');
     whatsappState.active = true;
     whatsappState.status = 'connecting';
@@ -472,7 +497,7 @@ export async function stopWhatsApp({ logout = false } = {}) {
   whatsappState.pairingCode = '';
   whatsappState.status = logout ? 'logged-out' : 'disconnected';
   if (logout) {
-    await fs.rm(whatsappAuthDir, { recursive: true, force: true });
+    await fs.rm(getWhatsAppAuthDir(), { recursive: true, force: true });
     whatsappState.phoneNumber = '';
     whatsappState.displayName = '';
   }
