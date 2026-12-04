@@ -99,35 +99,43 @@ function makeDownloadToken(fileRecord) {
   return token;
 }
 
-// The bridge signs the exact raw bytes. Do not parse and re-serialize before checking HMAC.
-app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
-  const settings = getDb().settings;
-  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-  if (!verifyTikTokBridgeSignature(raw, req.headers, settings.webhookSecret)) {
-    return res.status(401).send('Invalid webhook signature');
-  }
-  let event;
-  try { event = JSON.parse(raw.toString('utf8')); }
-  catch { return res.status(400).send('Invalid JSON'); }
-  const headerId = String(req.get('X-TTDM-Event-ID') || '');
-  if (!headerId || String(event.id || '') !== headerId) return res.status(401).send('Event ID mismatch');
-  const db = getDb();
-  if (db.processedEvents[headerId]?.status === 'done') return res.status(200).json({ accepted: true, duplicate: true });
-  try {
-    db.processedEvents[headerId] = { status: 'processing', createdAt: Date.now() };
-    await persist();
-    await handleTikTokEvent(event, publicOrigin(req));
-    db.processedEvents[headerId] = { status: 'done', createdAt: Date.now() };
-    await persist();
-    return res.status(200).json({ accepted: true });
-  } catch (error) {
-    delete db.processedEvents[headerId];
-    await persist();
-    console.error('[tiktok-webhook]', error?.message || error);
-    logActivity('error', 'Pemrosesan webhook TikTok mengalami kesalahan');
-    await persist();
-    return res.status(500).json({ accepted: false });
-  }
+// Every account has its own webhook path and signing secret.
+app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64kb' }), (_req, res) => {
+  return res.status(410).send('Webhook lama dinonaktifkan. Gunakan URL webhook khusus akun dari panel DAFZZ.');
+});
+
+app.post('/webhooks/tiktok/:userId', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
+  const userId = String(req.params.userId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return res.status(404).send('Webhook tidak ditemukan');
+  const context = getCachedTenantContext(userId);
+  if (!context) return res.status(503).send('Akun perlu masuk ke panel DAFZZ untuk mengaktifkan konektornya.');
+  return runWithTenantContext(context, async () => {
+    const settings = getDb().settings;
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!verifyTikTokBridgeSignature(raw, req.headers, settings.webhookSecret)) return res.status(401).send('Invalid webhook signature');
+    let event;
+    try { event = JSON.parse(raw.toString('utf8')); }
+    catch { return res.status(400).send('Invalid JSON'); }
+    const headerId = String(req.get('X-TTDM-Event-ID') || '');
+    if (!headerId || String(event.id || '') !== headerId) return res.status(401).send('Event ID mismatch');
+    const db = getDb();
+    if (db.processedEvents[headerId]?.status === 'done') return res.status(200).json({ accepted: true, duplicate: true });
+    try {
+      db.processedEvents[headerId] = { status: 'processing', createdAt: Date.now() };
+      await persist();
+      await handleTikTokEvent(event, publicOrigin(req));
+      db.processedEvents[headerId] = { status: 'done', createdAt: Date.now() };
+      await persist();
+      return res.status(200).json({ accepted: true });
+    } catch (error) {
+      delete db.processedEvents[headerId];
+      await persist();
+      console.error('[tiktok-webhook]', error?.message || error);
+      logActivity('error', 'Pemrosesan webhook TikTok mengalami kesalahan');
+      await persist();
+      return res.status(500).json({ accepted: false });
+    }
+  });
 });
 
 app.use(express.json({ limit: '1mb' }));
@@ -316,7 +324,7 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
     platforms,
     stats: db.stats,
     bridge,
-    bot: { enabled: db.settings.botEnabled !== false, webhookPath: '/webhooks/tiktok', activeSessions, storedResults },
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${_req.session.userId}`, activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
