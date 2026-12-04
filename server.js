@@ -655,13 +655,18 @@ app.use((error, _req, res, _next) => {
 });
 
 setInterval(async () => {
-  const db = getDb();
-  const before = Object.keys(db.downloads).length;
-  pruneExpired();
-  if (Object.keys(db.downloads).length !== before) await persist();
+  const livePaths = new Set();
+  for (const context of getCachedTenantContexts()) {
+    await runWithTenantContext(context, async () => {
+      const db = getDb();
+      const before = Object.keys(db.downloads).length;
+      pruneExpired();
+      if (Object.keys(db.downloads).length !== before) await persist().catch(error => console.warn('[tenant-cleanup]', error?.message || error));
+      for (const item of Object.values(db.downloads)) if (item?.diskPath) livePaths.add(item.diskPath);
+    });
+  }
   try {
     const files = await fs.readdir(OUTPUT_DIR);
-    const livePaths = new Set(Object.values(db.downloads).map(item => item.diskPath));
     for (const name of files) {
       const target = path.join(OUTPUT_DIR, name);
       if (!livePaths.has(target)) await fs.unlink(target).catch(() => {});
