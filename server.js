@@ -262,6 +262,7 @@ app.use('/api/admin', async (req, res, next) => {
     context.db = mergeStored(context.db || {});
     await runWithTenantContext(context, async () => {
       if (!context.loaded) await persist();
+      await startConfiguredConnectors().catch(error => console.warn('[tenant-connectors]', error?.message || error));
       next();
     });
   } catch (error) {
@@ -652,7 +653,7 @@ setInterval(async () => {
 }, 60 * 60 * 1000).unref();
 
 app.listen(PORT, '0.0.0.0', () => {
-  startConfiguredConnectors().catch(error => console.warn('[connectors]', error?.message || error));
+  // Tenant connectors are started only inside an authenticated account context.
   const catalog = getCatalogStats();
   console.log(`DAFZZ web/bot listening on :${PORT}; catalog=${catalog.total}, categories=${catalog.categories.length}`);
 });
