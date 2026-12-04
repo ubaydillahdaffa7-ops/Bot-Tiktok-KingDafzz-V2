@@ -270,9 +270,10 @@ app.use('/api/admin', async (req, res, next) => {
       const refreshToken = req.session.supabaseRefreshToken;
       if (!refreshToken) throw error;
       const refreshed = await supabaseAuthRequest('token?grant_type=refresh_token', { refresh_token: refreshToken });
-      await establishUserSession(req, refreshed);
-      accessToken = req.session.supabaseAccessToken;
-      user = refreshed.user;
+      accessToken = refreshed.access_token;
+      req.session.supabaseAccessToken = refreshed.access_token;
+      req.session.supabaseRefreshToken = refreshed.refresh_token || refreshToken;
+      user = refreshed.user || await supabaseAuthRequest('user', null, accessToken);
     }
     if (!user?.id || user.id !== req.session.userId) return sendError(res, 401, 'Sesi akun tidak valid. Silakan masuk kembali.');
     const context = await loadTenantContext({ userId: user.id, accessToken, refreshToken: req.session.supabaseRefreshToken, user });
