@@ -216,7 +216,7 @@ async function loadOverview() {
   $('clearPollinationsApiKey').checked = false;
   setAIFields();
   $('fallbackPrefix').value = s.fallbackPrefix || '';
-  $('webhookUrl').textContent = `${location.host}/webhooks/tiktok`;
+  $('webhookUrl').textContent = `${location.host}${data.bot.webhookPath || '/webhooks/tiktok'}`;
   $('categoryRows').innerHTML = data.catalog.categories.map(category => `
     <article class="category-row"><strong>${escapeHtml(category.name)}</strong><span>${category.count} TOOLS</span></article>
   `).join('');
