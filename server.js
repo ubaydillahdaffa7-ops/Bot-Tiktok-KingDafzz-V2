@@ -262,12 +262,13 @@ app.use('/api/admin', async (req, res, next) => {
   if (['/state', '/signup', '/login', '/logout', '/setup'].includes(req.path)) return next();
   if (!isAdmin(req)) return sendError(res, 401, 'Silakan masuk ke akun DAFZZ.');
   try {
-    let accessToken = req.session.supabaseAccessToken;
+    const cachedContext = getCachedTenantContext(req.session.userId);
+    let accessToken = cachedContext?.accessToken || req.session.supabaseAccessToken;
     let user;
     try {
       user = await supabaseAuthRequest('user', null, accessToken);
     } catch (error) {
-      const refreshToken = req.session.supabaseRefreshToken;
+      const refreshToken = cachedContext?.refreshToken || req.session.supabaseRefreshToken;
       if (!refreshToken) throw error;
       const refreshed = await supabaseAuthRequest('token?grant_type=refresh_token', { refresh_token: refreshToken });
       accessToken = refreshed.access_token;
