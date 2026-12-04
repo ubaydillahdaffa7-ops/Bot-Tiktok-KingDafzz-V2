@@ -34,7 +34,7 @@ let whatsappAuthDir = path.join(DATA_DIR, 'whatsapp-auth');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function waitForWhatsAppSocketOpen(socket, timeoutMs = 15000) {
+async function waitForWhatsAppSocketOpen(socket, timeoutMs = 45000) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     const readyState = socket?.ws?.readyState;
@@ -42,7 +42,7 @@ async function waitForWhatsAppSocketOpen(socket, timeoutMs = 15000) {
     if (readyState === 3) throw new Error('Koneksi WebSocket WhatsApp tertutup sebelum pairing dimulai.');
     await sleep(100);
   }
-  throw new Error('Koneksi WhatsApp belum siap setelah 15 detik. Coba tautkan lagi tanpa menghapus sesi.');
+  throw new Error('Koneksi WhatsApp belum siap setelah 45 detik. Periksa jaringan server lalu coba lagi; sesi QR yang aktif tidak otomatis menghasilkan kode angka.');
 }
 const textOf = message => message?.conversation
   || message?.extendedTextMessage?.text
