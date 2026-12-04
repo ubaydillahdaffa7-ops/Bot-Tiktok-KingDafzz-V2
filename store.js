@@ -50,7 +50,7 @@ const PROVIDERS = [
   ['Prisma Postgres', 'DATABASE_URL_PRISMA']
 ];
 
-function mergeStored(stored) {
+export function mergeStored(stored = {}) {
   return {
     ...structuredClone(DEFAULTS), ...stored,
     settings: { ...DEFAULTS.settings, ...(stored.settings || {}), platforms: { ...DEFAULTS.settings.platforms, ...(stored.settings?.platforms || {}) } },
