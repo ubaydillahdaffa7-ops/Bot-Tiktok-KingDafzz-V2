@@ -67,7 +67,7 @@ async function restoreWhatsAppAuthSnapshot() {
   const files = saved?.payload;
   if (!files || typeof files !== 'object' || Array.isArray(files)) return;
   for (const [name, contents] of Object.entries(files)) {
-    if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name) || typeof contents !== 'string' || contents.length > 500000) continue;
+    if (!/^[a-zA-Z0-9._-]+\.json$/.test(name) || typeof contents !== 'string' || contents.length > 500000) continue;
     await fs.writeFile(path.join(directory, name), contents, { mode: 0o600 });
   }
 }
@@ -80,7 +80,7 @@ async function saveWhatsAppAuthSnapshot() {
   const files = {};
   let total = 0;
   for (const name of names) {
-    if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name)) continue;
+    if (!/^[a-zA-Z0-9._-]+\.json$/.test(name)) continue;
     const contents = await fs.readFile(path.join(directory, name), 'utf8');
     total += Buffer.byteLength(contents, 'utf8');
     if (total > 1500000) throw new Error('Data sesi WhatsApp melebihi batas sinkronisasi.');
