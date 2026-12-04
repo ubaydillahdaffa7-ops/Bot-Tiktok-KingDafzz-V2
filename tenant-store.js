@@ -1,0 +1,94 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import crypto from 'node:crypto';
+
+const tenantStorage = new AsyncLocalStorage();
+const pendingWrites = new WeakMap();
+
+export function getTenantContext() {
+  return tenantStorage.getStore() || null;
+}
+
+export function runWithTenantContext(context, callback) {
+  return tenantStorage.run(context, callback);
+}
+
+function config() {
+  const url = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const key = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '');
+  if (!url || !key) throw new Error('Supabase belum dikonfigurasi pada server.');
+  return { url, key };
+}
+
+function encryptionKey() {
+  const raw = String(process.env.DAFZZ_ENCRYPTION_KEY || '');
+  if (!/^[a-f0-9]{64}$/i.test(raw)) throw new Error('Kunci enkripsi server belum dikonfigurasi dengan benar.');
+  return Buffer.from(raw, 'hex');
+}
+
+function encryptState(state) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(state), 'utf8'), cipher.final()]);
+  return { version: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: encrypted.toString('base64') };
+}
+
+function decryptState(envelope) {
+  if (!envelope || envelope.version !== 1) return null;
+  const decipher = crypto.createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(envelope.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+  const clear = Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()]);
+  return JSON.parse(clear.toString('utf8'));
+}
+
+async function request(path, accessToken, options = {}) {
+  const { url, key } = config();
+  const response = await fetch(`${url}${path}`, {
+    ...options,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Supabase data request gagal (HTTP ${response.status}): ${detail.slice(0, 180)}`);
+  }
+  if (response.status === 204) return null;
+  return response.json().catch(() => null);
+}
+
+export async function loadTenantContext({ userId, accessToken, user }) {
+  if (!userId || !accessToken) throw new Error('Sesi akun tidak valid.');
+  const rows = await request('/rest/v1/dafzz_user_configs?select=general_config&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', accessToken);
+  let state = null;
+  try { state = decryptState(rows?.[0]?.general_config); }
+  catch (error) { throw new Error('Data akun tidak dapat dibuka. Kunci enkripsi server mungkin berubah.'); }
+  const context = { userId, accessToken, user, db: state, loaded: Boolean(state) };
+  return context;
+}
+
+export function persistTenantState(context, state) {
+  if (!context?.userId || !context?.accessToken) return Promise.reject(new Error('Konteks akun tidak valid.'));
+  const previous = pendingWrites.get(context) || Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    const envelope = encryptState(state);
+    await request('/rest/v1/dafzz_user_configs?on_conflict=user_id', context.accessToken, {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        user_id: context.userId,
+        general_config: envelope,
+        tiktok_config: {},
+        telegram_config: {},
+        whatsapp_config: {},
+        updated_at: new Date().toISOString()
+      })
+    });
+    context.loaded = true;
+  });
+  pendingWrites.set(context, next);
+  return next;
+}
