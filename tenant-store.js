@@ -131,7 +131,11 @@ export async function getPlatformSession(context, platform, sessionKey) {
   const rows = await request(query, context);
   const row = rows?.[0];
   if (!row?.encrypted_payload) return null;
-  return { payload: decryptState(row.encrypted_payload), metadata: row.metadata || {} };
+  let envelope = row.encrypted_payload;
+  if (typeof envelope === 'string') {
+    try { envelope = JSON.parse(envelope); } catch { return null; }
+  }
+  return { payload: decryptState(envelope), metadata: row.metadata || {} };
 }
 
 export async function savePlatformSession(context, platform, sessionKey, payload, metadata = {}) {
@@ -143,7 +147,7 @@ export async function savePlatformSession(context, platform, sessionKey, payload
       user_id: context.userId,
       platform,
       session_key: sessionKey,
-      encrypted_payload: encryptState(payload),
+      encrypted_payload: JSON.stringify(encryptState(payload)),
       metadata,
       updated_at: new Date().toISOString()
     })
