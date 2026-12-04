@@ -37,11 +37,11 @@
       <h1 id="authTitle">Konfigurasi administrator</h1>
       <p class="muted" id="authDescription">Masuk untuk mengelola koneksi TikTok, AI, dan katalog tools.</p>
       <form id="authForm" class="workspace auth-form">
-        <label class="control-label" for="accountEmail">Email akun</label>
-        <input class="field" type="email" id="accountEmail" autocomplete="email" maxlength="254" required>
-        <label class="control-label" for="adminPassword">Password</label>
+        <label class="control-label" for="accountUsername">USERNAME</label>
+        <input class="field" type="text" id="accountUsername" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" autocapitalize="none" spellcheck="false" placeholder="contoh: dafzz_01" required>
+        <label class="control-label" for="adminPassword">PASSWORD</label>
         <input class="field" type="password" id="adminPassword" autocomplete="current-password" minlength="8" maxlength="128" required>
-        <p class="hint" id="authHint">Masuk dengan email dan password akun DAFZZ.</p>
+        <p class="hint" id="authHint">Masuk dengan username dan password akun DAFZZ.</p>
         <button class="btn primary" type="submit" id="authSubmit">Masuk</button>
         <button class="btn" type="button" id="authModeToggle">Belum punya akun? Daftar</button>
         <p class="status" id="authStatus" aria-live="polite"></p>
