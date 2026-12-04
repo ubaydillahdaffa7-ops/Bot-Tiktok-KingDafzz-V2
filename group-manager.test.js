@@ -29,6 +29,19 @@ test('group settings can be configured by an admin and rules can be read by memb
   }
 });
 
+test('advertised platform-specific group actions are routed to their connector adapters', async () => {
+  const calls = [];
+  const action = async (kind, data) => { calls.push({ kind, data }); return 'ok'; };
+  const send = async () => {};
+  await handleGroupMessage({ platform: 'whatsapp', chatId: 'qa-group-actions@g.us', text: '.settitle Nama baru', isAdmin: true, isBotAdmin: true, send, action });
+  await handleGroupMessage({ platform: 'whatsapp', chatId: 'qa-group-actions@g.us', text: '.setdesc Deskripsi baru', isAdmin: true, isBotAdmin: true, send, action });
+  await handleGroupMessage({ platform: 'telegram', chatId: '-1001234567890', text: '.pinmsg', replyTo: '12345', isAdmin: true, isBotAdmin: true, send, action });
+  await handleGroupMessage({ platform: 'telegram', chatId: '-1001234567890', text: '.unpin', isAdmin: true, isBotAdmin: true, send, action });
+  assert.deepEqual(calls.map(item => item.kind), ['settitle', 'setdesc', 'pinmsg', 'unpin']);
+  assert.equal(calls[0].data.text, 'Nama baru');
+  assert.equal(calls[1].data.text, 'Deskripsi baru');
+});
+
 test('moderation actions never infer the sender as a kick target', async () => {
   const chatId = 'qa-group-safety';
   let target = null;
