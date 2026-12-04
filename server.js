@@ -222,36 +222,62 @@ async function establishUserSession(req, payload) {
 }
 
 app.post('/api/admin/setup', ensureCsrf, (_req, res) => sendError(res, 410, 'Setup token lama sudah dinonaktifkan. Gunakan pendaftaran akun.'));
+function normalizeDafzzUsername(value) {
+  const username = String(value || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username)) {
+    throw new Error('Username harus 3–24 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  }
+  return username;
+}
+
+// Supabase Auth tetap mengelola password dan JWT. Alamat internal ini tidak ditampilkan
+// kepada pengguna dan hanya dipakai sebagai identifier Auth; email confirmation harus
+// dinonaktifkan pada konfigurasi Email provider Supabase agar tidak ada email verifikasi.
+function dafzzUsernameAuthEmail(username) {
+  return `u-${username}@accounts.dafzz-tools.com`;
+}
+
 app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
   if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
-  const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
+  let username;
+  try { username = normalizeDafzzUsername(req.body?.username); }
+  catch (error) { return sendError(res, 400, error.message); }
   if (password.length < 8 || password.length > 128) return sendError(res, 400, 'Password harus terdiri dari 8–128 karakter.');
   try {
-    const payload = await supabaseAuthRequest('signup', { email, password });
+    const email = dafzzUsernameAuthEmail(username);
+    const payload = await supabaseAuthRequest('signup', { email, password, data: { username } });
     if (payload.access_token) {
       await establishUserSession(req, payload);
       return res.json({ ok: true, authenticated: true });
     }
-    return res.status(202).json({ ok: true, confirmationRequired: true, message: 'Periksa email untuk mengonfirmasi akun, lalu masuk.' });
+    return res.status(503).json({
+      ok: false,
+      error: 'Konfirmasi email masih aktif di Supabase. Pemilik perlu menonaktifkan Confirm email pada Authentication → Providers → Email, lalu coba daftar lagi.'
+    });
   } catch (error) { failLogin(ip); return sendError(res, 400, error.message); }
 });
 
 app.post('/api/admin/login', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
   if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
-  const email = String(req.body?.email || '').trim().toLowerCase();
+  const identifier = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
+  let email;
   try {
+    // Email lama tetap diterima sementara agar akun yang sudah ada tidak terkunci.
+    email = identifier.includes('@')
+      ? identifier.toLowerCase()
+      : dafzzUsernameAuthEmail(normalizeDafzzUsername(identifier));
+    if (!email || email.length > 254) return sendError(res, 400, 'Masukkan username yang valid.');
     const payload = await supabaseAuthRequest('token?grant_type=password', { email, password });
     await establishUserSession(req, payload);
     loginAttempts.delete(ip);
     return res.json({ ok: true });
   } catch (error) {
     failLogin(ip);
-    return sendError(res, 401, error.message || 'Email atau password tidak cocok.');
+    return sendError(res, 401, error.message || 'Username atau password tidak cocok.');
   }
 });
 
