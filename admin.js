@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let csrfToken = '';
+let authMode = 'login';
 let platformState = {};
 let pendingRiskAction = null;
 const riskAcknowledgements = new Set();
@@ -215,7 +216,7 @@ async function loadOverview() {
   $('clearPollinationsApiKey').checked = false;
   setAIFields();
   $('fallbackPrefix').value = s.fallbackPrefix || '';
-  $('webhookUrl').textContent = `${location.host}/webhooks/tiktok`;
+  $('webhookUrl').textContent = `${location.host}${data.bot.webhookPath || '/webhooks/tiktok'}`;
   $('categoryRows').innerHTML = data.catalog.categories.map(category => `
     <article class="category-row"><strong>${escapeHtml(category.name)}</strong><span>${category.count} TOOLS</span></article>
   `).join('');
@@ -231,23 +232,13 @@ async function refreshState() {
   csrfToken = state.csrfToken;
   if (!state.authenticated) {
     show('authPanel'); hide('dashboard');
-    if (state.setupRequired) {
-      $('authTitle').textContent = 'Buat administrator';
-      $('authDescription').textContent = 'Buat password admin pertama untuk mengunci halaman konfigurasi.';
-      $('authHint').textContent = 'Password minimal 12 karakter. Simpan di tempat aman.';
-      $('authSubmit').textContent = 'Buat administrator';
-      $('setupTokenWrap').classList.toggle('hidden', !state.setupTokenRequired);
-      $('setupToken').required = Boolean(state.setupTokenRequired);
-      $('adminPassword').setAttribute('autocomplete', 'new-password');
-    } else {
-      $('authTitle').textContent = 'Masuk ke konfigurasi';
-      $('authDescription').textContent = 'Masukkan password administrator DAFZZ.';
-      $('authHint').textContent = 'Lima percobaan gagal akan mengunci login selama 15 menit.';
-      $('authSubmit').textContent = 'Masuk';
-      $('setupTokenWrap').classList.add('hidden');
-      $('setupToken').required = false;
-      $('adminPassword').setAttribute('autocomplete', 'current-password');
-    }
+    authMode = 'login';
+    $('authTitle').textContent = 'Masuk ke akun DAFZZ';
+    $('authDescription').textContent = 'Satu akun menyimpan pengaturan dan sesi bot milikmu sendiri.';
+    $('authHint').textContent = 'Gunakan email dan password akun. Pendaftaran mungkin meminta konfirmasi email.';
+    $('authSubmit').textContent = 'Masuk';
+    $('authModeToggle').textContent = 'Belum punya akun? Daftar';
+    $('adminPassword').setAttribute('autocomplete', 'current-password');
     return;
   }
   hide('authPanel'); show('dashboard');
@@ -272,18 +263,38 @@ async function saveTikTokSettings(body) {
   } catch (error) { setStatus('settingsStatus', error.message, true); }
 }
 
+$('authModeToggle').addEventListener('click', () => {
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  $('authTitle').textContent = authMode === 'signup' ? 'Buat akun DAFZZ' : 'Masuk ke akun DAFZZ';
+  $('authDescription').textContent = authMode === 'signup'
+    ? 'Buat akun sekali. Pengaturan dan koneksi bot akan disimpan terpisah.'
+    : 'Masuk untuk membuka pengaturan bot milik akunmu.';
+  $('authHint').textContent = authMode === 'signup'
+    ? 'Gunakan email aktif. Jika diminta, konfirmasi akun melalui email sebelum masuk.'
+    : 'Gunakan email dan password akun DAFZZ.';
+  $('authSubmit').textContent = authMode === 'signup' ? 'Daftar akun' : 'Masuk';
+  $('authModeToggle').textContent = authMode === 'signup' ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar';
+  $('adminPassword').setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
+  $('authStatus').textContent = '';
+});
+
 $('authForm').addEventListener('submit', async event => {
   event.preventDefault();
-  const state = await api('/api/admin/state');
-  csrfToken = state.csrfToken;
-  const password = $('adminPassword').value;
-  const setupToken = $('setupToken').value;
-  const route = state.setupRequired ? '/api/admin/setup' : '/api/admin/login';
   try {
-    await api(route, { method: 'POST', body: JSON.stringify({ password, setupToken }) });
+    const state = await api('/api/admin/state');
+    csrfToken = state.csrfToken;
+    const body = {
+      email: $('accountEmail').value.trim(),
+      password: $('adminPassword').value
+    };
+    const route = authMode === 'signup' ? '/api/admin/signup' : '/api/admin/login';
+    const data = await api(route, { method: 'POST', body: JSON.stringify(body) });
     $('adminPassword').value = '';
-    $('setupToken').value = '';
-    setStatus('authStatus', 'Akses diterima.');
+    if (data.confirmationRequired) {
+      setStatus('authStatus', data.message || 'Periksa email untuk konfirmasi akun.');
+      return;
+    }
+    setStatus('authStatus', 'Akun berhasil diverifikasi.');
     await refreshState();
   } catch (error) { setStatus('authStatus', error.message, true); }
 });

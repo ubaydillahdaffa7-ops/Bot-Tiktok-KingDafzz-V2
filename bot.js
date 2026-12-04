@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { getDb, logActivity, persist, randomToken, pruneExpired } from './store.js';
+import { getTenantContext } from './tenant-store.js';
 import { askFreeAI, isFallbackAIResponse } from './ai.js';
 import { handleBotCommand, BOT_COMMANDS, AI_TOOL_COMMANDS, LOCAL_AI_TOOL_COMMANDS } from './bot-commands.js';
 import { EXTRA_COMMANDS, getExtraCommand, handleExtraCommand } from './extra-commands.js';
@@ -327,7 +328,8 @@ function createRunUrl(token, slug) {
 
 async function startToolSession(message, tool, eventId, sendText) {
   const db = getDb();
-  const token = randomToken(24);
+  const tenantId = getTenantContext()?.userId;
+  const token = tenantId ? `${tenantId}.${randomToken(24)}` : randomToken(24);
   const runUrl = createRunUrl(token, tool.slug);
   if (!runUrl) {
     await sendText(message.conversationId,

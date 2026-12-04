@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
-import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
+import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, persist, pruneExpired, randomToken, mergeStored } from './store.js';
+import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -66,7 +67,7 @@ const upload = multer({
   }
 });
 
-function isAdmin(req) { return req.session?.admin === true; }
+function isAdmin(req) { return Boolean(req.session?.userId && req.session?.supabaseAccessToken); }
 function sendError(res, status, message) { return res.status(status).json({ ok: false, error: message }); }
 function requireAdmin(req, res, next) {
   if (!isAdmin(req)) return sendError(res, 401, 'Silakan login ke Admin DAFZZ.');
@@ -83,41 +84,58 @@ function publicOrigin(req) {
   const proto = req.get('x-forwarded-proto')?.split(',')[0] || req.protocol;
   return `${proto}://${req.get('host')}`;
 }
+function withTokenTenant(req, res, next) {
+  const token = String(req.params?.token || '');
+  const tenantId = token.split('.')[0];
+  const context = getCachedTenantContext(tenantId);
+  if (!context) return res.status(410).send('Sesi tool kedaluwarsa. Masuk kembali ke akun DAFZZ lalu jalankan tool dari chat bot.');
+  return runWithTenantContext(context, next);
+}
+
 function makeDownloadToken(fileRecord) {
-  const token = randomToken(28);
+  const tenantId = getTenantContext()?.userId;
+  const token = tenantId ? `${tenantId}.${randomToken(28)}` : randomToken(28);
   getDb().downloads[token] = fileRecord;
   return token;
 }
 
-// The bridge signs the exact raw bytes. Do not parse and re-serialize before checking HMAC.
-app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
-  const settings = getDb().settings;
-  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-  if (!verifyTikTokBridgeSignature(raw, req.headers, settings.webhookSecret)) {
-    return res.status(401).send('Invalid webhook signature');
-  }
-  let event;
-  try { event = JSON.parse(raw.toString('utf8')); }
-  catch { return res.status(400).send('Invalid JSON'); }
-  const headerId = String(req.get('X-TTDM-Event-ID') || '');
-  if (!headerId || String(event.id || '') !== headerId) return res.status(401).send('Event ID mismatch');
-  const db = getDb();
-  if (db.processedEvents[headerId]?.status === 'done') return res.status(200).json({ accepted: true, duplicate: true });
-  try {
-    db.processedEvents[headerId] = { status: 'processing', createdAt: Date.now() };
-    await persist();
-    await handleTikTokEvent(event, publicOrigin(req));
-    db.processedEvents[headerId] = { status: 'done', createdAt: Date.now() };
-    await persist();
-    return res.status(200).json({ accepted: true });
-  } catch (error) {
-    delete db.processedEvents[headerId];
-    await persist();
-    console.error('[tiktok-webhook]', error?.message || error);
-    logActivity('error', 'Pemrosesan webhook TikTok mengalami kesalahan');
-    await persist();
-    return res.status(500).json({ accepted: false });
-  }
+// Every account has its own webhook path and signing secret.
+app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64kb' }), (_req, res) => {
+  return res.status(410).send('Webhook lama dinonaktifkan. Gunakan URL webhook khusus akun dari panel DAFZZ.');
+});
+
+app.post('/webhooks/tiktok/:userId', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
+  const userId = String(req.params.userId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return res.status(404).send('Webhook tidak ditemukan');
+  const context = getCachedTenantContext(userId);
+  if (!context) return res.status(503).send('Akun perlu masuk ke panel DAFZZ untuk mengaktifkan konektornya.');
+  return runWithTenantContext(context, async () => {
+    const settings = getDb().settings;
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!verifyTikTokBridgeSignature(raw, req.headers, settings.webhookSecret)) return res.status(401).send('Invalid webhook signature');
+    let event;
+    try { event = JSON.parse(raw.toString('utf8')); }
+    catch { return res.status(400).send('Invalid JSON'); }
+    const headerId = String(req.get('X-TTDM-Event-ID') || '');
+    if (!headerId || String(event.id || '') !== headerId) return res.status(401).send('Event ID mismatch');
+    const db = getDb();
+    if (db.processedEvents[headerId]?.status === 'done') return res.status(200).json({ accepted: true, duplicate: true });
+    try {
+      db.processedEvents[headerId] = { status: 'processing', createdAt: Date.now() };
+      await persist();
+      await handleTikTokEvent(event, publicOrigin(req));
+      db.processedEvents[headerId] = { status: 'done', createdAt: Date.now() };
+      await persist();
+      return res.status(200).json({ accepted: true });
+    } catch (error) {
+      delete db.processedEvents[headerId];
+      await persist();
+      console.error('[tiktok-webhook]', error?.message || error);
+      logActivity('error', 'Pemrosesan webhook TikTok mengalami kesalahan');
+      await persist();
+      return res.status(500).json({ accepted: false });
+    }
+  });
 });
 
 app.use(express.json({ limit: '1mb' }));
@@ -149,8 +167,8 @@ app.post('/api/ai/ask', async (req, res) => {
 app.get('/api/admin/state', (req, res) => {
   if (!req.session.csrfToken) req.session.csrfToken = randomToken(24);
   res.json({
-    setupRequired: !getDb().admin,
-    setupTokenRequired: !getDb().admin && Boolean(process.env.ADMIN_SETUP_TOKEN),
+    setupRequired: false,
+    setupTokenRequired: false,
     authenticated: isAdmin(req),
     csrfToken: req.session.csrfToken
   });
@@ -177,39 +195,106 @@ function failLogin(ip) {
   loginAttempts.set(ip, entry);
 }
 
-app.post('/api/admin/setup', ensureCsrf, async (req, res) => {
-  if (getDb().admin) return sendError(res, 409, 'Admin sudah dibuat. Silakan login.');
-  const expectedSetupToken = process.env.ADMIN_SETUP_TOKEN || '';
-  if (!expectedSetupToken || !secretMatches(req.body?.setupToken, expectedSetupToken)) {
-    return sendError(res, 403, 'Setup token tidak cocok. Ambil ADMIN_SETUP_TOKEN dari file .env di server.');
-  }
-  const password = String(req.body?.password || '');
-  if (password.length < 12) return sendError(res, 400, 'Password admin minimal 12 karakter.');
-  if (password.length > 200) return sendError(res, 400, 'Password terlalu panjang.');
-  getDb().admin = makePasswordRecord(password);
-  await persist();
-  req.session.admin = true;
+async function supabaseAuthRequest(route, body, accessToken = '') {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const key = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '');
+  if (!base || !key) throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
+  const response = await fetch(`${base}/auth/v1/${route}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { apikey: key, 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(10000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || 'Autentikasi gagal.');
+  return payload;
+}
+
+async function establishUserSession(req, payload) {
+  const user = payload.user;
+  if (!user?.id || !payload.access_token || !payload.refresh_token) throw new Error('Supabase belum memberikan sesi login. Periksa verifikasi email.');
+  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+  req.session.userId = user.id;
+  req.session.userEmail = user.email || '';
+  req.session.supabaseAccessToken = payload.access_token;
+  req.session.supabaseRefreshToken = payload.refresh_token;
   req.session.csrfToken = randomToken(24);
-  return res.json({ ok: true });
+}
+
+app.post('/api/admin/setup', ensureCsrf, (_req, res) => sendError(res, 410, 'Setup token lama sudah dinonaktifkan. Gunakan pendaftaran akun.'));
+app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
+  if (password.length < 8 || password.length > 128) return sendError(res, 400, 'Password harus terdiri dari 8–128 karakter.');
+  try {
+    const payload = await supabaseAuthRequest('signup', { email, password });
+    if (payload.access_token) {
+      await establishUserSession(req, payload);
+      return res.json({ ok: true, authenticated: true });
+    }
+    return res.status(202).json({ ok: true, confirmationRequired: true, message: 'Periksa email untuk mengonfirmasi akun, lalu masuk.' });
+  } catch (error) { failLogin(ip); return sendError(res, 400, error.message); }
 });
 
 app.post('/api/admin/login', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
   if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if (!verifyPassword(password, getDb().admin)) {
+  try {
+    const payload = await supabaseAuthRequest('token?grant_type=password', { email, password });
+    await establishUserSession(req, payload);
+    loginAttempts.delete(ip);
+    return res.json({ ok: true });
+  } catch (error) {
     failLogin(ip);
-    return sendError(res, 401, 'Password admin tidak cocok.');
+    return sendError(res, 401, error.message || 'Email atau password tidak cocok.');
   }
-  loginAttempts.delete(ip);
-  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
-  req.session.admin = true;
-  req.session.csrfToken = randomToken(24);
-  return res.json({ ok: true });
 });
 
-app.post('/api/admin/logout', requireAdmin, ensureCsrf, (req, res) => {
+app.post('/api/admin/logout', ensureCsrf, (req, res) => {
+  if (!isAdmin(req)) return sendError(res, 401, 'Sesi akun tidak aktif.');
+  const tenant = getCachedTenantContext(req.session.userId);
+  if (tenant) { tenant.session = null; tenant.sessionId = null; }
   req.session.destroy(() => res.json({ ok: true }));
+});
+
+app.use('/api/admin', async (req, res, next) => {
+  if (['/state', '/signup', '/login', '/logout', '/setup'].includes(req.path)) return next();
+  if (!isAdmin(req)) return sendError(res, 401, 'Silakan masuk ke akun DAFZZ.');
+  try {
+    const cachedContext = getCachedTenantContext(req.session.userId);
+    let accessToken = cachedContext?.accessToken || req.session.supabaseAccessToken;
+    let user;
+    try {
+      user = await supabaseAuthRequest('user', null, accessToken);
+    } catch (error) {
+      const refreshToken = cachedContext?.refreshToken || req.session.supabaseRefreshToken;
+      if (!refreshToken) throw error;
+      const refreshed = await supabaseAuthRequest('token?grant_type=refresh_token', { refresh_token: refreshToken });
+      accessToken = refreshed.access_token;
+      req.session.supabaseAccessToken = refreshed.access_token;
+      req.session.supabaseRefreshToken = refreshed.refresh_token || refreshToken;
+      user = refreshed.user || await supabaseAuthRequest('user', null, accessToken);
+    }
+    if (!user?.id || user.id !== req.session.userId) return sendError(res, 401, 'Sesi akun tidak valid. Silakan masuk kembali.');
+    const context = await loadTenantContext({ userId: user.id, accessToken, refreshToken: req.session.supabaseRefreshToken, user, session: req.session, sessionId: req.sessionID });
+    if (!context.initialized) {
+      context.db = mergeStored(context.db || {});
+      context.initialized = true;
+    }
+    await runWithTenantContext(context, async () => {
+      if (!context.loaded) await persist();
+      await startConfiguredConnectors().catch(error => console.warn('[tenant-connectors]', error?.message || error));
+      next();
+    });
+  } catch (error) {
+    console.error('[tenant-auth]', error?.message || error);
+    return sendError(res, 503, 'Data akun belum dapat dimuat. Coba lagi sebentar.');
+  }
 });
 
 app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
@@ -248,7 +333,7 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
     platforms,
     stats: db.stats,
     bridge,
-    bot: { enabled: db.settings.botEnabled !== false, webhookPath: '/webhooks/tiktok', activeSessions, storedResults },
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${_req.session.userId}`, activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
@@ -342,6 +427,16 @@ app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {
   }
   logActivity('settings_saved', 'Konfigurasi bot dan AI diperbarui');
   await persist();
+  const tenant = getTenantContext();
+  if (tenant && settings.bridgeApiToken && settings.webhookSecret) {
+    await savePlatformSession(tenant, 'tiktok', 'bridge', {
+      bridgeBaseUrl: settings.bridgeBaseUrl,
+      bridgeApiToken: settings.bridgeApiToken,
+      webhookSecret: settings.webhookSecret
+    }, { configuredAt: new Date().toISOString() });
+  } else if (tenant) {
+    await deletePlatformSession(tenant, 'tiktok', 'bridge');
+  }
   return res.json({ ok: true });
 });
 
@@ -401,6 +496,15 @@ app.post('/api/admin/platforms/telegram/config', requireAdmin, ensureCsrf, async
   if (req.body?.riskAcknowledged === true) settings.platforms.telegram.riskAcceptedAt = new Date().toISOString();
   if (!enabled) settings.telegramUpdateOffset = 0;
   await persist();
+  const tenant = getTenantContext();
+  if (tenant && enabled && settings.telegramBotToken) {
+    await savePlatformSession(tenant, 'telegram', 'bot-token', {
+      token: settings.telegramBotToken,
+      updateOffset: settings.telegramUpdateOffset || 0
+    }, { enabled: true });
+  } else if (tenant) {
+    await deletePlatformSession(tenant, 'telegram', 'bot-token');
+  }
   if (enabled) {
     try { await startTelegramPolling(); }
     catch (error) {
@@ -480,7 +584,7 @@ app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (
   return res.json({ ok: true, whatsapp: status });
 });
 
-app.post('/api/run/:token/result', upload.single('file'), async (req, res) => {
+app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async (req, res) => {
   const db = getDb();
   pruneExpired();
   const runSession = db.sessions[req.params.token];
@@ -534,13 +638,13 @@ app.post('/api/run/:token/result', upload.single('file'), async (req, res) => {
   return res.json({ ok: true, fileName, size: buffer.length, downloadUrl: link, notified: sent, notifiedTikTok: (runSession.platform || 'tiktok') === 'tiktok' ? sent : false, platform: runSession.platform || 'tiktok' });
 });
 
-app.get('/api/run/:token/status', (req, res) => {
+app.get('/api/run/:token/status', withTokenTenant, (req, res) => {
   const runSession = getDb().sessions[req.params.token];
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 404, 'Sesi tidak ditemukan.');
   res.json({ ok: true, toolSlug: runSession.toolSlug, state: runSession.state, expiresAt: runSession.expiresAt });
 });
 
-app.get('/download/:token', async (req, res) => {
+app.get('/download/:token', withTokenTenant, async (req, res) => {
   pruneExpired();
   const record = getDb().downloads[req.params.token];
   if (!record || record.expiresAt <= Date.now()) return res.status(404).send('Tautan unduhan tidak ditemukan atau sudah kedaluwarsa.');
@@ -564,7 +668,7 @@ app.get('/', async (req, res, next) => {
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
-app.get('/run/:token', (req, res) => {
+app.get('/run/:token', withTokenTenant, (req, res) => {
   const entry = getDb().sessions[req.params.token];
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
@@ -579,13 +683,18 @@ app.use((error, _req, res, _next) => {
 });
 
 setInterval(async () => {
-  const db = getDb();
-  const before = Object.keys(db.downloads).length;
-  pruneExpired();
-  if (Object.keys(db.downloads).length !== before) await persist();
+  const livePaths = new Set();
+  for (const context of getCachedTenantContexts()) {
+    await runWithTenantContext(context, async () => {
+      const db = getDb();
+      const before = Object.keys(db.downloads).length;
+      pruneExpired();
+      if (Object.keys(db.downloads).length !== before) await persist().catch(error => console.warn('[tenant-cleanup]', error?.message || error));
+      for (const item of Object.values(db.downloads)) if (item?.diskPath) livePaths.add(item.diskPath);
+    });
+  }
   try {
     const files = await fs.readdir(OUTPUT_DIR);
-    const livePaths = new Set(Object.values(db.downloads).map(item => item.diskPath));
     for (const name of files) {
       const target = path.join(OUTPUT_DIR, name);
       if (!livePaths.has(target)) await fs.unlink(target).catch(() => {});
@@ -594,7 +703,7 @@ setInterval(async () => {
 }, 60 * 60 * 1000).unref();
 
 app.listen(PORT, '0.0.0.0', () => {
-  startConfiguredConnectors().catch(error => console.warn('[connectors]', error?.message || error));
+  // Tenant connectors are started only inside an authenticated account context.
   const catalog = getCatalogStats();
   console.log(`DAFZZ web/bot listening on :${PORT}; catalog=${catalog.total}, categories=${catalog.categories.length}`);
 });
