@@ -446,8 +446,10 @@ app.post('/api/admin/platforms/whatsapp/pair', requireAdmin, ensureCsrf, async (
   if (req.body?.riskAcknowledged === true) settings.platforms.whatsapp.riskAcceptedAt = new Date().toISOString();
   await persist();
   try {
+    if (!phoneNumber) return sendError(res, 400, 'Masukkan nomor WhatsApp dengan kode negara untuk meminta kode pairing.');
     const status = await startWhatsApp(phoneNumber);
-    logActivity('whatsapp_pair_started', 'Proses penautan WhatsApp dimulai');
+    if (!status.pairingCode) throw new Error(status.lastError || 'WhatsApp belum memberikan kode pairing. Tunggu koneksi siap lalu minta kode angka lagi.');
+    logActivity('whatsapp_pair_started', 'Kode pairing WhatsApp berhasil diminta');
     await persist();
     return res.json({ ok: true, whatsapp: status });
   } catch (error) {

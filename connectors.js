@@ -239,7 +239,12 @@ function normalizePhoneNumber(value) {
 
 export async function startWhatsApp(phoneNumber = '') {
   const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
-  if (whatsappStartPromise) return whatsappStartPromise;
+  if (whatsappStartPromise) {
+    if (!normalizedPhone) return whatsappStartPromise;
+    // Wait for an in-flight QR startup, then create a dedicated pairing-code session.
+    await whatsappStartPromise.catch(() => {});
+    if (whatsappState.pairingCode) return getWhatsAppStatus();
+  }
   if (whatsappSocket && whatsappState.connected) return getWhatsAppStatus();
   if (whatsappSocket && !normalizedPhone && (whatsappState.status === 'waiting-for-link' || whatsappState.status === 'connecting')) {
     return getWhatsAppStatus();
@@ -411,7 +416,7 @@ export async function startWhatsApp(phoneNumber = '') {
 
     if (normalizedPhone && !state.creds.registered) {
       // Request a code only for an explicit user action, after the WebSocket is open.
-      await waitForWhatsAppSocketOpen(socket, 15000);
+      await waitForWhatsAppSocketOpen(socket, 45000);
       if (generation !== whatsappSocketGeneration || whatsappSocket !== socket || !whatsappState.active) {
         throw new Error('Sesi pairing WhatsApp berubah sebelum kode dibuat. Minta kode baru.');
       }
