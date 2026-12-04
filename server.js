@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
-import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, makePasswordRecord, persist, pruneExpired, randomToken, verifyPassword } from './store.js';
+import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, persist, pruneExpired, randomToken, mergeStored } from './store.js';
+import { loadTenantContext, runWithTenantContext } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -66,7 +67,7 @@ const upload = multer({
   }
 });
 
-function isAdmin(req) { return req.session?.admin === true; }
+function isAdmin(req) { return Boolean(req.session?.userId && req.session?.supabaseAccessToken); }
 function sendError(res, status, message) { return res.status(status).json({ ok: false, error: message }); }
 function requireAdmin(req, res, next) {
   if (!isAdmin(req)) return sendError(res, 401, 'Silakan login ke Admin DAFZZ.');
@@ -149,8 +150,8 @@ app.post('/api/ai/ask', async (req, res) => {
 app.get('/api/admin/state', (req, res) => {
   if (!req.session.csrfToken) req.session.csrfToken = randomToken(24);
   res.json({
-    setupRequired: !getDb().admin,
-    setupTokenRequired: !getDb().admin && Boolean(process.env.ADMIN_SETUP_TOKEN),
+    setupRequired: false,
+    setupTokenRequired: false,
     authenticated: isAdmin(req),
     csrfToken: req.session.csrfToken
   });
@@ -177,39 +178,96 @@ function failLogin(ip) {
   loginAttempts.set(ip, entry);
 }
 
-app.post('/api/admin/setup', ensureCsrf, async (req, res) => {
-  if (getDb().admin) return sendError(res, 409, 'Admin sudah dibuat. Silakan login.');
-  const expectedSetupToken = process.env.ADMIN_SETUP_TOKEN || '';
-  if (!expectedSetupToken || !secretMatches(req.body?.setupToken, expectedSetupToken)) {
-    return sendError(res, 403, 'Setup token tidak cocok. Ambil ADMIN_SETUP_TOKEN dari file .env di server.');
-  }
-  const password = String(req.body?.password || '');
-  if (password.length < 12) return sendError(res, 400, 'Password admin minimal 12 karakter.');
-  if (password.length > 200) return sendError(res, 400, 'Password terlalu panjang.');
-  getDb().admin = makePasswordRecord(password);
-  await persist();
-  req.session.admin = true;
+async function supabaseAuthRequest(route, body, accessToken = '') {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const key = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '');
+  if (!base || !key) throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
+  const response = await fetch(`${base}/auth/v1/${route}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { apikey: key, 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(10000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || 'Autentikasi gagal.');
+  return payload;
+}
+
+async function establishUserSession(req, payload) {
+  const user = payload.user;
+  if (!user?.id || !payload.access_token || !payload.refresh_token) throw new Error('Supabase belum memberikan sesi login. Periksa verifikasi email.');
+  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+  req.session.userId = user.id;
+  req.session.userEmail = user.email || '';
+  req.session.supabaseAccessToken = payload.access_token;
+  req.session.supabaseRefreshToken = payload.refresh_token;
   req.session.csrfToken = randomToken(24);
-  return res.json({ ok: true });
+}
+
+app.post('/api/admin/setup', ensureCsrf, (_req, res) => sendError(res, 410, 'Setup token lama sudah dinonaktifkan. Gunakan pendaftaran akun.'));
+app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Masukkan alamat email yang valid.');
+  if (password.length < 8 || password.length > 128) return sendError(res, 400, 'Password harus terdiri dari 8–128 karakter.');
+  try {
+    const payload = await supabaseAuthRequest('signup', { email, password });
+    if (payload.access_token) {
+      await establishUserSession(req, payload);
+      return res.json({ ok: true, authenticated: true });
+    }
+    return res.status(202).json({ ok: true, confirmationRequired: true, message: 'Periksa email untuk mengonfirmasi akun, lalu masuk.' });
+  } catch (error) { return sendError(res, 400, error.message); }
 });
 
 app.post('/api/admin/login', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
   if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if (!verifyPassword(password, getDb().admin)) {
+  try {
+    const payload = await supabaseAuthRequest('token?grant_type=password', { email, password });
+    await establishUserSession(req, payload);
+    loginAttempts.delete(ip);
+    return res.json({ ok: true });
+  } catch (error) {
     failLogin(ip);
-    return sendError(res, 401, 'Password admin tidak cocok.');
+    return sendError(res, 401, error.message || 'Email atau password tidak cocok.');
   }
-  loginAttempts.delete(ip);
-  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
-  req.session.admin = true;
-  req.session.csrfToken = randomToken(24);
-  return res.json({ ok: true });
 });
 
-app.post('/api/admin/logout', requireAdmin, ensureCsrf, (req, res) => {
+app.post('/api/admin/logout', ensureCsrf, (req, res) => {
+  if (!isAdmin(req)) return sendError(res, 401, 'Sesi akun tidak aktif.');
   req.session.destroy(() => res.json({ ok: true }));
+});
+
+app.use('/api/admin', async (req, res, next) => {
+  if (['/state', '/signup', '/login', '/logout', '/setup'].includes(req.path)) return next();
+  if (!isAdmin(req)) return sendError(res, 401, 'Silakan masuk ke akun DAFZZ.');
+  try {
+    let accessToken = req.session.supabaseAccessToken;
+    let user;
+    try {
+      user = await supabaseAuthRequest('user', null, accessToken);
+    } catch (error) {
+      const refreshToken = req.session.supabaseRefreshToken;
+      if (!refreshToken) throw error;
+      const refreshed = await supabaseAuthRequest('token?grant_type=refresh_token', { refresh_token: refreshToken });
+      await establishUserSession(req, refreshed);
+      accessToken = req.session.supabaseAccessToken;
+      user = refreshed.user;
+    }
+    if (!user?.id || user.id !== req.session.userId) return sendError(res, 401, 'Sesi akun tidak valid. Silakan masuk kembali.');
+    const context = await loadTenantContext({ userId: user.id, accessToken, user });
+    context.db = mergeStored(context.db || {});
+    await runWithTenantContext(context, async () => {
+      if (!context.loaded) await persist();
+      next();
+    });
+  } catch (error) {
+    console.error('[tenant-auth]', error?.message || error);
+    return sendError(res, 503, 'Data akun belum dapat dimuat. Coba lagi sebentar.');
+  }
 });
 
 app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
