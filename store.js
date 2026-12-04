@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { getTenantContext, persistTenantState } from './tenant-store.js';
 
 export const DATA_DIR = path.resolve(process.env.APP_DATA_DIR || '.data');
 const DB_FILE = path.join(DATA_DIR, 'state.json');
@@ -208,7 +209,7 @@ export async function initStore() {
   if (!databaseConfigured) await persist();
 }
 
-export function getDb() { return db; }
+export function getDb() { return getTenantContext()?.db || db; }
 export function hasDatabase() { return databaseConfigured; }
 
 export function getDatabaseStatus() {
@@ -228,17 +229,20 @@ export function getDatabaseStatus() {
 }
 
 export function logActivity(type, message) {
-  if (!Array.isArray(db.logs)) db.logs = [];
-  db.logs.unshift({
+  const target = getDb();
+  if (!Array.isArray(target.logs)) target.logs = [];
+  target.logs.unshift({
     id: crypto.randomUUID(),
     type: String(type || 'info').slice(0, 32),
     message: String(message || '').slice(0, 220),
     at: new Date().toISOString()
   });
-  db.logs = db.logs.slice(0, 120);
+  target.logs = target.logs.slice(0, 120);
 }
 
 export function persist() {
+  const tenant = getTenantContext();
+  if (tenant) return persistTenantState(tenant, tenant.db);
   const snapshotObject = db;
   writeQueue = writeQueue.catch(() => {}).then(async () => {
     const snapshot = JSON.stringify(snapshotObject);
