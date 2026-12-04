@@ -125,3 +125,33 @@ export function persistTenantState(context, state) {
   pendingWrites.set(context, next);
   return next;
 }
+
+export async function getPlatformSession(context, platform, sessionKey) {
+  const query = `/rest/v1/dafzz_platform_sessions?select=encrypted_payload,metadata&user_id=eq.${encodeURIComponent(context.userId)}&platform=eq.${encodeURIComponent(platform)}&session_key=eq.${encodeURIComponent(sessionKey)}&limit=1`;
+  const rows = await request(query, context);
+  const row = rows?.[0];
+  if (!row?.encrypted_payload) return null;
+  return { payload: decryptState(row.encrypted_payload), metadata: row.metadata || {} };
+}
+
+export async function savePlatformSession(context, platform, sessionKey, payload, metadata = {}) {
+  const query = '/rest/v1/dafzz_platform_sessions?on_conflict=user_id,platform,session_key';
+  await request(query, context, {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      user_id: context.userId,
+      platform,
+      session_key: sessionKey,
+      encrypted_payload: encryptState(payload),
+      metadata,
+      updated_at: new Date().toISOString()
+    })
+  });
+}
+
+export async function deletePlatformSession(context, platform, sessionKey) {
+  let query = `/rest/v1/dafzz_platform_sessions?user_id=eq.${encodeURIComponent(context.userId)}&platform=eq.${encodeURIComponent(platform)}`;
+  if (sessionKey) query += `&session_key=eq.${encodeURIComponent(sessionKey)}`;
+  await request(query, context, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}
