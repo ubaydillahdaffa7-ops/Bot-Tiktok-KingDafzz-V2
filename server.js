@@ -5,7 +5,7 @@ import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
 import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, persist, pruneExpired, randomToken, mergeStored } from './store.js';
-import { loadTenantContext, runWithTenantContext } from './tenant-store.js';
+import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -84,8 +84,17 @@ function publicOrigin(req) {
   const proto = req.get('x-forwarded-proto')?.split(',')[0] || req.protocol;
   return `${proto}://${req.get('host')}`;
 }
+function withTokenTenant(req, res, next) {
+  const token = String(req.params?.token || '');
+  const tenantId = token.split('.')[0];
+  const context = getCachedTenantContext(tenantId);
+  if (!context) return res.status(410).send('Sesi tool kedaluwarsa. Masuk kembali ke akun DAFZZ lalu jalankan tool dari chat bot.');
+  return runWithTenantContext(context, next);
+}
+
 function makeDownloadToken(fileRecord) {
-  const token = randomToken(28);
+  const tenantId = getTenantContext()?.userId;
+  const token = tenantId ? `${tenantId}.${randomToken(28)}` : randomToken(28);
   getDb().downloads[token] = fileRecord;
   return token;
 }
@@ -539,7 +548,7 @@ app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (
   return res.json({ ok: true, whatsapp: status });
 });
 
-app.post('/api/run/:token/result', upload.single('file'), async (req, res) => {
+app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async (req, res) => {
   const db = getDb();
   pruneExpired();
   const runSession = db.sessions[req.params.token];
@@ -593,13 +602,13 @@ app.post('/api/run/:token/result', upload.single('file'), async (req, res) => {
   return res.json({ ok: true, fileName, size: buffer.length, downloadUrl: link, notified: sent, notifiedTikTok: (runSession.platform || 'tiktok') === 'tiktok' ? sent : false, platform: runSession.platform || 'tiktok' });
 });
 
-app.get('/api/run/:token/status', (req, res) => {
+app.get('/api/run/:token/status', withTokenTenant, (req, res) => {
   const runSession = getDb().sessions[req.params.token];
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 404, 'Sesi tidak ditemukan.');
   res.json({ ok: true, toolSlug: runSession.toolSlug, state: runSession.state, expiresAt: runSession.expiresAt });
 });
 
-app.get('/download/:token', async (req, res) => {
+app.get('/download/:token', withTokenTenant, async (req, res) => {
   pruneExpired();
   const record = getDb().downloads[req.params.token];
   if (!record || record.expiresAt <= Date.now()) return res.status(404).send('Tautan unduhan tidak ditemukan atau sudah kedaluwarsa.');
@@ -623,7 +632,7 @@ app.get('/', async (req, res, next) => {
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
-app.get('/run/:token', (req, res) => {
+app.get('/run/:token', withTokenTenant, (req, res) => {
   const entry = getDb().sessions[req.params.token];
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
