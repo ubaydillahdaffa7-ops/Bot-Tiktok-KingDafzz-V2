@@ -5,7 +5,7 @@ import express from 'express';
 import session from 'express-session';
 import multer from 'multer';
 import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, touchStoredSession, destroyStoredSession, initStore, logActivity, persist, pruneExpired, randomToken, mergeStored } from './store.js';
-import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts } from './tenant-store.js';
+import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
 import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
@@ -419,6 +419,16 @@ app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {
   }
   logActivity('settings_saved', 'Konfigurasi bot dan AI diperbarui');
   await persist();
+  const tenant = getTenantContext();
+  if (tenant && settings.bridgeApiToken && settings.webhookSecret) {
+    await savePlatformSession(tenant, 'tiktok', 'bridge', {
+      bridgeBaseUrl: settings.bridgeBaseUrl,
+      bridgeApiToken: settings.bridgeApiToken,
+      webhookSecret: settings.webhookSecret
+    }, { configuredAt: new Date().toISOString() });
+  } else if (tenant) {
+    await deletePlatformSession(tenant, 'tiktok', 'bridge');
+  }
   return res.json({ ok: true });
 });
 
@@ -478,6 +488,15 @@ app.post('/api/admin/platforms/telegram/config', requireAdmin, ensureCsrf, async
   if (req.body?.riskAcknowledged === true) settings.platforms.telegram.riskAcceptedAt = new Date().toISOString();
   if (!enabled) settings.telegramUpdateOffset = 0;
   await persist();
+  const tenant = getTenantContext();
+  if (tenant && enabled && settings.telegramBotToken) {
+    await savePlatformSession(tenant, 'telegram', 'bot-token', {
+      token: settings.telegramBotToken,
+      updateOffset: settings.telegramUpdateOffset || 0
+    }, { enabled: true });
+  } else if (tenant) {
+    await deletePlatformSession(tenant, 'telegram', 'bot-token');
+  }
   if (enabled) {
     try { await startTelegramPolling(); }
     catch (error) {
