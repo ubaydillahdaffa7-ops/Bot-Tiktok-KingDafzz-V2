@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { getDb, logActivity, persist, randomToken, pruneExpired } from './store.js';
+import { getTenantContext } from './tenant-store.js';
 import { askFreeAI, isFallbackAIResponse } from './ai.js';
 import { handleBotCommand, BOT_COMMANDS, AI_TOOL_COMMANDS, LOCAL_AI_TOOL_COMMANDS } from './bot-commands.js';
 import { EXTRA_COMMANDS, getExtraCommand, handleExtraCommand } from './extra-commands.js';
