@@ -234,7 +234,10 @@ function normalizeDafzzUsername(value) {
 // kepada pengguna dan hanya dipakai sebagai identifier Auth; email confirmation harus
 // dinonaktifkan pada konfigurasi Email provider Supabase agar tidak ada email verifikasi.
 function dafzzUsernameAuthEmail(username) {
-  return `u-${username}@accounts.dafzz-tools.com`;
+  // Encode the username so every generated email local-part is validator-safe
+  // (usernames may contain underscores, which some email validators reject).
+  const encodedUsername = Buffer.from(username, 'utf8').toString('hex');
+  return `u-${encodedUsername}@accounts.dafzz-tools.com`;
 }
 
 app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
