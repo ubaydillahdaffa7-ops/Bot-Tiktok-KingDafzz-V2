@@ -327,7 +327,8 @@ function createRunUrl(token, slug) {
 
 async function startToolSession(message, tool, eventId, sendText) {
   const db = getDb();
-  const token = randomToken(24);
+  const tenantId = getTenantContext()?.userId;
+  const token = tenantId ? `${tenantId}.${randomToken(24)}` : randomToken(24);
   const runUrl = createRunUrl(token, tool.slug);
   if (!runUrl) {
     await sendText(message.conversationId,
