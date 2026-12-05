@@ -378,7 +378,7 @@ app.get('/api/owner/system-status', requireOwner, async (_req, res) => {
       { name: 'Bot WhatsApp', status: platforms.whatsapp.connected ? 'TERHUBUNG' : 'BELUM TERHUBUNG', ok: platforms.whatsapp.connected, note: 'Koneksi runtime WhatsApp pada sesi yang aktif di server.' },
       { name: 'Bot Telegram', status: platforms.telegram.connected ? 'TERHUBUNG' : 'BELUM TERHUBUNG', ok: platforms.telegram.connected, note: 'Koneksi runtime Telegram pada sesi yang aktif di server.' }
     ];
-    return res.json({ ok: true, totalAccounts: count.totalAccounts || 0, platforms, services, checkedAt: new Date().toISOString() });
+    return res.json({ ok: true, totalAccounts: count.totalAccounts || 0, userTrend: count.userTrend || null, platforms, services, checkedAt: new Date().toISOString() });
   } catch (error) {
     return sendError(res, 503, error.message || 'Status sistem belum dapat diperiksa.');
   }
