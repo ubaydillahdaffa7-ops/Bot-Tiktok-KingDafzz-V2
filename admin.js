@@ -14,7 +14,11 @@ async function api(url, options = {}) {
   if (options.method && !['GET', 'HEAD'].includes(options.method.toUpperCase())) headers['X-CSRF-Token'] = csrfToken;
   const response = await fetch(url, { credentials: 'same-origin', ...options, headers });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Permintaan gagal (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(data.error || `Permintaan gagal (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -78,6 +82,23 @@ function selectPlatform(platform, options = {}) {
 
 document.querySelectorAll('[data-platform-nav]').forEach(button => {
   button.addEventListener('click', () => selectPlatform(button.dataset.platformNav));
+});
+$('dashboardRetryBtn')?.addEventListener('click', async () => {
+  const button = $('dashboardRetryBtn');
+  button.disabled = true;
+  button.textContent = 'Memuat…';
+  try {
+    await loadOverview();
+    await refreshPlatformStates();
+    $('dashboardNotice').classList.add('hidden');
+    $('dashboardNotice').textContent = '';
+  } catch (error) {
+    $('dashboardNotice').textContent = 'Data belum berhasil dimuat: ' + (error.message || 'kesalahan layanan');
+    $('dashboardNotice').classList.remove('hidden');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Coba lagi';
+  }
 });
 $('platformExpandBtn')?.addEventListener('click', () => {
   const picker = document.querySelector('.platform-picker');
@@ -306,14 +327,27 @@ async function refreshState() {
   const state = await api('/api/admin/state');
   csrfToken = state.csrfToken;
   const botConfigRoute = location.pathname === '/bot/config';
+
+  // Pastikan hanya satu area utama yang terlihat pada setiap status sesi.
   if (state.ownerAuthenticated && !botConfigRoute) {
     hide('authPanel'); hide('dashboard'); show('ownerPanel');
-    await Promise.all([loadOwnerOverview(), loadOwnerAccounts(1), loadOwnerSystemStatus().catch(error=>{$('ownerChartCaption').textContent=error.message;})]);
+    const results = await Promise.allSettled([
+      loadOwnerOverview(),
+      loadOwnerAccounts(1),
+      loadOwnerSystemStatus()
+    ]);
+    const failed = results.filter(item => item.status === 'rejected');
+    if (failed.length) {
+      $('ownerStatus').textContent = 'Sebagian data Owner belum termuat: ' + failed.map(item => item.reason?.message || 'Kesalahan layanan').join(' · ');
+    } else {
+      $('ownerStatus').textContent = '';
+    }
     return;
   }
+
   hide('ownerPanel');
   if (botConfigRoute && state.ownerAuthenticated) {
-    show('authPanel'); hide('dashboard');
+    hide('dashboard'); show('authPanel');
     authMode = 'login';
     $('authTitle').textContent = 'Masuk untuk konfigurasi bot';
     $('authDescription').textContent = 'Pilih platform sudah dilakukan. Masuk dengan akun DAFZZ pengguna untuk mengelola bot.';
@@ -323,8 +357,9 @@ async function refreshState() {
     $('authSubmit').textContent = 'Masuk';
     return;
   }
+
   if (!state.authenticated) {
-    show('authPanel'); hide('dashboard');
+    hide('dashboard'); show('authPanel');
     authMode = 'login';
     $('authTitle').textContent = 'Masuk ke akun DAFZZ';
     $('authDescription').textContent = 'Satu akun menyimpan pengaturan dan sesi bot milikmu sendiri.';
@@ -337,9 +372,37 @@ async function refreshState() {
     $('adminPassword').setAttribute('autocomplete', 'current-password');
     return;
   }
+
   hide('authPanel'); show('dashboard');
-  await loadOverview();
-  await refreshPlatformStates().catch(error => console.warn('[platform-status]', error.message));
+  const notice = $('dashboardNotice');
+  notice.classList.add('hidden');
+  notice.textContent = '';
+
+  try {
+    await loadOverview();
+  } catch (error) {
+    if (error.status === 401) {
+      hide('dashboard'); show('authPanel');
+      authMode = 'login';
+      $('authTitle').textContent = 'Sesi login perlu diperbarui';
+      $('authDescription').textContent = 'Sesi akun tidak lagi dapat digunakan. Silakan masuk kembali untuk melanjutkan konfigurasi.';
+      $('authHint').textContent = 'Masukkan username dan password akun DAFZZ.';
+      $('authSubmit').textContent = 'Masuk';
+      $('authModeToggle').classList.remove('hidden');
+      $('authOwnerToggle').classList.remove('hidden');
+      $('authOwnerToggle').textContent = 'Masuk sebagai Owner';
+      return;
+    }
+    notice.textContent = 'Panel tetap terbuka, tetapi ringkasan belum berhasil dimuat. ' + (error.message || 'Periksa koneksi lalu coba lagi.');
+    notice.classList.remove('hidden');
+  }
+
+  try {
+    await refreshPlatformStates();
+  } catch (error) {
+    notice.textContent = [notice.textContent, 'Status platform belum berhasil diperbarui: ' + (error.message || 'kesalahan layanan')].filter(Boolean).join(' ');
+    notice.classList.remove('hidden');
+  }
   selectPlatform(readRequestedPlatform(), { updateHash: false, scroll: false });
 }
 
@@ -681,9 +744,13 @@ categoryToggle?.addEventListener('click', () => {
 });
 
 refreshState().catch(error => {
+  // Kegagalan membaca status sesi bukan alasan untuk menumpuk form login
+  // di atas dashboard/Owner yang mungkin sudah terlihat.
+  hide('dashboard');
+  hide('ownerPanel');
   show('authPanel');
   $('authTitle').textContent = 'Panel belum siap';
-  $('authDescription').textContent = error.message;
+  $('authDescription').textContent = error.message || 'Status akun belum dapat diperiksa. Muat ulang halaman.';
 });
 
 // Keep QR and pairing status current while the administrator is looking at the panel.
