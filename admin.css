@@ -154,3 +154,16 @@
 @media(max-width:390px){.admin-command-link{grid-template-columns:31px minmax(0,1fr) 12px;padding:9px}.admin-command-icon{width:29px;height:29px}.admin-overview-grid .metric-card{padding:13px 11px}.admin-overview-grid .metric-card strong{font-size:21px}.admin-overview-grid .metric-primary strong{font-size:20px}.category-section-title{align-items:center}.category-toggle{padding:0 10px;font-size:9px}}
 
 .owner-command-center{grid-template-columns:1fr}.owner-command-center .admin-command-intro h2{font-size:clamp(20px,3vw,28px)}
+
+.owner-account-manager{margin-top:24px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.owner-account-manager .section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.owner-account-manager .section-heading h2{margin:4px 0;font-size:21px}
+.owner-create-form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin-bottom:14px}
+.owner-create-form label{grid-row:1;font-size:12px;color:var(--muted)}
+.owner-create-form input{min-width:0;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}
+.owner-accounts-list{display:grid;gap:8px;margin-top:14px}
+.owner-account-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.owner-account-details{display:grid;gap:4px;min-width:0}.owner-account-details strong{overflow-wrap:anywhere}.owner-account-details small{color:var(--muted)}
+.owner-delete-btn{border-color:rgba(255,110,125,.35);color:#ff9aa8}
+.owner-account-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px}
+@media(max-width:680px){.owner-create-form{grid-template-columns:1fr}.owner-create-form label{grid-row:auto}.owner-account-manager .section-heading{align-items:flex-start;flex-direction:column}.owner-account-row{align-items:flex-start}.owner-delete-btn{flex-shrink:0}}
