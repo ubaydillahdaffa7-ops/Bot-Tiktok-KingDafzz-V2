@@ -329,6 +329,35 @@ app.delete('/api/owner/accounts/:userId', ensureCsrf, requireOwner, async (req, 
   }
 });
 
+
+app.get('/api/owner/system-status', requireOwner, async (_req, res) => {
+  try {
+    const count = await fetchSupabaseUserCount();
+    const contexts = getCachedTenantContexts();
+    const platforms = { tiktok: { connected: false }, whatsapp: { connected: false }, telegram: { connected: false } };
+    for (const context of contexts) {
+      await runWithTenantContext(context, async () => {
+        const tg = getTelegramStatus();
+        const wa = getWhatsAppStatus();
+        platforms.telegram.connected ||= Boolean(tg.connected);
+        platforms.whatsapp.connected ||= Boolean(wa.connected);
+        const settings = context.db?.settings || {};
+        platforms.tiktok.connected ||= Boolean(settings.botEnabled && settings.bridgeBaseUrl);
+      });
+    }
+    const services = [
+      { name: 'Website DAFZZ', status: 'ONLINE', ok: true, note: 'Endpoint Owner sedang merespons.' },
+      { name: 'Supabase Auth', status: count.available ? 'TERHUBUNG' : 'TIDAK TERSEDIA', ok: Boolean(count.available), note: count.note },
+      { name: 'Bot TikTok', status: platforms.tiktok.connected ? 'TERKONFIGURASI' : 'BELUM AKTIF', ok: platforms.tiktok.connected, note: 'Status konfigurasi bot pada sesi akun yang dimuat server.' },
+      { name: 'Bot WhatsApp', status: platforms.whatsapp.connected ? 'TERHUBUNG' : 'BELUM TERHUBUNG', ok: platforms.whatsapp.connected, note: 'Koneksi runtime WhatsApp pada sesi yang aktif di server.' },
+      { name: 'Bot Telegram', status: platforms.telegram.connected ? 'TERHUBUNG' : 'BELUM TERHUBUNG', ok: platforms.telegram.connected, note: 'Koneksi runtime Telegram pada sesi yang aktif di server.' }
+    ];
+    return res.json({ ok: true, totalAccounts: count.totalAccounts || 0, platforms, services, checkedAt: new Date().toISOString() });
+  } catch (error) {
+    return sendError(res, 503, error.message || 'Status sistem belum dapat diperiksa.');
+  }
+});
+
 app.post('/api/owner/logout', ensureCsrf, requireOwner, (req, res) => {
   req.session.destroy(() => res.json({ ok: true }));
 });
