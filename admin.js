@@ -582,6 +582,22 @@ $('logoutBtn').addEventListener('click', async () => {
   finally { await refreshState(); }
 });
 
+$('switchOwnerBtn')?.addEventListener('click', async () => {
+  const button = $('switchOwnerBtn');
+  button.disabled = true;
+  button.textContent = 'Membuka login Owner…';
+  try {
+    await api('/api/admin/logout', { method: 'POST', body: '{}' });
+    await refreshState();
+    $('authOwnerToggle').click();
+    $('accountUsername').focus();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = 'Beralih ke Login Owner';
+    $('ownerStatus').textContent = error.message;
+  }
+});
+
 $('aiMode').addEventListener('change', setAIFields);
 
 
