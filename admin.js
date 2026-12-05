@@ -224,13 +224,22 @@ function renderWhatsAppStatus(status) {
 async function loadOverview() {
   const data = await api('/api/admin/overview');
   const overview = data.adminMetrics || {};
-  $('metricDatabaseStatus').textContent = data.database?.status === 'connected' ? 'TERHUBUNG' : 'TIDAK TERSEDIA';
-  $('metricDatabaseNote').textContent = data.database?.note || 'Status penyimpanan belum dapat dipastikan.';
-  $('metricAccounts').textContent = overview.totalAccounts == null ? '—' : number(overview.totalAccounts);
-  $('metricAccountsNote').textContent = overview.totalAccounts == null ? 'Perlu akses owner server' : 'Akun terdaftar';
-  $('metricToday').textContent = number(overview.activityToday);
-  $('metricLogs').textContent = number(overview.totalLogs);
-  $('metricPlatforms').textContent = `${number(overview.configuredPlatforms)} / 3`;
+  // Beberapa kartu metrik tidak ditampilkan pada semua variasi dashboard.
+  // Perbarui hanya elemen yang memang tersedia agar satu kartu opsional
+  // tidak menggagalkan seluruh pemuatan ringkasan.
+  const metricValues = {
+    metricDatabaseStatus: data.database?.status === 'connected' ? 'TERHUBUNG' : 'TIDAK TERSEDIA',
+    metricDatabaseNote: data.database?.note || 'Status penyimpanan belum dapat dipastikan.',
+    metricAccounts: overview.totalAccounts == null ? '—' : number(overview.totalAccounts),
+    metricAccountsNote: overview.totalAccounts == null ? 'Perlu akses owner server' : 'Akun terdaftar',
+    metricToday: number(overview.activityToday),
+    metricLogs: number(overview.totalLogs),
+    metricPlatforms: `${number(overview.configuredPlatforms)} / 3`
+  };
+  Object.entries(metricValues).forEach(([id, value]) => {
+    const element = $(id);
+    if (element) element.textContent = value;
+  });
   const activityList = $('adminActivityList');
   const recentLogs = Array.isArray(data.logs) ? data.logs.slice(0, 10) : [];
   activityList.innerHTML = recentLogs.length ? recentLogs.map(item => `
