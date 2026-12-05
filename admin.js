@@ -52,7 +52,28 @@ function readRequestedPlatform() {
 
 function selectPlatform(platform, options = {}) {
   if (!VALID_PLATFORMS.has(platform)) return;
-  document.querySelectorAll('[data-platform-nav]').forEach(button => {
+  document.querySelectorAll('[data-bot-info-nav]').forEach(button => {
+  button.addEventListener('click', () => {
+    const selected = button.dataset.botInfoNav;
+    document.querySelectorAll('[data-bot-info-nav]').forEach(tab => {
+      const active = tab === button;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('[data-bot-info-panel]').forEach(panel => {
+      panel.classList.toggle('hidden', panel.dataset.botInfoPanel !== selected);
+    });
+  });
+});
+document.querySelectorAll('[data-open-platform]').forEach(button => {
+  button.addEventListener('click', () => {
+    const platform = button.dataset.openPlatform;
+    selectPlatform(platform);
+    $('platformHub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+document.querySelectorAll('[data-platform-nav]').forEach(button => {
     const active = button.dataset.platformNav === platform;
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));
