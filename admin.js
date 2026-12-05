@@ -268,8 +268,20 @@ async function loadOwnerSystemStatus(){
 }
 document.querySelectorAll('[data-chart-data]').forEach(b=>b.addEventListener('click',()=>{ownerChartMode=b.dataset.chartData;document.querySelectorAll('[data-chart-data]').forEach(x=>x.classList.toggle('active',x===b));renderOwnerChart();}));
 document.querySelectorAll('[data-chart-type]').forEach(b=>b.addEventListener('click',()=>{ownerChartType=b.dataset.chartType;document.querySelectorAll('[data-chart-type]').forEach(x=>x.classList.toggle('active',x===b));renderOwnerChart();}));
-document.querySelectorAll('[data-owner-section]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-owner-panel]').forEach(p=>p.classList.toggle('active',p.dataset.ownerPanel===b.dataset.ownerSection));$('ownerPanel').scrollIntoView({behavior:'smooth',block:'start'});}));
-document.querySelectorAll('[data-owner-back]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-owner-panel]').forEach(p=>p.classList.remove('active'));$('ownerPanel').scrollIntoView({behavior:'smooth',block:'start'});}));
+document.querySelectorAll('[data-owner-section]').forEach(b=>b.addEventListener('click',()=>{
+ const selected=b.dataset.ownerSection;
+ document.querySelectorAll('[data-owner-panel]').forEach(p=>{
+   const active=p.dataset.ownerPanel===selected;
+   p.classList.toggle('active',active);
+   p.classList.toggle('hidden',!active);
+ });
+ const panel=document.querySelector('[data-owner-panel="'+selected+'"]');
+ panel?.scrollIntoView({behavior:'smooth',block:'start'});
+}));
+document.querySelectorAll('[data-owner-back]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('[data-owner-panel]').forEach(p=>{p.classList.remove('active');p.classList.add('hidden');});
+ $('ownerPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}));
 $('ownerChartRefresh')?.addEventListener('click',()=>loadOwnerSystemStatus().catch(e=>$('ownerChartCaption').textContent=e.message));
 
 async function loadOwnerOverview() {
