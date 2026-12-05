@@ -433,8 +433,8 @@
 }
 
 
-/* Unified DAFZZ card surfaces: consistent deep-blue panels, no decorative circles. */
-:root{--dafzz-card-bg:#0d1d2d;--dafzz-card-border:#294762}
+/* Consistent card background across Dashboard and Menu Lanjutan.
+   Match the Configuration Center hero surface; retain each card's existing accents and details. */
 #dashboard .config-intro,
 #dashboard .admin-activity-panel,
 #dashboard .admin-management-panel,
@@ -456,28 +456,7 @@
 #ownerPanel .owner-health-item,
 #ownerPanel .owner-analytics-summary article,
 #ownerPanel .owner-security-note,
-#ownerPanel .owner-account-stats{
-  background:linear-gradient(145deg,#102235 0%,#0d1d2d 52%,#0b1928 100%)!important;
-  border-color:var(--dafzz-card-border);
-}
-#dashboard .metric-card:after,
-#dashboard .info-card:after,
-#dashboard .config-intro:before{
-  content:none!important;
-  display:none!important;
-}
-#dashboard .config-intro,
-#dashboard .admin-activity-panel,
-#dashboard .admin-management-panel,
-#dashboard .platform-hub,
-#dashboard .admin-section,
-#dashboard .admin-command-center,
-#ownerPanel .owner-chart-card,
-#ownerPanel .owner-section-panel{
-  box-shadow:0 12px 30px #0003,inset 0 1px #ffffff08;
-}
-#dashboard .platform-choice.active,
-#dashboard .platform-choice:hover,
-#ownerPanel .owner-menu-card:hover{
-  background:linear-gradient(145deg,#15304a 0%,#10243a 55%,#0d1d2d 100%)!important;
+#ownerPanel .owner-account-stats {
+  background:radial-gradient(ellipse at 92% 8%,#1a6ba52b,transparent 38%),linear-gradient(125deg,#102b45 0%,#0b1d30 54%,#091624 100%)!important;
+  border-color:#294965;
 }
