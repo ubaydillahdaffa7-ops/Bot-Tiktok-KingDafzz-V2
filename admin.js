@@ -32,6 +32,7 @@ function setAIFields() {
 
 function setStatus(id, message, isError = false) {
   const node = $(id);
+  if (!node) return;
   node.textContent = message;
   node.style.color = isError ? '#ff9aa8' : 'var(--cyan)';
 }
@@ -44,6 +45,7 @@ function number(value) { return new Intl.NumberFormat('id-ID').format(Number(val
 
 function setPill(id, label, state) {
   const pill = $(id);
+  if (!pill) return;
   pill.textContent = label;
   pill.className = `status-pill${state ? ` ${state}` : ''}`;
 }
@@ -174,10 +176,12 @@ function renderTelegramStatus(status) {
   if (!status) return;
   const ready = Boolean(status.connected);
   setPill('telegramStatus', ready ? 'TERHUBUNG' : (status.enabled ? 'MENUNGGU' : 'BELUM AKTIF'), ready ? 'good' : status.lastError ? 'bad' : 'wait');
-  $('telegramNote').textContent = ready
+  const telegramNote = $('telegramNote');
+  if (telegramNote) telegramNote.textContent = ready
     ? `Bot @${status.username || 'Telegram'} sedang menerima pesan pribadi.`
     : status.lastError || (status.tokenSet ? 'Token tersimpan. Aktifkan bot untuk mulai menerima pesan.' : 'Token belum disimpan dan bot belum terhubung.');
-  $('telegramUsername').textContent = status.username ? `@${status.username}` : 'Belum terdeteksi';
+  const telegramUsername = $('telegramUsername');
+  if (telegramUsername) telegramUsername.textContent = status.username ? `@${status.username}` : 'Belum terdeteksi';
   if ($('telegramEnabled') && !$('telegramEnabled').dataset.dirty) $('telegramEnabled').checked = Boolean(status.enabled);
 }
 
@@ -185,10 +189,12 @@ function renderWhatsAppStatus(status) {
   if (!status) return;
   const label = status.connected ? 'TERHUBUNG' : status.status === 'waiting-for-link' ? 'MENUNGGU TAUTAN' : status.enabled ? 'MENYAMBUNG' : 'BELUM DITAUTKAN';
   setPill('whatsappStatus', label, status.connected ? 'good' : status.lastError ? 'bad' : 'wait');
-  $('whatsappNote').textContent = status.connected
+  const whatsappNote = $('whatsappNote');
+  if (whatsappNote) whatsappNote.textContent = status.connected
     ? 'Sesi WhatsApp aktif. Bot siap menerima pesan pribadi.'
     : status.lastError || (status.status === 'waiting-for-link' ? 'Selesaikan tautan pada aplikasi WhatsApp di ponsel.' : 'Belum ada sesi WhatsApp yang aktif.');
-  $('whatsappAccount').textContent = status.displayName || status.phoneNumber || (status.connected ? 'Akun tertaut' : 'Belum terdeteksi');
+  const whatsappAccount = $('whatsappAccount');
+  if (whatsappAccount) whatsappAccount.textContent = status.displayName || status.phoneNumber || (status.connected ? 'Akun tertaut' : 'Belum terdeteksi');
   if (status.pairingCode) {
     show('whatsappPairResult');
     const rawCode = String(status.pairingCode).replace(/[^A-Z0-9]/gi, '').toUpperCase();
@@ -270,7 +276,8 @@ async function loadOverview() {
   $('clearPollinationsApiKey').checked = false;
   setAIFields();
   $('fallbackPrefix').value = s.fallbackPrefix || '';
-  $('webhookUrl').textContent = `${location.host}${data.bot.webhookPath || '/webhooks/tiktok'}`;
+  const webhookUrl = $('webhookUrl');
+  if (webhookUrl) webhookUrl.textContent = `${location.host}${data.bot?.webhookPath || '/webhooks/tiktok'}`;
   $('categoryRows').innerHTML = data.catalog.categories.map(category => `
     <article class="category-row"><strong>${escapeHtml(category.name)}</strong><span>${category.count} TOOLS</span></article>
   `).join('');
