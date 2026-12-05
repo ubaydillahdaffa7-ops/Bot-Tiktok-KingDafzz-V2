@@ -244,18 +244,18 @@ let ownerChartType='bar',ownerChartMode='bots';
 function ownerSvg(tag,attrs={}){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));return node;}
 function renderOwnerChart(){
  const svg=$('ownerStatusChart'); if(!svg)return; svg.replaceChildren();
- const values=ownerChartData[ownerChartMode]||[0,0,0], max=Math.max(1,...values);
+ const values=ownerChartMode==='users'?[ownerChartData.users[0]||0]:(ownerChartData.bots||[0,0,0]), labels=ownerChartMode==='users'?['Total pengguna']:ownerChartLabels, max=Math.max(1,...values);
  const colors=['#43b7ff','#4bd7a9','#8aa9ff'];
  if(ownerChartType==='donut'){
   const total=values.reduce((a,b)=>a+b,0);let angle=-Math.PI/2;
-  values.forEach((v,i)=>{if(!total)return;const next=angle+v/total*Math.PI*2,r=78,cx=190,cy=120,x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(next),y2=cy+r*Math.sin(next);const p=ownerSvg('path',{d:`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${v/total>.5?1:0} 1 ${x2} ${y2} Z`,fill:colors[i],opacity:.9});svg.append(p);angle=next;});
+  if(values.length===1){svg.append(ownerSvg('circle',{cx:190,cy:120,r:78,fill:colors[0],opacity:.9}));}else values.forEach((v,i)=>{if(!total)return;const next=angle+v/total*Math.PI*2,r=78,cx=190,cy=120,x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(next),y2=cy+r*Math.sin(next);const p=ownerSvg('path',{d:`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${v/total>.5?1:0} 1 ${x2} ${y2} Z`,fill:colors[i],opacity:.9});svg.append(p);angle=next;});
   svg.append(ownerSvg('circle',{cx:190,cy:120,r:48,fill:'#0b1929'}));const t=ownerSvg('text',{x:190,y:116,'text-anchor':'middle',fill:'#eef7ff','font-size':25,'font-weight':700});t.textContent=String(total);svg.append(t);const sub=ownerSvg('text',{x:190,y:137,'text-anchor':'middle',fill:'#8aa5c0','font-size':10});sub.textContent=ownerChartMode==='bots'?'BOT AKTIF':'PENGGUNA';svg.append(sub);
  }else{
   [0,1,2,3].forEach(n=>{const y=25+n*55;svg.append(ownerSvg('line',{x1:65,y1:y,x2:610,y2:y,stroke:'#29425b','stroke-width':1,'stroke-dasharray':'3 5'}));});
-  values.forEach((v,i)=>{const x=130+i*170,h=v/max*150,y=205-h;if(ownerChartType==='bar'){svg.append(ownerSvg('rect',{x,y,width:58,height:Math.max(2,h),rx:7,fill:colors[i],opacity:.88}));}else{const x0=130+i*170; if(i===0)svg.append(ownerSvg('path',{d:`M ${x0} ${y}`,fill:'none',stroke:'#43b7ff','stroke-width':3}));}const label=ownerSvg('text',{x:x+29,y:226,'text-anchor':'middle',fill:'#9bb3ca','font-size':11});label.textContent=ownerChartLabels[i];svg.append(label);const val=ownerSvg('text',{x:x+29,y:Math.max(16,y-9),'text-anchor':'middle',fill:'#eef7ff','font-size':12,'font-weight':700});val.textContent=String(v);svg.append(val);});
+  values.forEach((v,i)=>{const x=130+i*170,h=v/max*150,y=205-h;if(ownerChartType==='bar'){svg.append(ownerSvg('rect',{x,y,width:58,height:Math.max(2,h),rx:7,fill:colors[i],opacity:.88}));}else{const x0=130+i*170; if(i===0)svg.append(ownerSvg('path',{d:`M ${x0} ${y}`,fill:'none',stroke:'#43b7ff','stroke-width':3}));}const label=ownerSvg('text',{x:x+29,y:226,'text-anchor':'middle',fill:'#9bb3ca','font-size':11});label.textContent=labels[i];svg.append(label);const val=ownerSvg('text',{x:x+29,y:Math.max(16,y-9),'text-anchor':'middle',fill:'#eef7ff','font-size':12,'font-weight':700});val.textContent=String(v);svg.append(val);});
   if(ownerChartType==='line'){const pts=values.map((v,i)=>`${130+i*170},${205-v/max*150}`).join(' ');svg.append(ownerSvg('polyline',{points:pts,fill:'none',stroke:'#43b7ff','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));values.forEach((v,i)=>svg.append(ownerSvg('circle',{cx:130+i*170,cy:205-v/max*150,r:5,fill:'#43b7ff',stroke:'#0b1929','stroke-width':2}));}
  }
- const legend=$('ownerChartLegend');legend.innerHTML=ownerChartLabels.map((name,i)=>`<span><i style="background:${colors[i]}"></i>${escapeHtml(name)} <b>${number(values[i])}</b></span>`).join('');
+ const legend=$('ownerChartLegend');legend.innerHTML=labels.map((name,i)=>`<span><i style="background:${colors[i]}"></i>${escapeHtml(name)} <b>${number(values[i])}</b></span>`).join('');
  $('ownerChartCaption').textContent=ownerChartMode==='bots'?'Jumlah bot yang benar-benar terhubung pada runtime aktif.':'Jumlah akun terdaftar menurut sumber Supabase Auth.';
 }
 async function loadOwnerSystemStatus(){
