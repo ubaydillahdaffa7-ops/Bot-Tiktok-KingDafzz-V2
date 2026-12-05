@@ -47,21 +47,26 @@ function setPill(id, label, state) {
 const VALID_PLATFORMS = new Set(['tiktok', 'whatsapp', 'telegram']);
 function readRequestedPlatform() {
   const requested = new URLSearchParams(location.hash.replace(/^#/, '')).get('platform');
-  return VALID_PLATFORMS.has(requested) ? requested : 'tiktok';
+  return VALID_PLATFORMS.has(requested) ? requested : null;
 }
 
 function selectPlatform(platform, options = {}) {
-  if (!VALID_PLATFORMS.has(platform)) return;
+  if (platform !== null && !VALID_PLATFORMS.has(platform)) return;
   document.querySelectorAll('[data-platform-nav]').forEach(button => {
-    const active = button.dataset.platformNav === platform;
+    const active = Boolean(platform) && button.dataset.platformNav === platform;
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));
     button.tabIndex = active ? 0 : -1;
   });
   document.querySelectorAll('[data-platform-panel]').forEach(panel => {
-    panel.classList.toggle('hidden', panel.dataset.platformPanel !== platform);
-    panel.setAttribute('aria-hidden', String(panel.dataset.platformPanel !== platform));
+    const active = Boolean(platform) && panel.dataset.platformPanel === platform;
+    panel.classList.toggle('hidden', !active);
+    panel.setAttribute('aria-hidden', String(!active));
   });
+  if (!platform) {
+    if (options.updateHash !== false && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    return;
+  }
   const panel = document.querySelector(`[data-platform-panel="${platform}"]`);
   if (options.updateHash !== false && location.hash !== `#platform=${platform}`) {
     history.replaceState(null, '', `${location.pathname}${location.search}#platform=${platform}`);
@@ -73,6 +78,12 @@ function selectPlatform(platform, options = {}) {
 
 document.querySelectorAll('[data-platform-nav]').forEach(button => {
   button.addEventListener('click', () => selectPlatform(button.dataset.platformNav));
+});
+$('platformExpandBtn')?.addEventListener('click', () => {
+  const picker = document.querySelector('.platform-picker');
+  const expanded = picker.classList.toggle('is-expanded');
+  $('platformExpandBtn').setAttribute('aria-pressed', String(expanded));
+  $('platformExpandBtn').textContent = expanded ? 'Kecilkan kartu' : 'Perbesar kartu';
 });
 window.addEventListener('hashchange', () => {
   if (!$('dashboard').classList.contains('hidden')) selectPlatform(readRequestedPlatform(), { updateHash: false });
