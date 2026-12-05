@@ -431,3 +431,53 @@
  .config-intro-copy p{margin-top:10px;font-size:11px;line-height:1.8}
  .config-intro-footer{margin-top:18px;padding-top:12px;font-size:7px;letter-spacing:.08em}
 }
+
+
+/* Unified DAFZZ card surfaces: consistent deep-blue panels, no decorative circles. */
+:root{--dafzz-card-bg:#0d1d2d;--dafzz-card-border:#294762}
+#dashboard .config-intro,
+#dashboard .admin-activity-panel,
+#dashboard .admin-management-panel,
+#dashboard .platform-hub,
+#dashboard .admin-section,
+#dashboard .admin-command-center,
+#dashboard .metric-card,
+#dashboard .platform-choice,
+#dashboard .info-card,
+#dashboard .settings-form,
+#dashboard .setup-guide,
+#dashboard .category-row,
+#dashboard .admin-command-link,
+#dashboard .risk-item,
+#ownerPanel .owner-chart-card,
+#ownerPanel .owner-menu-card,
+#ownerPanel .owner-section-panel,
+#ownerPanel .owner-account-row,
+#ownerPanel .owner-health-item,
+#ownerPanel .owner-analytics-summary article,
+#ownerPanel .owner-security-note,
+#ownerPanel .owner-account-stats{
+  background:linear-gradient(145deg,#102235 0%,#0d1d2d 52%,#0b1928 100%)!important;
+  border-color:var(--dafzz-card-border);
+}
+#dashboard .metric-card:after,
+#dashboard .info-card:after,
+#dashboard .config-intro:before{
+  content:none!important;
+  display:none!important;
+}
+#dashboard .config-intro,
+#dashboard .admin-activity-panel,
+#dashboard .admin-management-panel,
+#dashboard .platform-hub,
+#dashboard .admin-section,
+#dashboard .admin-command-center,
+#ownerPanel .owner-chart-card,
+#ownerPanel .owner-section-panel{
+  box-shadow:0 12px 30px #0003,inset 0 1px #ffffff08;
+}
+#dashboard .platform-choice.active,
+#dashboard .platform-choice:hover,
+#ownerPanel .owner-menu-card:hover{
+  background:linear-gradient(145deg,#15304a 0%,#10243a 55%,#0d1d2d 100%)!important;
+}
