@@ -80,6 +80,7 @@ function renderOverview(data) {
   $('platformTikTokCount').textContent = number(byPlatform.tiktok);
   $('platformWhatsAppCount').textContent = number(byPlatform.whatsapp);
   $('platformTelegramCount').textContent = number(byPlatform.telegram);
+  $('metricActivityCount').textContent = number(Array.isArray(data.logs) ? data.logs.length : 0);
 
   const statusText = !currentBotEnabled ? 'BOT OFF' : (bridge.connected ? 'BOT ON' : 'BOT ON / MENUNGGU BRIDGE');
   $('botStatusText').textContent = statusText;
