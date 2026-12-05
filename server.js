@@ -372,7 +372,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     platforms,
     stats: db.stats,
     bridge,
-    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${_req.session.userId}`, activeSessions, storedResults },
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
