@@ -286,3 +286,32 @@
 .bot-info-tabs .bot-info-tab strong{color:#f1f8ff}
 .bot-info-tabs .bot-info-tab small{color:#a4bfd8}
 .bot-info-tabs .bot-info-tab>b{color:#91d3ff}
+
+
+/* DAFZZ platform guide: lightweight four-step reading pager. */
+.bot-info-detail{position:relative;padding-right:64px;overflow:hidden}
+.bot-info-pages{min-width:0}
+.bot-info-page{min-width:0;animation:botGuidePageIn .2s ease-out both}
+.bot-info-page.hidden{display:none!important}
+.bot-info-page.active{display:block}
+@keyframes botGuidePageIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.bot-info-page-arrow{position:absolute;right:14px;top:50%;z-index:2;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid #4a9bd0;border-radius:50%;background:#123653;color:#b9e3ff;box-shadow:0 5px 16px #0004;cursor:pointer;transform:translateY(-50%);transition:background .16s,border-color .16s,transform .16s,opacity .16s}
+.bot-info-page-arrow svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bot-info-page-arrow:hover:not(:disabled){background:#1b527b;border-color:#8bd2ff;transform:translateY(-50%) scale(1.06)}
+.bot-info-page-arrow:active:not(:disabled){transform:translateY(-50%) scale(.94)}
+.bot-info-page-arrow:disabled{opacity:.28;cursor:default}
+.bot-info-page-prev{right:14px;top:calc(50% - 48px)}
+.bot-info-page-next{right:14px;top:calc(50% + 1px)}
+.bot-info-page-count{position:absolute;right:14px;top:calc(50% + 30px);width:38px;text-align:center;color:#83a9c9;font:700 8px ui-monospace,monospace;letter-spacing:.04em}
+.bot-info-pager{display:contents}
+.bot-info-page .bot-info-action{display:inline-flex;margin-top:12px}
+.bot-info-page .bot-info-note{margin-top:10px}
+@media(max-width:700px){
+ .bot-info-detail{padding:15px 54px 15px 13px}
+ .bot-info-page-arrow{right:9px;width:34px;height:34px}
+ .bot-info-page-prev{right:9px;top:calc(50% - 43px)}
+ .bot-info-page-next{right:9px;top:calc(50% + 1px)}
+ .bot-info-page-count{right:9px;top:calc(50% + 27px);width:34px;font-size:7px}
+ .bot-info-description p,.bot-info-description li{font-size:10px;line-height:1.8}
+}
+@media(prefers-reduced-motion:reduce){.bot-info-page{animation:none}.bot-info-page-arrow{transition:none}}
