@@ -132,7 +132,9 @@ async function initialize() {
     $('dashboardContent').classList.remove('hidden');
     await refreshOverview();
     if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => {\n      if (document.visibilityState === 'visible') refreshOverview().catch(error => console.warn('[bot-dashboard]', error.message));\n    }, 30000);
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshOverview().catch(error => console.warn('[bot-dashboard]', error.message));
+    }, 30000);
   } catch (error) {
     showGate();
     $('loginGate').querySelector('.muted').textContent = error.message;
