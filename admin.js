@@ -242,13 +242,16 @@ async function loadOverview() {
   });
   const activityList = $('adminActivityList');
   const recentLogs = Array.isArray(data.logs) ? data.logs.slice(0, 10) : [];
-  activityList.innerHTML = recentLogs.length ? recentLogs.map(item => `
+  if (activityList) activityList.innerHTML = recentLogs.length ? recentLogs.map(item => `
     <article class="admin-activity-item"><span class="admin-activity-dot"></span><span><strong>${escapeHtml(item.type || 'Aktivitas')}</strong><small>${escapeHtml(item.message || '')}</small></span><time>${escapeHtml(new Date(item.at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }))}</time></article>
   `).join('') : '<p class="muted">Belum ada aktivitas yang tercatat.</p>';
   const bridgePill = $('bridgeStatus');
-  bridgePill.textContent = data.bridge.connected ? 'TERHUBUNG' : (data.bridge.configured ? 'BELUM SIAP' : 'BELUM DIATUR');
-  bridgePill.className = `status-pill ${data.bridge.connected ? 'good' : 'bad'}`;
-  $('bridgeNote').textContent = data.bridge.note;
+  if (bridgePill) {
+    bridgePill.textContent = data.bridge?.connected ? 'TERHUBUNG' : (data.bridge?.configured ? 'BELUM SIAP' : 'BELUM DIATUR');
+    bridgePill.className = `status-pill ${data.bridge?.connected ? 'good' : 'bad'}`;
+  }
+  const bridgeNote = $('bridgeNote');
+  if (bridgeNote) bridgeNote.textContent = data.bridge?.note || 'Status bridge belum tersedia.';
   const s = data.settings;
   $('bridgeBaseUrl').value = s.bridgeBaseUrl || 'http://tiktok-bridge:8000';
   $('bridgeApiToken').value = '';
