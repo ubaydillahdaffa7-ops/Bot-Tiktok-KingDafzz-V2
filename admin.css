@@ -183,3 +183,26 @@
 .owner-section-panel .section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.owner-account-stats{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:13px 15px;margin-bottom:17px;border:1px solid #29445f;border-radius:10px;background:#0a1928}.owner-account-stats span,.owner-account-stats small{color:#8aa4bd;font-size:10px}.owner-account-stats strong{font-size:24px;color:#edf7ff}
 .owner-health-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.owner-health-item{display:grid;gap:7px;padding:14px;border:1px solid #29445f;border-radius:10px;background:#0b1b2b}.owner-health-item span{display:flex;align-items:center;gap:8px;color:#e7f3ff;font-size:12px}.owner-health-item b{color:#78c9ff;font-size:11px}.owner-health-item small{color:#8aa4bd;font-size:10px;line-height:1.5}.owner-health-item i.is-warn{background:#e7b35b;box-shadow:0 0 9px #e7b35b66}.owner-analytics-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}.owner-analytics-summary article{padding:16px;border:1px solid #29445f;border-radius:10px;background:#0b1b2b}.owner-analytics-summary small,.owner-analytics-summary strong{display:block}.owner-analytics-summary small{color:#89a5c0;font-size:9px}.owner-analytics-summary strong{margin-top:8px;color:#eef7ff;font-size:23px}.owner-security-note{display:grid;gap:8px;padding:16px;border:1px solid #29445f;border-radius:10px;background:#0b1b2b}.owner-security-note strong{color:#e9f5ff}.owner-security-note span{color:#8aa4bd;font-size:11px;line-height:1.7}
 @media(max-width:650px){.owner-chart-card{padding:16px}.owner-chart-head{flex-direction:column}.owner-chart-controls{display:grid}.owner-chart-switch{width:max-content;max-width:100%}.owner-chart-switch button{padding:8px 10px}.owner-menu-grid{gap:9px}.owner-menu-card{padding:12px;grid-template-columns:35px minmax(0,1fr);gap:5px 9px}.owner-menu-icon{width:34px;height:34px}.owner-menu-icon svg{width:18px;height:18px}.owner-menu-card strong{font-size:11px}.owner-menu-card small{font-size:9px}.owner-health-grid{grid-template-columns:1fr}.owner-analytics-summary{grid-template-columns:1fr}.owner-chart-foot{align-items:flex-start;flex-direction:column}}
+
+/* Owner dashboard layout hotfix: explicit visibility and mobile sizing */
+#ownerPanel .owner-section-panel{display:none!important;box-sizing:border-box;width:100%;min-width:0}
+#ownerPanel .owner-section-panel.active{display:block!important}
+#ownerPanel .owner-section-panel.hidden{display:none!important}
+#ownerPanel .owner-chart-card,#ownerPanel .owner-menu-card,#ownerPanel .owner-chart-switch,#ownerPanel .owner-chart-visual{box-sizing:border-box}
+#ownerPanel .owner-chart-visual{display:block;width:100%;min-height:0;height:250px;max-height:250px;padding:8px 0;overflow:hidden}
+#ownerPanel .owner-chart-visual svg{display:block!important;width:100%!important;height:100%!important;max-height:250px!important;min-height:0!important}
+#ownerPanel .owner-menu-icon{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;grid-row:span 3}
+#ownerPanel .owner-menu-icon svg{display:block!important;width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important;overflow:visible}
+#ownerPanel .owner-menu-card{min-height:112px;overflow:hidden}
+#ownerPanel .owner-chart-switch button{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent!important;background:transparent!important;color:#8da8c2!important;font:600 10px/1.2 Inter,system-ui,sans-serif!important;padding:9px 12px!important;border-radius:7px!important;white-space:nowrap}
+#ownerPanel .owner-chart-switch button.active{background:#173958!important;border-color:#3b83b6!important;color:#e7f5ff!important}
+#ownerPanel .owner-chart-card button{min-height:34px}
+#ownerPanel .owner-health-item i{display:inline-block;flex:none}
+@media(max-width:650px){
+ #ownerPanel .owner-chart-visual{height:210px;max-height:210px}
+ #ownerPanel .owner-menu-icon{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+ #ownerPanel .owner-menu-icon svg{width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important}
+ #ownerPanel .owner-menu-card{min-height:106px;padding:12px}
+ #ownerPanel .owner-section-panel{padding:15px}
+ #ownerPanel .owner-section-panel .section-heading{align-items:flex-start}
+}
