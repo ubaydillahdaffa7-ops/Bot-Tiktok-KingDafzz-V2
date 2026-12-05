@@ -91,9 +91,9 @@ $('dashboardRetryBtn')?.addEventListener('click', async () => {
     await loadOverview();
     await refreshPlatformStates();
     $('dashboardNotice').classList.add('hidden');
-    $('dashboardNotice').textContent = '';
+    $('dashboardNoticeText').textContent = '';
   } catch (error) {
-    $('dashboardNotice').textContent = 'Data belum berhasil dimuat: ' + (error.message || 'kesalahan layanan');
+    $('dashboardNoticeText').textContent = 'Data belum berhasil dimuat: ' + (error.message || 'kesalahan layanan');
     $('dashboardNotice').classList.remove('hidden');
   } finally {
     button.disabled = false;
@@ -376,7 +376,7 @@ async function refreshState() {
   hide('authPanel'); show('dashboard');
   const notice = $('dashboardNotice');
   notice.classList.add('hidden');
-  notice.textContent = '';
+  $('dashboardNoticeText').textContent = '';
 
   try {
     await loadOverview();
@@ -393,14 +393,14 @@ async function refreshState() {
       $('authOwnerToggle').textContent = 'Masuk sebagai Owner';
       return;
     }
-    notice.textContent = 'Panel tetap terbuka, tetapi ringkasan belum berhasil dimuat. ' + (error.message || 'Periksa koneksi lalu coba lagi.');
+    $('dashboardNoticeText').textContent = 'Panel tetap terbuka, tetapi ringkasan belum berhasil dimuat. ' + (error.message || 'Periksa koneksi lalu coba lagi.');
     notice.classList.remove('hidden');
   }
 
   try {
     await refreshPlatformStates();
   } catch (error) {
-    notice.textContent = [notice.textContent, 'Status platform belum berhasil diperbarui: ' + (error.message || 'kesalahan layanan')].filter(Boolean).join(' ');
+    $('dashboardNoticeText').textContent = [$('dashboardNoticeText').textContent, 'Status platform belum berhasil diperbarui: ' + (error.message || 'kesalahan layanan')].filter(Boolean).join(' ');
     notice.classList.remove('hidden');
   }
   selectPlatform(readRequestedPlatform(), { updateHash: false, scroll: false });
