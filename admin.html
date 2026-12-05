@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#081321">
   <title>DAFZZ - Konfigurasi Bot</title>
-  <link rel="stylesheet" href="/style.css?v=20261205-admin-fix">
-  <link rel="stylesheet" href="/admin.css?v=20261205-admin-fix">
+  <link rel="stylesheet" href="/style.css?v=20261205-owner-layout-2">
+  <link rel="stylesheet" href="/admin.css?v=20261205-owner-layout-2">
 </head>
 <body>
   <div class="ambient-grid" aria-hidden="true"></div>
@@ -69,7 +69,7 @@
         <button class="owner-menu-card" type="button" data-owner-section="security"><span class="owner-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>Keamanan</strong><small>Perlindungan sesi dan akses Owner.</small><span class="owner-menu-arrow">BUKA ↗</span></button>
         <button class="owner-menu-card" type="button" data-owner-section="settings"><span class="owner-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.8Z"/></svg></span><strong>Pengaturan Sistem</strong><small>Versi aplikasi dan konfigurasi layanan.</small><span class="owner-menu-arrow">BUKA ↗</span></button>
       </div>
-      <section class="owner-account-manager owner-section-panel" id="ownerAccountsSection" data-owner-panel="accounts">
+      <section class="owner-account-manager owner-section-panel hidden" id="ownerAccountsSection" data-owner-panel="accounts">
         <div class="section-heading"><div><p class="eyebrow">01 / ACCOUNT MANAGEMENT</p><h2>Manajemen Akun</h2><p class="muted">Buat, lihat, cari, dan hapus akun pengguna.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div>
         <div class="owner-account-stats"><span>Total akun terdaftar</span><strong id="ownerTotalAccounts">—</strong><small id="ownerAccountNote">Mengambil data dari Supabase Auth.</small></div>
         <div class="section-heading"><div><p class="eyebrow">ACCOUNT MANAGEMENT</p><h2>Kelola akun pengguna</h2><p class="muted">Buat akun baru atau hapus akun yang tidak diperlukan.</p></div><button class="btn" id="ownerAccountsRefresh" type="button">Muat ulang daftar</button></div>
@@ -82,11 +82,11 @@
         <div id="ownerAccountsList" class="owner-accounts-list" aria-live="polite"><p class="muted">Memuat daftar akun...</p></div>
         <div class="owner-account-pagination"><button class="btn" id="ownerAccountsPrev" type="button" disabled>Sebelumnya</button><span id="ownerAccountsPage">Halaman 1</span><button class="btn" id="ownerAccountsNext" type="button" disabled>Berikutnya</button></div>
       </section>
-      <section class="owner-section-panel" id="ownerHealthSection" data-owner-panel="health"><div class="section-heading"><div><p class="eyebrow">02 / SYSTEM HEALTH</p><h2>Kondisi Web &amp; Bot</h2><p class="muted">Status layanan yang berhasil diperiksa dari server.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-health-grid" id="ownerHealthGrid"><p class="muted">Memuat pemeriksaan layanan...</p></div></section>
-      <section class="owner-section-panel" id="ownerAnalyticsSection" data-owner-panel="analytics"><div class="section-heading"><div><p class="eyebrow">03 / ANALYTICS</p><h2>Statistik &amp; Analitik</h2><p class="muted">Ringkasan akun dan status koneksi platform.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-analytics-summary" id="ownerAnalyticsSummary"></div></section>
-      <section class="owner-section-panel" id="ownerLogsSection" data-owner-panel="logs"><div class="section-heading"><div><p class="eyebrow">04 / ACTIVITY LOGS</p><h2>Log Aktivitas</h2><p class="muted">Peristiwa sistem yang tersedia dari proses server aktif.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><p class="muted">Log global lintas akun belum tersedia pada versi ini. Riwayat akun tetap terisolasi dan tidak dicampur.</p></section>
-      <section class="owner-section-panel" id="ownerSecuritySection" data-owner-panel="security"><div class="section-heading"><div><p class="eyebrow">05 / SECURITY</p><h2>Keamanan</h2><p class="muted">Ringkasan perlindungan akses Owner.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-security-note"><strong>Owner terverifikasi</strong><span>Sesi menggunakan cookie HttpOnly, perlindungan CSRF, dan pembatasan percobaan login. Jangan bagikan password atau secret server.</span></div></section>
-      <section class="owner-section-panel" id="ownerSettingsSection" data-owner-panel="settings"><div class="section-heading"><div><p class="eyebrow">06 / SYSTEM SETTINGS</p><h2>Pengaturan Sistem</h2><p class="muted">Informasi versi dan koneksi aplikasi.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-security-note"><strong>DAFZZ Multi-Platform Bot</strong><span>Versi berjalan mengikuti commit yang aktif pada layanan Render. Kredensial dan environment variable tidak ditampilkan di browser.</span></div></section>
+      <section class="owner-section-panel hidden" id="ownerHealthSection" data-owner-panel="health"><div class="section-heading"><div><p class="eyebrow">02 / SYSTEM HEALTH</p><h2>Kondisi Web &amp; Bot</h2><p class="muted">Status layanan yang berhasil diperiksa dari server.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-health-grid" id="ownerHealthGrid"><p class="muted">Memuat pemeriksaan layanan...</p></div></section>
+      <section class="owner-section-panel hidden" id="ownerAnalyticsSection" data-owner-panel="analytics"><div class="section-heading"><div><p class="eyebrow">03 / ANALYTICS</p><h2>Statistik &amp; Analitik</h2><p class="muted">Ringkasan akun dan status koneksi platform.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-analytics-summary" id="ownerAnalyticsSummary"></div></section>
+      <section class="owner-section-panel hidden" id="ownerLogsSection" data-owner-panel="logs"><div class="section-heading"><div><p class="eyebrow">04 / ACTIVITY LOGS</p><h2>Log Aktivitas</h2><p class="muted">Peristiwa sistem yang tersedia dari proses server aktif.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><p class="muted">Log global lintas akun belum tersedia pada versi ini. Riwayat akun tetap terisolasi dan tidak dicampur.</p></section>
+      <section class="owner-section-panel hidden" id="ownerSecuritySection" data-owner-panel="security"><div class="section-heading"><div><p class="eyebrow">05 / SECURITY</p><h2>Keamanan</h2><p class="muted">Ringkasan perlindungan akses Owner.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-security-note"><strong>Owner terverifikasi</strong><span>Sesi menggunakan cookie HttpOnly, perlindungan CSRF, dan pembatasan percobaan login. Jangan bagikan password atau secret server.</span></div></section>
+      <section class="owner-section-panel hidden" id="ownerSettingsSection" data-owner-panel="settings"><div class="section-heading"><div><p class="eyebrow">06 / SYSTEM SETTINGS</p><h2>Pengaturan Sistem</h2><p class="muted">Informasi versi dan koneksi aplikasi.</p></div><button class="btn owner-back-btn" type="button" data-owner-back>Kembali ke dashboard</button></div><div class="owner-security-note"><strong>DAFZZ Multi-Platform Bot</strong><span>Versi berjalan mengikuti commit yang aktif pada layanan Render. Kredensial dan environment variable tidak ditampilkan di browser.</span></div></section>
       <p class="status" id="ownerStatus" aria-live="polite"></p>
     </section>
 
@@ -305,6 +305,6 @@
   </main>
   <script src="/admin-info.js" defer></script>
   <script src="/reveal.js" defer></script>
-  <script src="/admin.js?v=20261205-owner-switch" defer></script>
+  <script src="/admin.js?v=20261205-owner-layout-2" defer></script>
 </body>
 </html>
