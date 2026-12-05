@@ -249,7 +249,7 @@ async function refreshState() {
   csrfToken = state.csrfToken;
   if (state.ownerAuthenticated) {
     hide('authPanel'); hide('dashboard'); show('ownerPanel');
-    await loadOwnerOverview();
+    await Promise.all([loadOwnerOverview(), loadOwnerAccounts(1)]);
     return;
   }
   hide('ownerPanel');
@@ -504,6 +504,68 @@ $('testAiBtn').addEventListener('click', async () => {
     const data = await api('/api/admin/test-ai', { method: 'POST', body: '{}' });
     setStatus('settingsStatus', `${data.note} ${data.answer}`, !data.ok);
   } catch (error) { setStatus('settingsStatus', error.message, true); }
+});
+
+let ownerAccountsPage = 1;
+let ownerAccountsHasNext = false;
+
+async function loadOwnerAccounts(page = ownerAccountsPage) {
+  const data = await api('/api/owner/accounts?page=' + page);
+  ownerAccountsPage = data.page || page;
+  ownerAccountsHasNext = (data.users || []).length === 50;
+  $('ownerAccountsPage').textContent = 'Halaman ' + ownerAccountsPage;
+  $('ownerAccountsPrev').disabled = ownerAccountsPage <= 1;
+  $('ownerAccountsNext').disabled = !ownerAccountsHasNext;
+  $('ownerAccountsList').innerHTML = (data.users || []).length
+    ? data.users.map(user => {
+        const created = user.createdAt ? new Date(user.createdAt).toLocaleDateString('id-ID') : '—';
+        return '<article class="owner-account-row"><div class="owner-account-details"><strong>' + escapeHtml(user.username) + '</strong><small>Dibuat: ' + escapeHtml(created) + '</small></div><button class="btn owner-delete-btn" type="button" data-delete-user="' + escapeHtml(user.id) + '" data-delete-name="' + escapeHtml(user.username) + '">Hapus akun</button></article>';
+      }).join('')
+    : '<p class="muted">Belum ada akun pada halaman ini.</p>';
+}
+
+$('ownerCreateAccountForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const username = $('ownerNewUsername').value.trim();
+  const password = $('ownerNewPassword').value;
+  const button = $('ownerCreateAccountBtn');
+  button.disabled = true;
+  try {
+    const result = await api('/api/owner/accounts', { method: 'POST', body: JSON.stringify({ username, password }) });
+    $('ownerCreateAccountForm').reset();
+    $('ownerAccountsStatus').textContent = 'Akun ' + result.user.username + ' berhasil dibuat.';
+    ownerAccountsPage = 1;
+    await Promise.all([loadOwnerAccounts(1), loadOwnerOverview()]);
+  } catch (error) {
+    $('ownerAccountsStatus').textContent = error.message;
+  } finally { button.disabled = false; }
+});
+
+$('ownerAccountsList').addEventListener('click', async event => {
+  const button = event.target.closest('[data-delete-user]');
+  if (!button) return;
+  const username = button.dataset.deleteName || 'akun ini';
+  if (!confirm('Hapus akun ' + username + '? Akun tidak dapat dipulihkan melalui dashboard.')) return;
+  button.disabled = true;
+  try {
+    const result = await api('/api/owner/accounts/' + encodeURIComponent(button.dataset.deleteUser), { method: 'DELETE' });
+    $('ownerAccountsStatus').textContent = result.note || 'Akun berhasil dihapus.';
+    await Promise.all([loadOwnerAccounts(ownerAccountsPage), loadOwnerOverview()]);
+  } catch (error) {
+    $('ownerAccountsStatus').textContent = error.message;
+    button.disabled = false;
+  }
+});
+
+$('ownerAccountsRefresh').addEventListener('click', async () => {
+  try { await loadOwnerAccounts(1); $('ownerAccountsStatus').textContent = 'Daftar akun diperbarui.'; }
+  catch (error) { $('ownerAccountsStatus').textContent = error.message; }
+});
+$('ownerAccountsPrev').addEventListener('click', async () => {
+  if (ownerAccountsPage > 1) await loadOwnerAccounts(ownerAccountsPage - 1).catch(error => $('ownerAccountsStatus').textContent = error.message);
+});
+$('ownerAccountsNext').addEventListener('click', async () => {
+  if (ownerAccountsHasNext) await loadOwnerAccounts(ownerAccountsPage + 1).catch(error => $('ownerAccountsStatus').textContent = error.message);
 });
 
 $('ownerRefreshBtn').addEventListener('click', async () => {
