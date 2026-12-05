@@ -70,6 +70,16 @@ function renderOverview(data) {
   $('metricOutputs').textContent = number(stats.outputs);
   $('metricSessions').textContent = number(bot.activeSessions);
 
+  const account = data.account || {};
+  $('accountUsername').textContent = account.username || 'Pengguna DAFZZ';
+  $('accountId').textContent = account.id || '—';
+  $('accountCreated').textContent = formatTime(account.createdAt);
+  $('accountLastLogin').textContent = formatTime(account.lastSignInAt);
+  const byPlatform = stats.byPlatform || {};
+  $('platformTikTokCount').textContent = number(byPlatform.tiktok);
+  $('platformWhatsAppCount').textContent = number(byPlatform.whatsapp);
+  $('platformTelegramCount').textContent = number(byPlatform.telegram);
+
   const statusText = !currentBotEnabled ? 'BOT OFF' : (bridge.connected ? 'BOT ON' : 'BOT ON / MENUNGGU BRIDGE');
   $('botStatusText').textContent = statusText;
   $('botSignal').className = `bot-signal ${!currentBotEnabled ? '' : bridge.connected ? 'on' : 'wait'}`;
