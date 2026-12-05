@@ -398,3 +398,36 @@
 .dashboard-notice .btn{flex:0 0 auto;min-height:34px;padding:0 12px;font-size:10px}
 .dashboard-notice .btn:disabled{opacity:.65;cursor:wait}
 @media(max-width:560px){.dashboard-notice{align-items:flex-start;flex-direction:column}.dashboard-notice .btn{width:100%}}
+
+
+/* Configuration center: prominent explanatory hero, not a navigation control. */
+.config-intro{
+  position:relative;isolation:isolate;overflow:hidden;margin:22px 0 24px;padding:clamp(20px,3.2vw,32px);
+  border:1px solid #2b5275;border-radius:16px;
+  background:radial-gradient(ellipse at 92% 8%,#1a6ba52b,transparent 38%),linear-gradient(125deg,#102b45 0%,#0b1d30 54%,#091624 100%);
+  box-shadow:0 18px 42px #0004,inset 0 1px #8bd6ff12;
+}
+.config-intro:before{content:"";position:absolute;z-index:-1;right:-55px;top:-115px;width:290px;height:290px;border:1px solid #5bb8f21c;border-radius:50%;box-shadow:0 0 0 24px #168bff08,0 0 0 52px #168bff06,0 0 0 82px #168bff04}
+.config-intro:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#67c5ff,#168bff 65%,transparent)}
+.config-intro-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.config-intro .eyebrow{margin:0;color:#7bcaff;font-size:10px;font-weight:800;letter-spacing:.2em}
+.config-intro-index{color:#6686a4;font:9px ui-monospace,monospace;letter-spacing:.12em}
+.config-intro-content{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:20px;max-width:980px}
+.config-intro-mark{display:grid;place-items:center;width:60px;height:60px;border:1px solid #3979a6;border-radius:15px;background:#123452;color:#85ceff;box-shadow:inset 0 0 22px #168bff16,0 8px 22px #0002}
+.config-intro-mark svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.config-intro-copy h2{margin:0;color:#f0f8ff;font:700 clamp(27px,4vw,38px)/1.12 'Space Grotesk',Inter,system-ui,sans-serif;letter-spacing:-.045em}
+.config-intro-copy p{max-width:850px;margin:13px 0 0;color:#a5bdd3;font-size:clamp(12px,1.35vw,14px);line-height:1.9}
+.config-intro-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:15px;border-top:1px solid #294762;color:#7092b1;font:800 9px ui-monospace,monospace;letter-spacing:.12em}
+.config-intro-footer span:first-child{display:flex;align-items:center;gap:9px}
+.config-intro-footer i{width:7px;height:7px;border-radius:50%;background:#4bd7a9;box-shadow:0 0 0 4px #4bd7a91c,0 0 12px #4bd7a9}
+@media(max-width:650px){
+ .config-intro{margin:18px 0 20px;padding:19px 16px;border-radius:13px}
+ .config-intro-top{margin-bottom:19px}
+ .config-intro-index{font-size:8px}
+ .config-intro-content{grid-template-columns:44px minmax(0,1fr);gap:12px}
+ .config-intro-mark{width:42px;height:42px;border-radius:11px}
+ .config-intro-mark svg{width:25px;height:25px}
+ .config-intro-copy h2{font-size:clamp(23px,7vw,30px)}
+ .config-intro-copy p{margin-top:10px;font-size:11px;line-height:1.8}
+ .config-intro-footer{margin-top:18px;padding-top:12px;font-size:7px;letter-spacing:.08em}
+}
