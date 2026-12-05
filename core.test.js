@@ -471,3 +471,18 @@ test('BOT landing page renders line icons and keeps platform chooser visible wit
   assert.match(reveal, /document\.querySelectorAll\('\.scroll-reveal'\)\.forEach\(reveal\)/);
   assert.match(styleCss, /\.scroll-reveal\s*\{[^}]*opacity:\s*1\s*!important/s);
 });
+
+
+test('account dashboard exposes safe profile metadata and per-platform counters', () => {
+  const bot = fs.readFileSync(new URL('./bot.html', import.meta.url), 'utf8');
+  const dashboard = fs.readFileSync(new URL('./bot-dashboard.js', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  for (const id of ['accountUsername', 'accountId', 'accountCreated', 'accountLastLogin', 'platformTikTokCount', 'platformWhatsAppCount', 'platformTelegramCount']) {
+    assert.match(bot, new RegExp('id="' + id + '"'));
+    assert.ok(dashboard.includes("$('" + id + "')"), 'dashboard must render ' + id);
+  }
+  assert.match(server, /accountMetadata\.username/);
+  assert.match(server, /lastSignInAt: accountUser\.last_sign_in_at/);
+  assert.match(server, /id: String\(accountUser\.id \|\| req\.session\.userId/);
+  assert.match(dashboard, /stats\.byPlatform/);
+});

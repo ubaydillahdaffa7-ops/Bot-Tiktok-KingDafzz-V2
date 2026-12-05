@@ -30,6 +30,7 @@ function showGate() {
   $('dashboardContent').classList.add('hidden');
 }
 function formatTime(value) {
+  if (!value) return 'Belum tersedia';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Waktu tidak diketahui';
   return date.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -69,6 +70,16 @@ function renderOverview(data) {
   $('metricAiReplies').textContent = number(stats.aiReplies);
   $('metricOutputs').textContent = number(stats.outputs);
   $('metricSessions').textContent = number(bot.activeSessions);
+
+  const account = data.account || {};
+  $('accountUsername').textContent = account.username || 'Pengguna DAFZZ';
+  $('accountId').textContent = account.id || '—';
+  $('accountCreated').textContent = formatTime(account.createdAt);
+  $('accountLastLogin').textContent = formatTime(account.lastSignInAt);
+  const byPlatform = stats.byPlatform || {};
+  $('platformTikTokCount').textContent = number(byPlatform.tiktok);
+  $('platformWhatsAppCount').textContent = number(byPlatform.whatsapp);
+  $('platformTelegramCount').textContent = number(byPlatform.telegram);
 
   const statusText = !currentBotEnabled ? 'BOT OFF' : (bridge.connected ? 'BOT ON' : 'BOT ON / MENUNGGU BRIDGE');
   $('botStatusText').textContent = statusText;
