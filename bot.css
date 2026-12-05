@@ -440,3 +440,51 @@
     height:32px;
   }
 }
+
+
+/* Guide pager: force absolute positioning after card-content stacking rules.
+   Horizontal controls stay in the top-right corner on every screen size. */
+.platform-guide-panel{
+  min-height:0;
+  padding:58px 16px 18px;
+}
+.platform-guide-panel>.guide-pager{
+  position:absolute!important;
+  top:12px;
+  right:12px;
+  bottom:auto;
+  transform:none;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-items:initial;
+  gap:8px;
+  z-index:5;
+}
+.platform-guide-page{
+  min-height:0;
+}
+.platform-guide-panel>.guide-pager .guide-arrow{
+  flex:0 0 auto;
+  width:34px;
+  height:34px;
+}
+.platform-guide-panel>.guide-pager .guide-page-counter{
+  white-space:nowrap;
+  min-width:36px;
+  text-align:center;
+}
+@media(max-width:650px){
+  .platform-guide-panel{
+    padding:54px 14px 16px;
+  }
+  .platform-guide-panel>.guide-pager{
+    top:10px;
+    right:10px;
+    gap:7px;
+  }
+  .platform-guide-panel>.guide-pager .guide-arrow{
+    width:32px;
+    height:32px;
+  }
+}
