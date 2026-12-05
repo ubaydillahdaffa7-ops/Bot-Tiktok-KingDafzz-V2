@@ -289,30 +289,54 @@ async function loadOverview() {
 }
 
 
-let ownerChartData={bots:[0,0,0],users:[0,0,0]};
+let ownerChartData={bots:[0,0,0],users:[0,0,0,0,0,0,0],userLabels:[],userTotal:0};
 let ownerChartLabels=['TikTok','WhatsApp','Telegram'];
 let ownerChartType='bar',ownerChartMode='bots';
 function ownerSvg(tag,attrs={}){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));return node;}
 function renderOwnerChart(){
  const svg=$('ownerStatusChart'); if(!svg)return; svg.replaceChildren();
- const values=ownerChartMode==='users'?[ownerChartData.users[0]||0]:(ownerChartData.bots||[0,0,0]), labels=ownerChartMode==='users'?['Total pengguna']:ownerChartLabels, max=Math.max(1,...values);
+ const isUsers=ownerChartMode==='users';
+ const isDonut=ownerChartType==='donut';
+ const values=isUsers?(isDonut?[ownerChartData.userTotal||0]:(ownerChartData.users||[])):(ownerChartData.bots||[0,0,0]);
+ const labels=isUsers?(isDonut?['Total pengguna']:(ownerChartData.userLabels||[])):ownerChartLabels;
+ const max=Math.max(1,...values);
  const colors=['#43b7ff','#4bd7a9','#8aa9ff'];
- if(ownerChartType==='donut'){
+ if(isDonut){
   const total=values.reduce((a,b)=>a+b,0);let angle=-Math.PI/2;
-  if(values.length===1){svg.append(ownerSvg('circle',{cx:190,cy:120,r:78,fill:colors[0],opacity:.9}));}else values.forEach((v,i)=>{if(!total)return;const next=angle+v/total*Math.PI*2,r=78,cx=190,cy=120,x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(next),y2=cy+r*Math.sin(next);const p=ownerSvg('path',{d:`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${v/total>.5?1:0} 1 ${x2} ${y2} Z`,fill:colors[i],opacity:.9});svg.append(p);angle=next;});
-  svg.append(ownerSvg('circle',{cx:190,cy:120,r:48,fill:'#0b1929'}));const t=ownerSvg('text',{x:190,y:116,'text-anchor':'middle',fill:'#eef7ff','font-size':25,'font-weight':700});t.textContent=String(total);svg.append(t);const sub=ownerSvg('text',{x:190,y:137,'text-anchor':'middle',fill:'#8aa5c0','font-size':10});sub.textContent=ownerChartMode==='bots'?'BOT AKTIF':'PENGGUNA';svg.append(sub);
+  if(values.length===1){svg.append(ownerSvg('circle',{cx:320,cy:120,r:78,fill:colors[0],opacity:.9}));}
+  else values.forEach((v,i)=>{if(!total)return;const next=angle+v/total*Math.PI*2,r=78,cx=320,cy=120,x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(next),y2=cy+r*Math.sin(next);svg.append(ownerSvg('path',{d:`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${v/total>.5?1:0} 1 ${x2} ${y2} Z`,fill:colors[i%colors.length],opacity:.9}));angle=next;});
+  svg.append(ownerSvg('circle',{cx:320,cy:120,r:48,fill:'#0b1929'}));
+  const t=ownerSvg('text',{x:320,y:116,'text-anchor':'middle',fill:'#eef7ff','font-size':25,'font-weight':700});t.textContent=String(total);svg.append(t);
+  const sub=ownerSvg('text',{x:320,y:137,'text-anchor':'middle',fill:'#8aa5c0','font-size':10});sub.textContent=isUsers?'PENGGUNA':'BOT AKTIF';svg.append(sub);
  }else{
-  [0,1,2,3].forEach(n=>{const y=25+n*55;svg.append(ownerSvg('line',{x1:65,y1:y,x2:610,y2:y,stroke:'#29425b','stroke-width':1,'stroke-dasharray':'3 5'}));});
-  values.forEach((v,i)=>{const x=130+i*170,h=v/max*150,y=205-h;if(ownerChartType==='bar'){svg.append(ownerSvg('rect',{x,y,width:58,height:Math.max(2,h),rx:7,fill:colors[i],opacity:.88}));}else{const x0=130+i*170; if(i===0)svg.append(ownerSvg('path',{d:`M ${x0} ${y}`,fill:'none',stroke:'#43b7ff','stroke-width':3}));}const label=ownerSvg('text',{x:x+29,y:226,'text-anchor':'middle',fill:'#9bb3ca','font-size':11});label.textContent=labels[i];svg.append(label);const val=ownerSvg('text',{x:x+29,y:Math.max(16,y-9),'text-anchor':'middle',fill:'#eef7ff','font-size':12,'font-weight':700});val.textContent=String(v);svg.append(val);});
-  if(ownerChartType==='line'){const pts=values.map((v,i)=>`${130+i*170},${205-v/max*150}`).join(' ');svg.append(ownerSvg('polyline',{points:pts,fill:'none',stroke:'#43b7ff','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));values.forEach((v,i)=>svg.append(ownerSvg('circle',{cx:130+i*170,cy:205-v/max*150,r:5,fill:'#43b7ff',stroke:'#0b1929','stroke-width':2})));}
+  [0,1,2,3].forEach(n=>{const y=25+n*55;svg.append(ownerSvg('line',{x1:55,y1:y,x2:610,y2:y,stroke:'#29425b','stroke-width':1,'stroke-dasharray':'3 5'}));});
+  const count=Math.max(values.length,1),left=75,right=590,step=count>1?(right-left)/(count-1):0;
+  const points=values.map((v,i)=>({x:count===1?320:left+i*step,y:205-(v/max)*150,v,label:labels[i]||''}));
+  if(ownerChartType==='bar'){
+   const slot=count>1?(right-left)/count:110,barWidth=Math.min(58,Math.max(18,slot*.52));
+   points.forEach((p,i)=>{const h=p.v===0?2:Math.max(3,(p.v/max)*150);svg.append(ownerSvg('rect',{x:p.x-barWidth/2,y:205-h,width:barWidth,height:h,rx:6,fill:colors[i%colors.length],opacity:.9}));});
+  }else if(points.length>1){
+   const path=points.map((p,i)=>`${i?'L':'M'} ${p.x} ${p.y}`).join(' ');
+   svg.append(ownerSvg('path',{d:path,fill:'none',stroke:'#43b7ff','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  }
+  points.forEach((p,i)=>{
+   if(ownerChartType==='line')svg.append(ownerSvg('circle',{cx:p.x,cy:p.y,r:4.5,fill:'#43b7ff',stroke:'#0b1929','stroke-width':2}));
+   const val=ownerSvg('text',{x:p.x,y:Math.max(16,p.y-9),'text-anchor':'middle',fill:'#eef7ff','font-size':11,'font-weight':700});val.textContent=String(p.v);svg.append(val);
+   if(!isUsers||i===0||i===points.length-1||i%2===0){const label=ownerSvg('text',{x:p.x,y:226,'text-anchor':'middle',fill:'#9bb3ca','font-size':10});label.textContent=p.label;svg.append(label);}
+  });
  }
- const legend=$('ownerChartLegend');legend.innerHTML=labels.map((name,i)=>`<span><i style="background:${colors[i]}"></i>${escapeHtml(name)} <b>${number(values[i])}</b></span>`).join('');
- $('ownerChartCaption').textContent=ownerChartMode==='bots'?'Jumlah bot yang benar-benar terhubung pada runtime aktif.':'Jumlah akun terdaftar menurut sumber Supabase Auth.';
+ const legend=$('ownerChartLegend');
+ legend.innerHTML=labels.map((name,i)=>`<span><i style="background:${colors[i%colors.length]}"></i>${escapeHtml(name)} <b>${number(values[i]||0)}</b></span>`).join('');
+ $('ownerChartCaption').textContent=isUsers
+  ?(isDonut?'Total akun terdaftar menurut Supabase Auth.':'Perkembangan jumlah akun terdaftar secara kumulatif selama 7 hari terakhir.')
+  :'Jumlah bot yang benar-benar terhubung pada runtime aktif.';
 }
 async function loadOwnerSystemStatus(){
  const data=await api('/api/owner/system-status');
  ownerChartData.bots=[data.platforms.tiktok.connected?1:0,data.platforms.whatsapp.connected?1:0,data.platforms.telegram.connected?1:0];
- ownerChartData.users=[data.totalAccounts||0,0,0];
+ ownerChartData.userTotal=Number(data.totalAccounts)||0;
+ ownerChartData.users=Array.isArray(data.userTrend?.values)&&data.userTrend.values.length?data.userTrend.values.map(value=>Number(value)||0):[ownerChartData.userTotal];
+ ownerChartData.userLabels=Array.isArray(data.userTrend?.labels)?data.userTrend.labels:['Total'];
  $('ownerHealthGrid').innerHTML=data.services.map(item=>`<article class="owner-health-item"><span><i class="${item.ok?'is-ok':'is-warn'}"></i>${escapeHtml(item.name)}</span><b>${escapeHtml(item.status)}</b><small>${escapeHtml(item.note||'')}</small></article>`).join('');
  $('ownerAnalyticsSummary').innerHTML=`<article><small>TOTAL PENGGUNA</small><strong>${number(data.totalAccounts)}</strong></article><article><small>BOT TERHUBUNG</small><strong>${number(ownerChartData.bots.reduce((a,b)=>a+b,0))} / 3</strong></article><article><small>LAYANAN SEHAT</small><strong>${number(data.services.filter(x=>x.ok).length)} / ${number(data.services.length)}</strong></article>`;
  renderOwnerChart();
