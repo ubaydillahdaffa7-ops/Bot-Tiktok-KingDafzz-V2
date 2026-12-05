@@ -414,3 +414,29 @@
 .bot-info-card:hover {
   box-shadow:0 14px 30px #0004,0 0 20px #168bff15;
 }
+
+
+/* Compact platform guide: keep paging controls on the right edge and remove dead space. */
+@media(max-width:650px){
+  .platform-guide-panel{
+    min-height:0;
+    padding:18px 54px 18px 14px;
+  }
+  .platform-guide-page{
+    min-height:0;
+  }
+  .guide-pager{
+    right:8px;
+    top:50%;
+    bottom:auto;
+    transform:translateY(-50%);
+    display:grid;
+    justify-items:center;
+    align-content:center;
+    gap:7px;
+  }
+  .guide-arrow{
+    width:32px;
+    height:32px;
+  }
+}
