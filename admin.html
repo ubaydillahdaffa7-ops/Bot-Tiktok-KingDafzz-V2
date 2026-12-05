@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#081321">
   <title>DAFZZ - Konfigurasi Bot</title>
   <link rel="stylesheet" href="/style.css?v=20261205-owner-layout-2">
-  <link rel="stylesheet" href="/admin.css?v=20261205-platform-layout-2">
+  <link rel="stylesheet" href="/admin.css?v=20261205-auth-panel-guard-1">
 </head>
 <body>
   <div class="ambient-grid" aria-hidden="true"></div>
@@ -98,6 +98,11 @@
           <p class="muted">Atur koneksi TikTok, WhatsApp, Telegram, respons AI, dan pemasangan bot dalam satu panel.</p>
         </div>
         <div class="admin-heading-actions"><a class="btn" href="#platformHub">Kelola Platform</a><button class="btn" id="logoutBtn" type="button">Keluar</button></div>
+      </div>
+
+      <div class="dashboard-notice hidden" id="dashboardNotice" role="status" aria-live="polite">
+        <span id="dashboardNoticeText">Beberapa data belum berhasil dimuat.</span>
+        <button class="btn" id="dashboardRetryBtn" type="button">Coba lagi</button>
       </div>
 
       <section class="admin-section config-intro" aria-label="Pengantar konfigurasi bot">
@@ -289,6 +294,6 @@
   </main>
   <script src="/admin-info.js" defer></script>
   <script src="/reveal.js" defer></script>
-  <script src="/admin.js?v=20261205-platform-layout-2" defer></script>
+  <script src="/admin.js?v=20261205-auth-panel-guard-1" defer></script>
 </body>
 </html>
