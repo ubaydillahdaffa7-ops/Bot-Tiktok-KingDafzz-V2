@@ -206,3 +206,12 @@
  #ownerPanel .owner-section-panel{padding:15px}
  #ownerPanel .owner-section-panel .section-heading{align-items:flex-start}
 }
+
+/* Advanced menu card content visibility repair for older Android browsers */
+#ownerPanel .owner-menu-card,#ownerPanel .owner-menu-card *{visibility:visible!important;opacity:1!important}
+#ownerPanel .owner-menu-card{color:#edf6ff!important;-webkit-text-fill-color:initial}
+#ownerPanel .owner-menu-card>.owner-menu-icon{display:grid!important}
+#ownerPanel .owner-menu-card>.owner-menu-icon svg{display:block!important;width:21px!important;height:21px!important}
+#ownerPanel .owner-menu-card>strong{display:block!important;color:#edf6ff!important}
+#ownerPanel .owner-menu-card>small{display:block!important;color:#8aa4bd!important}
+#ownerPanel .owner-menu-card>.owner-menu-arrow{display:block!important;color:#69bafa!important}
