@@ -30,6 +30,7 @@ function showGate() {
   $('dashboardContent').classList.add('hidden');
 }
 function formatTime(value) {
+  if (!value) return 'Belum tersedia';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Waktu tidak diketahui';
   return date.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
