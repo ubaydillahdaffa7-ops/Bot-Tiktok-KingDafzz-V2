@@ -7,7 +7,7 @@
   <meta name="description" content="Pusat pengaturan bot DAFZZ untuk TikTok, WhatsApp, dan Telegram.">
   <title>DAFZZ — Menu BOT</title>
   <link rel="stylesheet" href="/style.css?v=20261205-card-content-fix">
-  <link rel="stylesheet" href="/bot.css?v=20261205-card-content-fix">
+  <link rel="stylesheet" href="/bot.css?v=20261205-platform-guide-4">
 </head>
 <body>
   <div class="ambient-grid" aria-hidden="true"></div>
@@ -33,41 +33,41 @@
   </div>
 
   <main class="container bot-container">
-    <section class="bot-entry-hero scroll-reveal">
-      <div>
-        <p class="eyebrow"><span class="live-dot"></span> DAFZZ / MULTI-PLATFORM BOT <span class="eyebrow-rule"></span> 01 / 03</p>
-        <h1>Menu <span>BOT.</span></h1>
-        <p class="bot-entry-intro">Menu ini adalah pusat untuk membuat, menyambungkan, dan mengatur bot TikTok, WhatsApp, serta Telegram. Setiap aplikasi memiliki cara autentikasi, persyaratan, dan pengaturan yang berbeda. Pilih platform yang ingin kamu gunakan untuk melihat langkah khususnya.</p>
-        <div class="bot-hero-meta"><span class="meta-mark"></span><span>3 PLATFORM TERPISAH</span><i></i><span>PANDUAN SESUAI APLIKASI</span><i></i><span>PENGATURAN ADMIN AMAN</span></div>
+    <section class="platform-guide scroll-reveal" aria-labelledby="platformGuideTitle">
+      <div class="platform-guide-heading">
+        <div><p class="eyebrow"><span class="live-dot"></span> DAFZZ BOT / PLATFORM GUIDE</p><h1 id="platformGuideTitle">Panduan <span>BOT.</span></h1><p class="platform-guide-lead">Pilih platform untuk membaca panduan lengkap. Gunakan tombol panah di sisi kanan untuk berpindah halaman informasi.</p></div>
+        <div class="platform-guide-index"><span>PLATFORM TERSEDIA</span><strong>03</strong><small>WHATSAPP · TIKTOK · TELEGRAM</small></div>
       </div>
-      <aside class="bot-entry-aside">
-        <span class="entry-aside-label">MULAI DI SINI</span>
-        <strong>Silakan pilih jenis bot</strong>
-        <p>Tekan salah satu platform di bawah. Setelah masuk dan login administrator, halaman akan membuka konfigurasi platform yang kamu pilih.</p>
-        <span class="entry-aside-line"></span>
-      </aside>
-    </section>
+      <div class="platform-guide-tabs" role="tablist" aria-label="Pilih platform bot">
+        <button class="platform-guide-tab active" type="button" role="tab" id="guideTabWhatsApp" aria-selected="true" aria-controls="guideWhatsApp" data-guide-tab="whatsapp"><span>01</span><strong>WhatsApp</strong><small>Perangkat tertaut</small></button>
+        <button class="platform-guide-tab" type="button" role="tab" id="guideTabTikTok" aria-selected="false" aria-controls="guideTikTok" data-guide-tab="tiktok" tabindex="-1"><span>02</span><strong>TikTok</strong><small>DM Bridge</small></button>
+        <button class="platform-guide-tab" type="button" role="tab" id="guideTabTelegram" aria-selected="false" aria-controls="guideTelegram" data-guide-tab="telegram" tabindex="-1"><span>03</span><strong>Telegram</strong><small>Bot API</small></button>
+      </div>
 
-    <section class="bot-section bot-platform-section scroll-reveal">
-      <div class="bot-section-heading"><div><p class="eyebrow">02 / PILIH PLATFORM</p><h2>Bot yang ingin dibuat</h2><p class="muted">Pilih satu. Panduan, data koneksi, dan tombolnya akan berbeda sesuai aplikasi.</p></div><span class="section-note">3 JENIS BOT</span></div>
-      <div class="bot-platform-grid">
-        <a class="bot-platform-card tiktok-card" href="/bot/config#platform=tiktok" aria-label="Pilih konfigurasi Bot TikTok">
-          <span class="bot-platform-id">01 / TIKTOK</span><span class="bot-platform-mark tiktok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 7v23.2a8.5 8.5 0 1 1-7.2-8.4"/><path d="M27 7c1.1 6.2 4.8 9.8 11 10.7v7.1c-4.3-.1-8-1.5-11-4.2"/><path d="M20 21.8v8.4a4.8 4.8 0 1 0 4.8 4.8"/></svg></span><strong>Bot TikTok</strong>
-          <p>Menggunakan TikTok DM Bridge, sesi akun dari Chrome desktop, API token, dan webhook. Konektor yang tersedia memiliki batasan fitur.</p>
-          <span class="bot-platform-link">Pilih Bot TikTok <b aria-hidden="true">→</b></span>
-        </a>
-        <a class="bot-platform-card" href="/bot/config#platform=whatsapp" aria-label="Pilih konfigurasi Bot WhatsApp">
-          <span class="bot-platform-id">02 / WHATSAPP</span><span class="bot-platform-mark wa" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 6.5a17 17 0 0 0-14.6 25.7L7 41l9.1-2.3A17 17 0 1 0 24 6.5Z"/><path d="M17.1 15.7c-.7-.8-1.5-.7-2.1-.1-.9.9-1.6 2-1.4 3.4.3 2.5 2.5 6.1 5.6 8.8 3.1 2.7 6.4 4.2 8.7 4.1 1.5-.1 2.6-1.1 3.3-2 .5-.7.4-1.5-.4-2l-3.4-2c-.7-.4-1.2-.3-1.7.3l-1.2 1.4c-2-.8-4.6-3-5.5-4.9l1.1-1.4c.4-.5.4-1.1.1-1.7l-1.8-3.9Z"/></svg></span><strong>Bot WhatsApp</strong>
-          <p>Menghubungkan nomor WhatsApp milikmu lewat kode tautan atau QR. Membutuhkan ponsel untuk menyetujui perangkat tertaut.</p>
-          <span class="bot-platform-link">Pilih Bot WhatsApp <b aria-hidden="true">→</b></span>
-        </a>
-        <a class="bot-platform-card" href="/bot/config#platform=telegram" aria-label="Pilih konfigurasi Bot Telegram">
-          <span class="bot-platform-id">03 / TELEGRAM</span><span class="bot-platform-mark tg" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="m6 22.4 34-13.1-7.4 31.4-11.2-9.1-6.1 5.8.8-10.7L34 15.2 16.5 28.6 6 22.4Z"/><path d="m16.2 26.2 5.2 5.4"/></svg></span><strong>Bot Telegram</strong>
-          <p>Menggunakan token Bot API yang dibuat melalui BotFather. Tidak perlu menautkan akun pribadi dengan QR.</p>
-          <span class="bot-platform-link">Pilih Bot Telegram <b aria-hidden="true">→</b></span>
-        </a>
-      </div>
-      <p class="bot-selection-footnote">Penting: halaman konfigurasi meminta login administrator. Token, kode tautan, dan data sesi tidak ditampilkan di halaman pemilihan ini.</p>
+      <article class="platform-guide-panel" id="guideWhatsApp" role="tabpanel" aria-labelledby="guideTabWhatsApp" data-guide-panel="whatsapp">
+        <div class="platform-guide-page active" data-guide-page="0"><div class="guide-page-kicker">WHATSAPP / 01 — RINGKASAN</div><div class="guide-page-title"><div><h2>Bot WhatsApp</h2><p>Asisten chat yang terhubung ke nomor WhatsApp melalui sistem perangkat tertaut.</p></div><span class="guide-page-number">450<small>PERINTAH</small></span></div><div class="guide-stat-row"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Kategori menu</span></div><div><strong>25</strong><span>Perintah grup</span></div></div><p class="guide-copy">Bot dapat menjalankan tools dari chat, membantu kebutuhan teks dan utilitas, menyediakan perintah AI, serta mendukung fitur pengelolaan grup sesuai izin dan kemampuan konektor.</p><div class="guide-callout">Gunakan nomor milik sendiri dan pastikan kamu memahami perangkat yang sedang ditautkan.</div></div>
+        <div class="platform-guide-page" data-guide-page="1" hidden><div class="guide-page-kicker">WHATSAPP / 02 — FITUR</div><h2>Apa yang tersedia?</h2><ul class="guide-list"><li><strong>Tools dan utilitas:</strong> akses katalog tools melalui perintah chat.</li><li><strong>AI dan teks:</strong> perintah AI, text-to-speech, dan pemrosesan teks yang tersedia.</li><li><strong>Grup:</strong> sambutan, moderasi, anti-link, anti-spam, polling, serta fitur grup yang didukung konektor.</li><li><strong>Menu:</strong> gunakan <code>.menu</code> untuk melihat daftar menu dan <code>.menu 1</code> untuk membuka kelompok perintah.</li></ul><p class="guide-copy">Daftar perintah dapat berkembang mengikuti implementasi pada repository. Tidak semua fitur grup aktif di setiap kondisi koneksi.</p></div>
+        <div class="platform-guide-page" data-guide-page="2" hidden><div class="guide-page-kicker">WHATSAPP / 03 — PEMASANGAN</div><h2>Cara menghubungkan</h2><ol class="guide-steps"><li>Buka konfigurasi Bot WhatsApp melalui tombol di halaman ini.</li><li>Masukkan nomor WhatsApp milikmu dengan kode negara, tanpa tanda plus atau spasi.</li><li>Pilih metode QR atau kode angka untuk memulai proses tautan.</li><li>Di WhatsApp, buka <strong>Perangkat tertaut</strong> lalu pilih <strong>Tautkan perangkat</strong>.</li><li>Ikuti instruksi QR/kode hingga status koneksi menunjukkan terhubung.</li><li>Kirim <code>.menu</code> dari chat untuk mulai menggunakan bot.</li></ol><a class="btn primary guide-config-link" href="/bot/config#platform=whatsapp">Buka konfigurasi WhatsApp <span>→</span></a></div>
+        <div class="platform-guide-page" data-guide-page="3" hidden><div class="guide-page-kicker">WHATSAPP / 04 — CATATAN</div><h2>Hal yang perlu diketahui</h2><p class="guide-copy">Koneksi menggunakan Baileys, library komunitas dan bukan WhatsApp Business Platform resmi. Koneksi dapat terputus saat server tidur, restart, atau sesi perangkat dicabut.</p><div class="guide-callout warning">Jangan bagikan QR, kode tautan, file sesi, atau data autentikasi kepada orang lain. Untuk layanan hosting gratis, bot tidak dijamin aktif 24 jam dan penyimpanan lokal dapat bersifat sementara.</div><a class="btn guide-config-link" href="/bot/config#platform=whatsapp">Lanjut ke konfigurasi <span>→</span></a></div>
+        <div class="guide-pager"><button type="button" class="guide-arrow guide-prev" data-guide-prev aria-label="Halaman sebelumnya" disabled><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span class="guide-page-counter" data-guide-counter>01 / 04</span><button type="button" class="guide-arrow guide-next" data-guide-next aria-label="Halaman selanjutnya"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button></div>
+      </article>
+
+      <article class="platform-guide-panel" id="guideTikTok" role="tabpanel" aria-labelledby="guideTabTikTok" data-guide-panel="tiktok" hidden>
+        <div class="platform-guide-page active" data-guide-page="0"><div class="guide-page-kicker">TIKTOK / 01 — RINGKASAN</div><div class="guide-page-title"><div><h2>Bot TikTok</h2><p>Integrasi pesan langsung melalui konektor TikTok DM Bridge.</p></div><span class="guide-page-number">420<small>PERINTAH</small></span></div><div class="guide-stat-row"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Kategori menu</span></div><div><strong>0</strong><span>Perintah grup</span></div></div><p class="guide-copy">Bot menerima pesan teks DM, memproses perintah yang dikenali, lalu mengirim balasan melalui bridge. TikTok memerlukan konektor terpisah dan sesi akun yang dikelola pemiliknya.</p><div class="guide-callout">Saat ini cakupan konektor adalah DM teks satu lawan satu. Fitur media dan grup belum didukung.</div></div>
+        <div class="platform-guide-page" data-guide-page="1" hidden><div class="guide-page-kicker">TIKTOK / 02 — FITUR</div><h2>Apa yang tersedia?</h2><ul class="guide-list"><li><strong>Perintah chat:</strong> menjalankan perintah bot yang tersedia dari DM.</li><li><strong>Tools katalog:</strong> mengakses fungsi tools yang terhubung pada bot.</li><li><strong>AI dan utilitas:</strong> memakai perintah AI serta utilitas teks yang telah dipasang.</li><li><strong>Respons DM:</strong> menerima dan mengirim pesan teks melalui TikTok DM Bridge.</li></ul><p class="guide-copy">Jumlah perintah menunjukkan katalog yang disediakan aplikasi, bukan jaminan bahwa setiap perintah didukung oleh semua jenis pesan TikTok.</p></div>
+        <div class="platform-guide-page" data-guide-page="2" hidden><div class="guide-page-kicker">TIKTOK / 03 — PEMASANGAN</div><h2>Persiapan koneksi</h2><ol class="guide-steps"><li>Siapkan layanan TikTok DM Bridge pada server yang mendukung Docker Compose.</li><li>Siapkan sesi akun TikTok milik sendiri sesuai panduan bridge.</li><li>Konfigurasikan bridge dan ambil alamat layanan serta kredensial API yang diperlukan.</li><li>Buka konfigurasi Bot TikTok dan masukkan URL bridge serta kredensialnya pada kolom yang tersedia.</li><li>Jalankan pemeriksaan koneksi, lalu aktifkan integrasi jika seluruh status valid.</li></ol><a class="btn primary guide-config-link" href="/bot/config#platform=tiktok">Buka konfigurasi TikTok <span>→</span></a></div>
+        <div class="platform-guide-page" data-guide-page="3" hidden><div class="guide-page-kicker">TIKTOK / 04 — CATATAN</div><h2>Batasan dan keamanan</h2><p class="guide-copy">Konektor membutuhkan bridge eksternal yang berjalan dan sesi akun yang valid. Jika bridge berhenti, sesi kedaluwarsa, atau webhook tidak dapat dijangkau, bot tidak dapat memproses DM.</p><div class="guide-callout warning">Jangan unggah file sesi, API token, atau webhook secret ke repository publik. Jangan gunakan sesi akun milik orang lain tanpa izin.</div><a class="btn guide-config-link" href="/bot/config#platform=tiktok">Lanjut ke konfigurasi <span>→</span></a></div>
+        <div class="guide-pager"><button type="button" class="guide-arrow guide-prev" data-guide-prev aria-label="Halaman sebelumnya" disabled><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span class="guide-page-counter" data-guide-counter>01 / 04</span><button type="button" class="guide-arrow guide-next" data-guide-next aria-label="Halaman selanjutnya"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button></div>
+      </article>
+
+      <article class="platform-guide-panel" id="guideTelegram" role="tabpanel" aria-labelledby="guideTabTelegram" data-guide-panel="telegram" hidden>
+        <div class="platform-guide-page active" data-guide-page="0"><div class="guide-page-kicker">TELEGRAM / 01 — RINGKASAN</div><div class="guide-page-title"><div><h2>Bot Telegram</h2><p>Bot yang terhubung menggunakan token dari BotFather dan Telegram Bot API.</p></div><span class="guide-page-number">450<small>PERINTAH</small></span></div><div class="guide-stat-row"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Kategori menu</span></div><div><strong>25</strong><span>Perintah grup</span></div></div><p class="guide-copy">Bot dapat menerima perintah, menjalankan tools, menyediakan fungsi AI dan utilitas, serta menjalankan fitur grup sesuai izin yang diberikan kepada bot.</p><div class="guide-callout">Telegram menggunakan token bot. Tidak perlu menautkan akun Telegram pribadi melalui QR.</div></div>
+        <div class="platform-guide-page" data-guide-page="1" hidden><div class="guide-page-kicker">TELEGRAM / 02 — FITUR</div><h2>Apa yang tersedia?</h2><ul class="guide-list"><li><strong>Tools katalog:</strong> jalankan tools melalui perintah bot.</li><li><strong>AI dan utilitas:</strong> perintah AI, teks, dan utilitas chat yang tersedia.</li><li><strong>Grup:</strong> sambutan, anti-link, polling, mute/unmute, dan pin pesan sesuai hak akses.</li><li><strong>Menu perintah:</strong> gunakan <code>.menu</code> dan sub-menu yang tersedia untuk melihat daftar perintah.</li></ul><p class="guide-copy">Untuk fitur grup, tambahkan bot ke grup dan berikan izin Telegram yang diperlukan. Beberapa fitur mungkin dibatasi oleh pengaturan privasi bot.</p></div>
+        <div class="platform-guide-page" data-guide-page="2" hidden><div class="guide-page-kicker">TELEGRAM / 03 — PEMASANGAN</div><h2>Membuat dan menghubungkan bot</h2><ol class="guide-steps"><li>Buka Telegram dan cari akun resmi <strong>@BotFather</strong>.</li><li>Kirim <code>/newbot</code>, ikuti instruksi nama dan username bot.</li><li>Salin token API yang diberikan BotFather.</li><li>Buka konfigurasi Bot Telegram di DAFZZ, lalu masukkan token pada kolom yang disediakan.</li><li>Jalankan pemeriksaan token, simpan konfigurasi, dan aktifkan bot.</li><li>Buka chat bot yang dibuat, tekan Start, lalu coba perintah <code>.menu</code>.</li></ol><a class="btn primary guide-config-link" href="/bot/config#platform=telegram">Buka konfigurasi Telegram <span>→</span></a></div>
+        <div class="platform-guide-page" data-guide-page="3" hidden><div class="guide-page-kicker">TELEGRAM / 04 — CATATAN</div><h2>Keamanan dan ketersediaan</h2><p class="guide-copy">Token bot memberi kendali terhadap bot Telegram. Jika token bocor, buat token baru melalui BotFather dan perbarui konfigurasi server.</p><div class="guide-callout warning">Simpan token secara privat dan jangan menaruhnya di kode publik. Pada hosting yang dapat tidur atau restart, bot tidak dijamin aktif tanpa henti.</div><a class="btn guide-config-link" href="/bot/config#platform=telegram">Lanjut ke konfigurasi <span>→</span></a></div>
+        <div class="guide-pager"><button type="button" class="guide-arrow guide-prev" data-guide-prev aria-label="Halaman sebelumnya" disabled><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span class="guide-page-counter" data-guide-counter>01 / 04</span><button type="button" class="guide-arrow guide-next" data-guide-next aria-label="Halaman selanjutnya"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button></div>
+      </article>
+      <p class="platform-guide-footnote">Angka tools, kategori, dan perintah mengikuti katalog panduan DAFZZ saat ini. Fitur yang benar-benar dapat dijalankan tetap bergantung pada implementasi dan koneksi masing-masing platform.</p>
     </section>
 
     <section id="loginGate" class="bot-login-gate">
@@ -179,7 +179,7 @@
   <footer class="footer"><div class="footer-line"></div><div class="footer-main"><span class="footer-brand">DAFZZ<span>-BOT</span></span><span>BOT CONTROL CENTER</span><span>© 2026</span></div></footer>
   <div id="botToast" class="toast" role="status"></div>
   <script src="/admin-info.js" defer></script>
-  <script src="/bot-dashboard.js" defer></script>
+  <script src="/bot-dashboard.js" defer></script>\n  <script src="/bot-guide.js?v=20261205-platform-guide-4" defer></script>
   <script src="/reveal.js" defer></script>
 </body>
 </html>
