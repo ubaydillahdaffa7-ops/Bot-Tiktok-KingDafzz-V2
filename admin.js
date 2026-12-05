@@ -36,6 +36,8 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
 }
 
+function number(value) { return new Intl.NumberFormat('id-ID').format(Number(value) || 0); }
+
 function setPill(id, label, state) {
   const pill = $(id);
   pill.textContent = label;
