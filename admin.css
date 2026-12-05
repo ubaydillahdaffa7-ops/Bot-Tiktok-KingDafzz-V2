@@ -464,11 +464,43 @@
 
 /* AUTH RESPONSIVE LAYOUT — isolated to login / registration only */
 .auth-panel{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid #294965;
+  border-radius:16px;
+  padding:clamp(18px,3vw,26px);
+  background:radial-gradient(ellipse at 92% 8%,#1a6ba533,transparent 40%),linear-gradient(125deg,#102b45 0%,#0b1d30 54%,#091624 100%);
+  box-shadow:0 18px 42px #0004,inset 0 1px #8bd6ff12;
   width:min(620px,100%);
   max-width:100%;
   min-width:0;
   margin:clamp(26px,6vw,58px) auto 76px;
   box-sizing:border-box;
+}
+.auth-panel:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  right:-62px;
+  top:-118px;
+  width:290px;
+  height:290px;
+  border:1px solid #5bb8f21c;
+  border-radius:50%;
+  box-shadow:0 0 0 24px #168bff08,0 0 0 52px #168bff06,0 0 0 82px #168bff04;
+  pointer-events:none;
+}
+.auth-panel:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:0;
+  top:0;
+  bottom:0;
+  width:3px;
+  background:linear-gradient(180deg,#67c5ff,#168bff 65%,transparent);
+  pointer-events:none;
 }
 .auth-panel h1{
   font-size:clamp(30px,7vw,48px);
@@ -480,6 +512,7 @@
   overflow-wrap:anywhere;
 }
 .auth-form{
+  position:relative;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   align-items:stretch;
@@ -527,6 +560,7 @@
   .auth-panel h1{
     font-size:clamp(30px,9vw,42px);
   }
+  .auth-panel{padding:17px 14px;border-radius:13px}
   .auth-form{
     grid-template-columns:minmax(0,1fr);
     gap:11px;
@@ -542,6 +576,7 @@
   .auth-panel{
     margin-top:18px;
   }
+  .auth-panel{padding:14px 11px}
   .auth-form{
     gap:10px;
     padding:14px;
