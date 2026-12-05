@@ -169,3 +169,30 @@
 .account-platform-stat small{color:#708aa6;font-size:9px}
 @media(max-width:760px){.account-summary-grid{grid-template-columns:1fr}.account-platform-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.account-platform-stat{padding:14px 11px;min-height:116px}.account-platform-stat strong{font-size:24px}}
 @media(max-width:420px){.account-platform-stat>span{font-size:7px}.account-platform-stat strong{font-size:21px}}
+
+
+/* Low-end mobile polish: preserve the existing visual system and layout. */
+@media (max-width:650px) {
+  .bot-intro,.bot-entry-intro {font-size:12px;line-height:1.75}
+  .bot-hero-meta,.bot-control-top,.bot-control-card>small {font-size:10px}
+  .bot-metric span,.bot-card-index,.state-pill,.bot-card-foot span {font-size:10px}
+  .bot-metric small,.bot-info-card>p,.bot-platform-card>p {font-size:11px;line-height:1.6}
+  .bot-card-foot strong,.activity-time,.bot-platform-id {font-size:10px}
+  .activity-message,.bot-disclaimer,.bot-selection-footnote {font-size:11px;line-height:1.65}
+  .bot-platform-link {font-size:10px}
+  .bot-platform-card>strong {font-size:14px}
+  .bot-platform-status-row article>span {font-size:10px}
+  .bot-platform-status-row article>strong {font-size:10px}
+  .bot-section-heading .muted,.bot-shortcuts .muted {font-size:12px;line-height:1.6}
+  .bot-toggle,.bot-section-heading .btn,.bot-shortcuts .btn {min-height:40px}
+  .bot-info-card,.bot-platform-card,.bot-metric {box-shadow:0 5px 14px #0002}
+}
+@media (max-width:390px) {
+  .bot-platform-card {padding:12px}
+  .bot-platform-card>strong {font-size:13px}
+  .bot-platform-card>p {font-size:10px}
+  .bot-platform-grid {gap:8px}
+}
+@media (max-width:650px) and (pointer:coarse) {
+  .bot-info-card:hover,.bot-platform-card:hover,.bot-control-card:hover {transform:none}
+}
