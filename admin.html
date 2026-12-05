@@ -16,8 +16,8 @@
     <div class="brand" aria-label="DAFZZ"><button class="brand-mark info-trigger" type="button" data-admin-info-trigger aria-label="Buka Info Admin" title="Info Admin">D</button><a class="brand-name" href="/">DAFZZ<span class="brand-blue">-TOOLS</span></a></div>
     <nav aria-label="Navigasi utama">
       <a class="config-nav-link menu-nav-link" href="/" aria-label="Tools" title="Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 17.5 9.5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m13 8 3 3"/></svg><span>Tools</span></a>
-      <a class="config-nav-link bot-nav-link" href="/bot" aria-label="BOT" title="BOT"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 11v5M22 11v5"/></svg><span>BOT</span></a>
-      <a class="config-nav-link advanced-nav-link" href="/admin" aria-label="Lanjutan" title="Lanjutan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Lanjutan</span></a>
+      <a class="config-nav-link bot-nav-link" href="/admin" aria-label="BOT" title="BOT"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 11v5M22 11v5"/></svg><span>BOT</span></a>
+      <a class="config-nav-link advanced-nav-link" href="/admin" aria-label="Lanjutan" title="Lanjutan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Menu Lanjutan</span></a>
     </nav>
     <span class="admin-mark">BOT CONTROL</span>
   </header>
@@ -44,29 +44,63 @@
         <p class="hint" id="authHint">Masuk dengan username dan password akun DAFZZ.</p>
         <button class="btn primary" type="submit" id="authSubmit">Masuk</button>
         <button class="btn" type="button" id="authModeToggle">Belum punya akun? Daftar</button>
+        <button class="btn" type="button" id="authOwnerToggle">Masuk sebagai Owner</button>
         <p class="status" id="authStatus" aria-live="polite"></p>
       </form>
+    </section>
+
+    <section id="ownerPanel" class="hidden">
+      <div class="admin-heading">
+        <div><p class="eyebrow">DAFZZ / OWNER CONTROL</p><h1>Owner <span>Dashboard.</span></h1><p class="muted">Akses khusus pemilik untuk memantau jumlah akun terdaftar.</p></div>
+        <div class="admin-heading-actions"><button class="btn" id="ownerRefreshBtn" type="button">Perbarui data</button><button class="btn" id="ownerLogoutBtn" type="button">Keluar</button></div>
+      </div>
+      <section class="admin-command-center owner-command-center"><div class="admin-command-intro"><p class="eyebrow">OWNER VERIFIED</p><h2 id="ownerDisplayName">𓆩 ᖽᐸɪղᘜ ༒ ᙃᴀ̷𝖿ᴢᴢ 𓆪</h2><p>Panel ini hanya dapat dibuka menggunakan username dan password Owner yang disimpan sebagai secret di server.</p></div></section>
+      <div class="metric-grid admin-overview-grid"><article class="metric-card metric-primary"><span class="metric-label">TOTAL AKUN TERDAFTAR</span><strong id="ownerTotalAccounts">—</strong><small id="ownerAccountNote">Mengambil data dari Supabase Auth.</small></article></div>
+      <p class="status" id="ownerStatus" aria-live="polite"></p>
     </section>
 
     <section id="dashboard" class="hidden">
       <div class="admin-heading">
         <div>
           <p class="eyebrow">DAFZZ BOT / CONTROL PANEL</p>
-          <h1>Konfigurasi <span>Bot.</span></h1>
+          <h1>Menu <span>Lanjutan.</span></h1>
           <p class="muted">Atur koneksi TikTok, WhatsApp, Telegram, respons AI, dan pemasangan bot dalam satu panel.</p>
         </div>
-        <div class="admin-heading-actions"><a class="btn" href="/bot">Buka Menu Bot</a><button class="btn" id="logoutBtn" type="button">Keluar</button></div>
+        <div class="admin-heading-actions"><a class="btn" href="#platformHub">Kelola Platform</a><button class="btn" id="logoutBtn" type="button">Keluar</button></div>
       </div>
 
-      <div class="metric-grid" id="metrics">
-        <article class="metric-card"><span class="metric-label">TOTAL TOOLS</span><strong id="metricTools">401</strong><small>7 kategori</small></article>
-        <article class="metric-card"><span class="metric-label">PESAN DITERIMA</span><strong id="metricReceived">0</strong><small>Pesan masuk</small></article>
-        <article class="metric-card"><span class="metric-label">BALASAN BOT</span><strong id="metricReplied">0</strong><small>Balasan lintas platform</small></article>
-        <article class="metric-card"><span class="metric-label">BALASAN AI</span><strong id="metricAiReplies">0</strong><small>Jawaban fallback AI</small></article>
-        <article class="metric-card"><span class="metric-label">HASIL TOOL</span><strong id="metricOutputs">0</strong><small>File/teks tersimpan</small></article>
+      <section class="admin-command-center" aria-label="Pusat pengelolaan DAFZZ">
+        <div class="admin-command-intro">
+          <p class="eyebrow">DAFZZ / MANAGEMENT CENTER</p>
+          <h2>Pusat pengelolaan <span>sistem.</span></h2>
+          <p>Pusat pengelolaan dan pemantauan sistem DAFZZ. Kelola akun, platform bot, serta aktivitas sistem dalam satu tempat.</p>
+        </div>
+        <div class="admin-command-links">
+          <a class="admin-command-link" href="#accountManagement"><span class="admin-command-icon">01</span><span><strong>Manajemen Akun (Admin)</strong><small>Pengelolaan akun dengan akses khusus pemilik.</small></span><b>→</b></a>
+          <a class="admin-command-link" href="#platformHub"><span class="admin-command-icon">02</span><span><strong>Manajemen Platform</strong><small>Pengaturan TikTok, WhatsApp, dan Telegram.</small></span><b>→</b></a>
+          <a class="admin-command-link" href="#activityAnalytics"><span class="admin-command-icon">03</span><span><strong>Aktivitas &amp; Analitik</strong><small>Pantau aktivitas dan ringkasan penggunaan.</small></span><b>→</b></a>
+        </div>
+      </section>
+
+      <div class="metric-grid admin-overview-grid" id="metrics">
+        <article class="metric-card metric-primary"><span class="metric-label">STATUS DATABASE</span><strong id="metricDatabaseStatus">MEMERIKSA</strong><small id="metricDatabaseNote">Memeriksa koneksi penyimpanan akun.</small></article>
+        <article class="metric-card"><span class="metric-label">TOTAL AKUN</span><strong id="metricAccounts">—</strong><small id="metricAccountsNote">Ringkasan khusus pemilik</small></article>
+        <article class="metric-card"><span class="metric-label">AKTIVITAS HARI INI</span><strong id="metricToday">0</strong><small>Dari 120 log terakhir · WIB</small></article>
+        <article class="metric-card"><span class="metric-label">TOTAL LOG</span><strong id="metricLogs">0</strong><small>Log akun ini · maks. 120</small></article>
+        <article class="metric-card"><span class="metric-label">PLATFORM TERKONFIGURASI</span><strong id="metricPlatforms">0 / 3</strong><small>TikTok · WhatsApp · Telegram</small></article>
       </div>
 
-      <section class="platform-hub" aria-label="Pilih konfigurasi bot">
+      <section class="admin-management-panel" id="accountManagement">
+        <div><p class="eyebrow">01 / ACCOUNT MANAGEMENT</p><h2>Manajemen Akun</h2><p class="muted">Penambahan dan penghapusan akun hanya boleh dilakukan oleh pemilik yang terverifikasi di server.</p></div>
+        <div class="admin-management-locked"><strong>Perlindungan akses pemilik</strong><span>Pengelolaan akun lintas pengguna belum diaktifkan karena identitas owner dan kredensial admin server belum dikonfigurasi. Tidak ada tombol tambah/hapus yang bisa dijalankan oleh akun biasa.</span></div>
+      </section>
+
+      <section class="admin-activity-panel" id="activityAnalytics">
+        <div class="section-title"><div><p class="eyebrow">03 / ACTIVITY &amp; ANALYTICS</p><h2>Aktivitas terbaru</h2><p class="muted">Log aktivitas milik akun yang sedang masuk.</p></div><span class="muted">10 TERBARU</span></div>
+        <div class="admin-activity-list" id="adminActivityList"><p class="muted">Memuat aktivitas...</p></div>
+      </section>
+
+      <section class="platform-hub" id="platformHub" aria-label="Pilih konfigurasi bot">
         <div class="platform-hub-heading"><div><p class="eyebrow">PILIH PLATFORM</p><h2>Konfigurasi Bot</h2><p class="muted">Pilih layanan yang ingin disambungkan. Setiap bot mempunyai pengaturan dan statusnya sendiri.</p></div><span class="hub-index">03 PLATFORMS</span></div>
         <div class="platform-picker">
           <button class="platform-choice active" type="button" data-platform-nav="tiktok" aria-controls="tiktokPanel" aria-selected="true">
@@ -203,8 +237,8 @@
       </section>
 
       <section class="admin-section">
-        <div class="section-title"><div><p class="eyebrow">KATALOG SUMBER</p><h2>Tujuh kategori DAFZZ</h2></div><span class="muted">401 entri</span></div>
-        <div id="categoryRows" class="category-rows"></div>
+        <div class="section-title category-section-title"><div><p class="eyebrow">KATALOG SUMBER</p><h2>Tujuh kategori DAFZZ</h2><p class="muted">Daftar kategori dapat disembunyikan agar panel lebih ringkas.</p></div><button class="btn category-toggle" id="categoryToggle" type="button" aria-expanded="false" aria-controls="categoryRows">Tampilkan kategori</button></div>
+        <div id="categoryRows" class="category-rows hidden"></div>
       </section>
 
       <section class="admin-section setup-guide platform-panel" data-platform-panel="tiktok">
