@@ -363,8 +363,14 @@ app.post('/api/owner/logout', ensureCsrf, requireOwner, (req, res) => {
 });
 
 async function supabaseAuthRequest(route, body, accessToken = '') {
-  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const key = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '');
+  const base = String(process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  // All keys here stay server-side. Prefer the public Auth key; use the service
+  // key only as a fallback when the public key is absent in the Render environment.
+  const key = [
+    process.env.SUPABASE_ANON_KEY,
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  ].map(value => String(value || '').trim()).find(Boolean) || '';
   if (!base || !key) throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
   const response = await fetch(`${base}/auth/v1/${route}`, {
     method: body ? 'POST' : 'GET',
