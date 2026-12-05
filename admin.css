@@ -168,3 +168,5 @@
 .owner-delete-btn{border-color:rgba(255,110,125,.35);color:#ff9aa8}
 .owner-account-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px}
 @media(max-width:680px){.owner-create-form{grid-template-columns:1fr}.owner-create-form label{grid-row:auto}.owner-account-manager .section-heading{align-items:flex-start;flex-direction:column}.owner-account-row{align-items:flex-start}.owner-delete-btn{flex-shrink:0}}
+
+.admin-management-locked .btn{justify-self:start;margin-top:8px;min-height:40px}
