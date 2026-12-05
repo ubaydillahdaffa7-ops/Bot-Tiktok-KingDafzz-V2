@@ -886,7 +886,8 @@ app.get('/', async (req, res, next) => {
 });
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-app.get('/bot', (_req, res) => res.redirect(302, '/admin'));
+app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
+app.get('/bot/config', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.get('/run/:token', withTokenTenant, (req, res) => {
   const entry = getDb().sessions[req.params.token];
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
