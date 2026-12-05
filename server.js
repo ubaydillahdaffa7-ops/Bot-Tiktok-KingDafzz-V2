@@ -371,7 +371,16 @@ async function supabaseAuthRequest(route, body, accessToken = '') {
     process.env.SUPABASE_PUBLISHABLE_KEY,
     process.env.SUPABASE_SERVICE_ROLE_KEY
   ].map(value => String(value || '').trim()).find(Boolean) || '';
-  if (!base || !key) throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
+  if (!base || !key) {
+    console.error('[DAFZZ_AUTH_CONFIG]', JSON.stringify({
+      supabaseUrlPresent: Boolean(base),
+      supabaseAnonKeyPresent: Boolean(String(process.env.SUPABASE_ANON_KEY || '').trim()),
+      supabasePublishableKeyPresent: Boolean(String(process.env.SUPABASE_PUBLISHABLE_KEY || '').trim()),
+      serviceRoleKeyPresent: Boolean(String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()),
+      selectedKeyPresent: Boolean(key)
+    }));
+    throw new Error('Layanan akun belum dikonfigurasi. Hubungi pemilik DAFZZ.');
+  }
   const response = await fetch(`${base}/auth/v1/${route}`, {
     method: body ? 'POST' : 'GET',
     headers: { apikey: key, 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
