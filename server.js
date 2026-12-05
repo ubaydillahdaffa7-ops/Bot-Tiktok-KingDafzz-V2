@@ -326,8 +326,12 @@ app.use('/api/admin', async (req, res, next) => {
   }
 });
 
-app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
+app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   const db = getDb();
+  const tenant = getTenantContext();
+  const accountUser = tenant?.user || {};
+  const accountMetadata = accountUser.user_metadata || {};
+  const username = String(accountMetadata.username || accountMetadata.user_name || '').slice(0, 24);
   const catalog = getCatalogStats();
   let bridge = { configured: Boolean(db.settings.bridgeApiToken && db.settings.webhookSecret), connected: false, note: 'Belum diuji' };
   if (db.settings.bridgeApiToken) {
@@ -359,6 +363,12 @@ app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
   const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
   res.json({
     catalog,
+    account: {
+      id: String(accountUser.id || req.session.userId || '').slice(0, 8) + '…',
+      username: username || 'Pengguna DAFZZ',
+      createdAt: accountUser.created_at || null,
+      lastSignInAt: accountUser.last_sign_in_at || null
+    },
     platforms,
     stats: db.stats,
     bridge,
