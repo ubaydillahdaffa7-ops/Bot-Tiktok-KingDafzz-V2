@@ -233,3 +233,13 @@
 @media(max-width:650px) and (pointer:coarse){
   .account-platform-stat.tool-card:hover{transform:none}
 }
+
+/* Card content visibility repair for older Android browsers */
+.bot-platform-card,.bot-platform-card *{visibility:visible!important;opacity:1!important}
+.bot-platform-card{color:#edf6ff!important;-webkit-text-fill-color:initial}
+.bot-platform-card>strong,.bot-platform-card>p,.bot-platform-card>.bot-platform-id,.bot-platform-card>.bot-platform-link{display:block!important;color:inherit!important}
+.bot-platform-card>p{color:#9db2c9!important}
+.bot-platform-card>.bot-platform-id{color:#79a6ca!important}
+.bot-platform-card>.bot-platform-link{color:#8ed0ff!important}
+.bot-platform-mark{display:grid!important;visibility:visible!important;opacity:1!important}
+.bot-platform-mark svg{display:block!important;visibility:visible!important;opacity:1!important}
