@@ -68,6 +68,11 @@ const upload = multer({
 });
 
 function isAdmin(req) { return Boolean(req.session?.userId && req.session?.supabaseAccessToken); }
+function isOwner(req) { return req.session?.ownerAuthenticated === true; }
+function requireOwner(req, res, next) {
+  if (!isOwner(req)) return sendError(res, 401, 'Akses khusus Owner diperlukan.');
+  next();
+}
 function sendError(res, status, message) { return res.status(status).json({ ok: false, error: message }); }
 function requireAdmin(req, res, next) {
   if (!isAdmin(req)) return sendError(res, 401, 'Silakan login ke Admin DAFZZ.');
@@ -170,6 +175,7 @@ app.get('/api/admin/state', (req, res) => {
     setupRequired: false,
     setupTokenRequired: false,
     authenticated: isAdmin(req),
+    ownerAuthenticated: isOwner(req),
     csrfToken: req.session.csrfToken
   });
 });
@@ -194,6 +200,59 @@ function failLogin(ip) {
   if (entry.count >= 5) { entry.lockedUntil = Date.now() + 15 * 60 * 1000; entry.count = 0; }
   loginAttempts.set(ip, entry);
 }
+
+async function fetchSupabaseUserCount() {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+  if (!base || !serviceKey) return { available: false, totalAccounts: null, note: 'Tambahkan SUPABASE_SERVICE_ROLE_KEY di Render untuk mengaktifkan hitungan akun.' };
+  let total = 0;
+  for (let page = 1; page <= 10000; page += 1) {
+    const response = await fetch(base + '/auth/v1/admin/users?page=' + page + '&per_page=1000', {
+      headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey },
+      signal: AbortSignal.timeout(15000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.msg || payload.message || 'Supabase Auth Admin API tidak dapat diakses.');
+    const users = Array.isArray(payload) ? payload : payload.users;
+    if (!Array.isArray(users)) throw new Error('Respons daftar akun Supabase tidak valid.');
+    total += users.length;
+    if (users.length < 1000) return { available: true, totalAccounts: total, note: 'Jumlah akun Supabase Auth berhasil diperiksa.' };
+  }
+  throw new Error('Hitungan akun melewati batas pemeriksaan aman.');
+}
+
+app.post('/api/owner/login', ensureCsrf, async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  const expectedUsername = String(process.env.DAFZZ_OWNER_USERNAME || '').trim().toLowerCase();
+  const expectedPassword = String(process.env.DAFZZ_OWNER_PASSWORD || '');
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!expectedUsername || !expectedPassword) return sendError(res, 503, 'Login Owner belum dikonfigurasi di server Render.');
+  if (!secretMatches(username, expectedUsername) || !secretMatches(password, expectedPassword)) {
+    failLogin(ip);
+    return sendError(res, 401, 'Username atau password Owner tidak cocok.');
+  }
+  await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+  req.session.ownerAuthenticated = true;
+  req.session.ownerUsername = expectedUsername;
+  req.session.csrfToken = randomToken(24);
+  loginAttempts.delete(ip);
+  return res.json({ ok: true, ownerAuthenticated: true });
+});
+
+app.get('/api/owner/overview', requireOwner, async (_req, res) => {
+  try {
+    const result = await fetchSupabaseUserCount();
+    return res.json({ ok: true, ...result, ownerName: '𓆩 ᖽᐸɪղᘜ ༒ ᙃᴀ̷𝖿ᴢᴢ 𓆪' });
+  } catch (error) {
+    return res.status(503).json({ ok: false, available: false, totalAccounts: null, note: error.message || 'Hitungan akun belum tersedia.' });
+  }
+});
+
+app.post('/api/owner/logout', ensureCsrf, requireOwner, (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
 
 async function supabaseAuthRequest(route, body, accessToken = '') {
   const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -360,8 +419,21 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       riskAcceptedAt: db.settings.platforms?.whatsapp?.riskAcceptedAt || null
     }
   };
+  const jakartaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const activityToday = (Array.isArray(db.logs) ? db.logs : []).filter(item => {
+    if (!item?.at) return false;
+    const date = new Date(item.at);
+    return !Number.isNaN(date.getTime()) && new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) === jakartaDate;
+  }).length;
+  const configuredPlatforms = [
+    Boolean(db.settings.bridgeApiToken && db.settings.webhookSecret),
+    Boolean(db.settings.telegramBotToken),
+    Boolean(db.settings.platforms?.whatsapp?.enabled)
+  ].filter(Boolean).length;
   const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
   res.json({
+    database: { status: 'connected', provider: 'Supabase', note: 'Supabase berhasil diakses untuk akun ini.' },
+    adminMetrics: { totalAccounts: null, activityToday, totalLogs: Array.isArray(db.logs) ? db.logs.length : 0, configuredPlatforms },
     catalog,
     account: {
       id: String(accountUser.id || req.session.userId || '').slice(0, 8) + '…',
@@ -706,7 +778,7 @@ app.get('/', async (req, res, next) => {
 });
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
+app.get('/bot', (_req, res) => res.redirect(302, '/admin'));
 app.get('/run/:token', withTokenTenant, (req, res) => {
   const entry = getDb().sessions[req.params.token];
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
