@@ -294,12 +294,24 @@ async function loadOwnerOverview() {
 async function refreshState() {
   const state = await api('/api/admin/state');
   csrfToken = state.csrfToken;
-  if (state.ownerAuthenticated) {
+  const botConfigRoute = location.pathname === '/bot/config';
+  if (state.ownerAuthenticated && !botConfigRoute) {
     hide('authPanel'); hide('dashboard'); show('ownerPanel');
     await Promise.all([loadOwnerOverview(), loadOwnerAccounts(1), loadOwnerSystemStatus().catch(error=>{$('ownerChartCaption').textContent=error.message;})]);
     return;
   }
   hide('ownerPanel');
+  if (botConfigRoute && state.ownerAuthenticated) {
+    show('authPanel'); hide('dashboard');
+    authMode = 'login';
+    $('authTitle').textContent = 'Masuk untuk konfigurasi bot';
+    $('authDescription').textContent = 'Pilih platform sudah dilakukan. Masuk dengan akun DAFZZ pengguna untuk mengelola bot.';
+    $('authHint').textContent = 'Login akun pengguna diperlukan untuk konfigurasi bot.';
+    $('authModeToggle').classList.remove('hidden');
+    $('authOwnerToggle').classList.add('hidden');
+    $('authSubmit').textContent = 'Masuk';
+    return;
+  }
   if (!state.authenticated) {
     show('authPanel'); hide('dashboard');
     authMode = 'login';
