@@ -320,3 +320,97 @@
  .guide-callout{font-size:9px;padding:10px}
 }
 @media(prefers-reduced-motion:reduce){.platform-guide-tab,.guide-arrow{transition:none}.platform-guide-page{animation:none}}
+
+
+/* Unified DAFZZ Bot card language: blue gradient + subtle orbital rings. */
+.bot-login-gate,
+.bot-control-card,
+.bot-metric,
+.bot-info-card,
+.activity-panel,
+.bot-shortcuts,
+.bot-platform-card,
+.bot-entry-aside,
+.bot-platform-status-row article,
+.command-tester-panel,
+.command-tester-chat,
+.account-profile-card,
+.account-platform-stat,
+.platform-guide-index,
+.platform-guide-panel,
+.guide-stat-row>div {
+  background:
+    radial-gradient(ellipse at 92% 8%,#1a6ba52b,transparent 38%),
+    linear-gradient(125deg,#102b45 0%,#0b1d30 54%,#091624 100%)!important;
+  border-color:#294965;
+  box-shadow:0 12px 30px #0003,inset 0 1px #8bd6ff0d;
+}
+.bot-login-gate,
+.bot-control-card,
+.bot-metric,
+.activity-panel,
+.bot-shortcuts,
+.bot-entry-aside,
+.bot-platform-status-row article,
+.command-tester-panel,
+.command-tester-chat,
+.account-profile-card,
+.account-platform-stat,
+.platform-guide-index,
+.platform-guide-panel,
+.guide-stat-row>div {
+  position:relative;
+  overflow:hidden;
+}
+.bot-login-gate:after,
+.bot-control-card:after,
+.bot-metric:after,
+.activity-panel:after,
+.bot-shortcuts:after,
+.bot-entry-aside:after,
+.bot-platform-status-row article:after,
+.command-tester-panel:after,
+.command-tester-chat:after,
+.account-profile-card:after,
+.account-platform-stat:after,
+.platform-guide-index:after,
+.platform-guide-panel:after,
+.guide-stat-row>div:after {
+  content:"";
+  position:absolute;
+  width:116px;
+  height:116px;
+  right:-66px;
+  bottom:-78px;
+  border:1px solid #328ed022;
+  border-radius:50%;
+  box-shadow:0 0 0 13px #168bff08,0 0 0 26px #168bff05;
+  pointer-events:none;
+  z-index:0;
+}
+.bot-login-gate>*,
+.bot-control-card>*,
+.bot-metric>*,
+.activity-panel>*,
+.bot-shortcuts>*,
+.bot-entry-aside>*,
+.bot-platform-status-row article>*,
+.command-tester-panel>*,
+.command-tester-chat>*,
+.account-profile-card>*,
+.account-platform-stat>*,
+.platform-guide-index>*,
+.platform-guide-panel>*,
+.guide-stat-row>div>* {
+  position:relative;
+  z-index:1;
+}
+.bot-info-card:after,
+.bot-platform-card:after {
+  border-color:#328ed033;
+  box-shadow:0 0 0 13px #168bff0a,0 0 0 26px #168bff06;
+}
+.bot-platform-card:hover,
+.bot-info-card:hover {
+  box-shadow:0 14px 30px #0004,0 0 20px #168bff15;
+}
