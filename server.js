@@ -360,8 +360,21 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       riskAcceptedAt: db.settings.platforms?.whatsapp?.riskAcceptedAt || null
     }
   };
+  const jakartaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const activityToday = (Array.isArray(db.logs) ? db.logs : []).filter(item => {
+    if (!item?.at) return false;
+    const date = new Date(item.at);
+    return !Number.isNaN(date.getTime()) && new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) === jakartaDate;
+  }).length;
+  const configuredPlatforms = [
+    Boolean(db.settings.bridgeApiToken && db.settings.webhookSecret),
+    Boolean(db.settings.telegramBotToken),
+    Boolean(db.settings.platforms?.whatsapp?.enabled)
+  ].filter(Boolean).length;
   const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
   res.json({
+    database: { status: 'connected', provider: 'Supabase', note: 'Supabase berhasil diakses untuk akun ini.' },
+    adminMetrics: { totalAccounts: null, activityToday, totalLogs: Array.isArray(db.logs) ? db.logs.length : 0, configuredPlatforms },
     catalog,
     account: {
       id: String(accountUser.id || req.session.userId || '').slice(0, 8) + '…',
@@ -706,7 +719,7 @@ app.get('/', async (req, res, next) => {
 });
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
+app.get('/bot', (_req, res) => res.redirect(302, '/admin'));
 app.get('/run/:token', withTokenTenant, (req, res) => {
   const entry = getDb().sessions[req.params.token];
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
