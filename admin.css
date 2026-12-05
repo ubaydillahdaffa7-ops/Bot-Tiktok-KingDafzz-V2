@@ -390,3 +390,11 @@
  .platform-picker.is-expanded .platform-choice-tiktok .platform-symbol{width:48px;height:48px}
 }
 @media(prefers-reduced-motion:reduce){.platform-expand-btn{transition:none}}
+
+
+/* Keep login and authenticated workspaces mutually exclusive; show partial-load errors in place. */
+.dashboard-notice{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0;padding:13px 15px;border:1px solid #765b35;border-radius:9px;background:#241d13;color:#f2d6a6;font-size:12px;line-height:1.6}
+.dashboard-notice.hidden{display:none!important}
+.dashboard-notice .btn{flex:0 0 auto;min-height:34px;padding:0 12px;font-size:10px}
+.dashboard-notice .btn:disabled{opacity:.65;cursor:wait}
+@media(max-width:560px){.dashboard-notice{align-items:flex-start;flex-direction:column}.dashboard-notice .btn{width:100%}}
