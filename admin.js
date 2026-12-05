@@ -36,6 +36,8 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
 }
 
+function number(value) { return new Intl.NumberFormat('id-ID').format(Number(value) || 0); }
+
 function setPill(id, label, state) {
   const pill = $(id);
   pill.textContent = label;
@@ -189,11 +191,19 @@ function renderWhatsAppStatus(status) {
 
 async function loadOverview() {
   const data = await api('/api/admin/overview');
-  $('metricTools').textContent = data.catalog.total;
-  $('metricReceived').textContent = data.stats.received || 0;
-  $('metricReplied').textContent = data.stats.replied || 0;
-  $('metricAiReplies').textContent = data.stats.aiReplies || 0;
-  $('metricOutputs').textContent = data.stats.outputs || 0;
+  const overview = data.adminMetrics || {};
+  $('metricDatabaseStatus').textContent = data.database?.status === 'connected' ? 'TERHUBUNG' : 'TIDAK TERSEDIA';
+  $('metricDatabaseNote').textContent = data.database?.note || 'Status penyimpanan belum dapat dipastikan.';
+  $('metricAccounts').textContent = overview.totalAccounts == null ? '—' : number(overview.totalAccounts);
+  $('metricAccountsNote').textContent = overview.totalAccounts == null ? 'Perlu akses owner server' : 'Akun terdaftar';
+  $('metricToday').textContent = number(overview.activityToday);
+  $('metricLogs').textContent = number(overview.totalLogs);
+  $('metricPlatforms').textContent = `${number(overview.configuredPlatforms)} / 3`;
+  const activityList = $('adminActivityList');
+  const recentLogs = Array.isArray(data.logs) ? data.logs.slice(0, 10) : [];
+  activityList.innerHTML = recentLogs.length ? recentLogs.map(item => `
+    <article class="admin-activity-item"><span class="admin-activity-dot"></span><span><strong>${escapeHtml(item.type || 'Aktivitas')}</strong><small>${escapeHtml(item.message || '')}</small></span><time>${escapeHtml(new Date(item.at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }))}</time></article>
+  `).join('') : '<p class="muted">Belum ada aktivitas yang tercatat.</p>';
   const bridgePill = $('bridgeStatus');
   bridgePill.textContent = data.bridge.connected ? 'TERHUBUNG' : (data.bridge.configured ? 'BELUM SIAP' : 'BELUM DIATUR');
   bridgePill.className = `status-pill ${data.bridge.connected ? 'good' : 'bad'}`;
@@ -227,9 +237,22 @@ async function loadOverview() {
   renderWhatsAppStatus(platformState.whatsapp);
 }
 
+async function loadOwnerOverview() {
+  const data = await api('/api/owner/overview');
+  $('ownerTotalAccounts').textContent = data.totalAccounts == null ? '—' : number(data.totalAccounts);
+  $('ownerAccountNote').textContent = data.note || 'Jumlah akun terdaftar.';
+  $('ownerDisplayName').textContent = data.ownerName || 'DAFZZ OWNER';
+}
+
 async function refreshState() {
   const state = await api('/api/admin/state');
   csrfToken = state.csrfToken;
+  if (state.ownerAuthenticated) {
+    hide('authPanel'); hide('dashboard'); show('ownerPanel');
+    await loadOwnerOverview();
+    return;
+  }
+  hide('ownerPanel');
   if (!state.authenticated) {
     show('authPanel'); hide('dashboard');
     authMode = 'login';
@@ -238,6 +261,9 @@ async function refreshState() {
     $('authHint').textContent = 'Masukkan username dan password akun DAFZZ.';
     $('authSubmit').textContent = 'Masuk';
     $('authModeToggle').textContent = 'Belum punya akun? Daftar';
+    $('authModeToggle').classList.remove('hidden');
+    $('authOwnerToggle').classList.remove('hidden');
+    $('authOwnerToggle').textContent = 'Masuk sebagai Owner';
     $('adminPassword').setAttribute('autocomplete', 'current-password');
     return;
   }
@@ -263,6 +289,19 @@ async function saveTikTokSettings(body) {
   } catch (error) { setStatus('settingsStatus', error.message, true); }
 }
 
+$('authOwnerToggle').addEventListener('click', () => {
+  authMode = authMode === 'owner' ? 'login' : 'owner';
+  const owner = authMode === 'owner';
+  $('authTitle').textContent = owner ? 'Masuk Owner DAFZZ' : 'Masuk ke akun DAFZZ';
+  $('authDescription').textContent = owner ? 'Akses khusus pemilik sistem DAFZZ.' : 'Satu akun menyimpan pengaturan dan sesi bot milikmu sendiri.';
+  $('authHint').textContent = owner ? 'Masukkan username dan password Owner.' : 'Masukkan username dan password akun DAFZZ.';
+  $('authSubmit').textContent = 'Masuk';
+  $('authModeToggle').classList.toggle('hidden', owner);
+  $('authOwnerToggle').textContent = owner ? 'Kembali ke login pengguna' : 'Masuk sebagai Owner';
+  $('adminPassword').setAttribute('autocomplete', 'current-password');
+  $('authStatus').textContent = '';
+});
+
 $('authModeToggle').addEventListener('click', () => {
   authMode = authMode === 'login' ? 'signup' : 'login';
   $('authTitle').textContent = authMode === 'signup' ? 'Buat akun DAFZZ' : 'Masuk ke akun DAFZZ';
@@ -287,7 +326,7 @@ $('authForm').addEventListener('submit', async event => {
       username: $('accountUsername').value.trim(),
       password: $('adminPassword').value
     };
-    const route = authMode === 'signup' ? '/api/admin/signup' : '/api/admin/login';
+    const route = authMode === 'signup' ? '/api/admin/signup' : authMode === 'owner' ? '/api/owner/login' : '/api/admin/login';
     const data = await api(route, { method: 'POST', body: JSON.stringify(body) });
     $('adminPassword').value = '';
     setStatus('authStatus', authMode === 'signup' ? 'Akun berhasil dibuat dan masuk.' : 'Berhasil masuk.');
@@ -467,12 +506,31 @@ $('testAiBtn').addEventListener('click', async () => {
   } catch (error) { setStatus('settingsStatus', error.message, true); }
 });
 
+$('ownerRefreshBtn').addEventListener('click', async () => {
+  try { await loadOwnerOverview(); $('ownerStatus').textContent = 'Data berhasil diperbarui.'; }
+  catch (error) { $('ownerStatus').textContent = error.message; }
+});
+$('ownerLogoutBtn').addEventListener('click', async () => {
+  try { await api('/api/owner/logout', { method: 'POST', body: '{}' }); }
+  finally { await refreshState(); }
+});
+
 $('logoutBtn').addEventListener('click', async () => {
   try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); }
   finally { await refreshState(); }
 });
 
 $('aiMode').addEventListener('change', setAIFields);
+
+
+const categoryToggle = $('categoryToggle');
+categoryToggle?.addEventListener('click', () => {
+  const rows = $('categoryRows');
+  const expanded = categoryToggle.getAttribute('aria-expanded') === 'true';
+  categoryToggle.setAttribute('aria-expanded', String(!expanded));
+  rows.classList.toggle('hidden', expanded);
+  categoryToggle.textContent = expanded ? 'Tampilkan kategori' : 'Sembunyikan kategori';
+});
 
 refreshState().catch(error => {
   show('authPanel');
