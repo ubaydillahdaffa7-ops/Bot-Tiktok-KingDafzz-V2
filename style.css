@@ -321,3 +321,10 @@ body.admin-info-open{overflow:hidden}
 @media (max-width: 650px) {
   .bot-platform-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Reduce compositing cost on compact touch devices; desktop styling stays intact. */
+@media (max-width:650px) and (pointer:coarse) {
+  .topbar {backdrop-filter:none;-webkit-backdrop-filter:none;background:#07101df7}
+  .tool-info-backdrop,.admin-info-dialog.is-open {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
