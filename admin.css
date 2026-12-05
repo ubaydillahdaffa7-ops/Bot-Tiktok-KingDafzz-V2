@@ -315,3 +315,32 @@
  .bot-info-description p,.bot-info-description li{font-size:10px;line-height:1.8}
 }
 @media(prefers-reduced-motion:reduce){.bot-info-page{animation:none}.bot-info-page-arrow{transition:none}}
+
+
+/* Platform picker: recognizable service marks and comfortable reading sizes. */
+.platform-symbol{width:44px;height:44px;border-radius:12px}
+.platform-symbol svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tiktok-symbol svg{fill:currentColor;stroke:none}
+.platform-choice{grid-template-columns:48px minmax(0,1fr) auto;gap:12px;padding:16px}
+.platform-choice-copy{gap:5px}
+.platform-choice-copy strong{font-size:14px;font-weight:700;letter-spacing:-.015em}
+.platform-choice-copy small{font-size:11px;line-height:1.55}
+.platform-choice-arrow{font-size:9px}
+.platform-hub-heading h2{font-size:27px}
+.platform-hub-heading .muted{font-size:12px;line-height:1.8}
+.bot-info-description p,.bot-info-description li{font-size:12px;line-height:1.9}
+.bot-info-description h4{font-size:14px}
+.bot-info-detail-head>div:first-child>p:last-child{font-size:12px;line-height:1.8}
+.bot-info-tab strong{font-size:13px}
+.bot-info-tab small{font-size:10px;line-height:1.6}
+@media(max-width:700px){
+ .platform-choice{grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:12px 10px}
+ .platform-symbol{width:38px;height:38px}
+ .platform-symbol svg{width:22px;height:22px}
+ .platform-choice-copy strong{font-size:12px}
+ .platform-choice-copy small{font-size:10px}
+ .platform-choice-arrow{font-size:8px}
+ .platform-hub-heading .muted{font-size:11px;line-height:1.75}
+ .bot-info-description p,.bot-info-description li{font-size:11px;line-height:1.85}
+ .bot-info-detail-head>div:first-child>p:last-child{font-size:11px;line-height:1.75}
+}
