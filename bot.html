@@ -97,6 +97,24 @@
         <article class="bot-metric"><span>SESI TOOL AKTIF</span><strong id="metricSessions">0</strong><small>Sesi browser yang belum kedaluwarsa</small></article>
       </section>
 
+      <section class="bot-section account-summary-section" aria-label="Informasi akun dan statistik platform">
+        <div class="bot-section-heading"><div><p class="eyebrow">03 / ACCOUNT OVERVIEW</p><h2>Akun dan statistik</h2><p class="muted">Informasi akun yang sedang masuk dan ringkasan aktivitas tiap platform.</p></div><span class="section-note">DATA AKUN</span></div>
+        <div class="account-summary-grid">
+          <article class="account-profile-card">
+            <span class="account-card-label">AKUN AKTIF</span>
+            <strong id="accountUsername">Memuat akun...</strong>
+            <div class="account-detail-row"><span>ID AKUN</span><code id="accountId">—</code></div>
+            <div class="account-detail-row"><span>TERDAFTAR</span><time id="accountCreated">—</time></div>
+            <div class="account-detail-row"><span>LOGIN TERAKHIR</span><time id="accountLastLogin">—</time></div>
+          </article>
+          <div class="account-platform-stats">
+            <article class="account-platform-stat"><span>TIKTOK</span><strong id="platformTikTokCount">0</strong><small>Pesan diproses</small></article>
+            <article class="account-platform-stat"><span>WHATSAPP</span><strong id="platformWhatsAppCount">0</strong><small>Pesan diproses</small></article>
+            <article class="account-platform-stat"><span>TELEGRAM</span><strong id="platformTelegramCount">0</strong><small>Pesan diproses</small></article>
+          </div>
+        </div>
+      </section>
+
       <section class="bot-section">
         <div class="bot-section-heading"><div><p class="eyebrow">03 / STATUS PLATFORM</p><h2>Status koneksi</h2><p class="muted">Status terakhir dari platform yang telah dikonfigurasi.</p></div><button class="btn small-btn" id="refreshBtn" type="button">Perbarui status</button></div>
         <div class="bot-platform-status-row">
