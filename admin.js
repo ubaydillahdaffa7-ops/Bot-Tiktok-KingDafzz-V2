@@ -189,11 +189,19 @@ function renderWhatsAppStatus(status) {
 
 async function loadOverview() {
   const data = await api('/api/admin/overview');
-  $('metricTools').textContent = data.catalog.total;
-  $('metricReceived').textContent = data.stats.received || 0;
-  $('metricReplied').textContent = data.stats.replied || 0;
-  $('metricAiReplies').textContent = data.stats.aiReplies || 0;
-  $('metricOutputs').textContent = data.stats.outputs || 0;
+  const overview = data.adminMetrics || {};
+  $('metricDatabaseStatus').textContent = data.database?.status === 'connected' ? 'TERHUBUNG' : 'TIDAK TERSEDIA';
+  $('metricDatabaseNote').textContent = data.database?.note || 'Status penyimpanan belum dapat dipastikan.';
+  $('metricAccounts').textContent = overview.totalAccounts == null ? '—' : number(overview.totalAccounts);
+  $('metricAccountsNote').textContent = overview.totalAccounts == null ? 'Perlu akses owner server' : 'Akun terdaftar';
+  $('metricToday').textContent = number(overview.activityToday);
+  $('metricLogs').textContent = number(overview.totalLogs);
+  $('metricPlatforms').textContent = `${number(overview.configuredPlatforms)} / 3`;
+  const activityList = $('adminActivityList');
+  const recentLogs = Array.isArray(data.logs) ? data.logs.slice(0, 10) : [];
+  activityList.innerHTML = recentLogs.length ? recentLogs.map(item => `
+    <article class="admin-activity-item"><span class="admin-activity-dot"></span><span><strong>${escapeHtml(item.type || 'Aktivitas')}</strong><small>${escapeHtml(item.message || '')}</small></span><time>${escapeHtml(new Date(item.at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }))}</time></article>
+  `).join('') : '<p class="muted">Belum ada aktivitas yang tercatat.</p>';
   const bridgePill = $('bridgeStatus');
   bridgePill.textContent = data.bridge.connected ? 'TERHUBUNG' : (data.bridge.configured ? 'BELUM SIAP' : 'BELUM DIATUR');
   bridgePill.className = `status-pill ${data.bridge.connected ? 'good' : 'bad'}`;
@@ -473,6 +481,16 @@ $('logoutBtn').addEventListener('click', async () => {
 });
 
 $('aiMode').addEventListener('change', setAIFields);
+
+
+const categoryToggle = $('categoryToggle');
+categoryToggle?.addEventListener('click', () => {
+  const rows = $('categoryRows');
+  const expanded = categoryToggle.getAttribute('aria-expanded') === 'true';
+  categoryToggle.setAttribute('aria-expanded', String(!expanded));
+  rows.classList.toggle('hidden', expanded);
+  categoryToggle.textContent = expanded ? 'Tampilkan kategori' : 'Sembunyikan kategori';
+});
 
 refreshState().catch(error => {
   show('authPanel');
