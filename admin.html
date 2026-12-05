@@ -56,6 +56,17 @@
       </div>
       <section class="admin-command-center owner-command-center"><div class="admin-command-intro"><p class="eyebrow">OWNER VERIFIED</p><h2 id="ownerDisplayName">𓆩 ᖽᐸɪղᘜ ༒ ᙃᴀ̷𝖿ᴢᴢ 𓆪</h2><p>Panel ini hanya dapat dibuka menggunakan username dan password Owner yang disimpan sebagai secret di server.</p></div></section>
       <div class="metric-grid admin-overview-grid"><article class="metric-card metric-primary"><span class="metric-label">TOTAL AKUN TERDAFTAR</span><strong id="ownerTotalAccounts">—</strong><small id="ownerAccountNote">Mengambil data dari Supabase Auth.</small></article></div>
+      <section class="owner-account-manager">
+        <div class="section-heading"><div><p class="eyebrow">ACCOUNT MANAGEMENT</p><h2>Kelola akun pengguna</h2><p class="muted">Buat akun baru atau hapus akun yang tidak diperlukan.</p></div><button class="btn" id="ownerAccountsRefresh" type="button">Muat ulang daftar</button></div>
+        <form id="ownerCreateAccountForm" class="owner-create-form">
+          <label for="ownerNewUsername">Username baru</label><input id="ownerNewUsername" name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" autocomplete="off" required placeholder="contoh: pengguna01">
+          <label for="ownerNewPassword">Password awal</label><input id="ownerNewPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="Minimal 8 karakter">
+          <button class="btn btn-primary" type="submit" id="ownerCreateAccountBtn">Buat akun</button>
+        </form>
+        <p class="status" id="ownerAccountsStatus" aria-live="polite"></p>
+        <div id="ownerAccountsList" class="owner-accounts-list" aria-live="polite"><p class="muted">Memuat daftar akun...</p></div>
+        <div class="owner-account-pagination"><button class="btn" id="ownerAccountsPrev" type="button" disabled>Sebelumnya</button><span id="ownerAccountsPage">Halaman 1</span><button class="btn" id="ownerAccountsNext" type="button" disabled>Berikutnya</button></div>
+      </section>
       <p class="status" id="ownerStatus" aria-live="polite"></p>
     </section>
 
