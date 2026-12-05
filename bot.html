@@ -89,16 +89,8 @@
         </div>
       </section>
 
-      <section class="bot-metrics" aria-label="Statistik bot">
-        <article class="bot-metric"><span>PESAN DITERIMA</span><strong id="metricReceived">0</strong><small>Total pesan masuk diproses</small></article>
-        <article class="bot-metric"><span>BALASAN BOT</span><strong id="metricReplied">0</strong><small>Respons lintas platform</small></article>
-        <article class="bot-metric"><span>BALASAN AI</span><strong id="metricAiReplies">0</strong><small>Jawaban fallback AI</small></article>
-        <article class="bot-metric"><span>HASIL TERSIMPAN</span><strong id="metricOutputs">0</strong><small>File atau teks keluaran</small></article>
-        <article class="bot-metric"><span>SESI TOOL AKTIF</span><strong id="metricSessions">0</strong><small>Sesi browser yang belum kedaluwarsa</small></article>
-      </section>
-
-      <section class="bot-section account-summary-section" aria-label="Informasi akun dan statistik platform">
-        <div class="bot-section-heading"><div><p class="eyebrow">03 / ACCOUNT OVERVIEW</p><h2>Akun dan statistik</h2><p class="muted">Informasi akun yang sedang masuk dan ringkasan aktivitas tiap platform.</p></div><span class="section-note">DATA AKUN</span></div>
+      <section class="bot-section account-summary-section" aria-label="Informasi akun dan sembilan statistik">
+        <div class="bot-section-heading"><div><p class="eyebrow">03 / ACCOUNT OVERVIEW</p><h2>Akun dan statistik</h2><p class="muted">Informasi akun dan ringkasan aktivitas bot di semua platform.</p></div><span class="section-note">DATA AKUN</span></div>
         <div class="account-summary-grid">
           <article class="account-profile-card">
             <span class="account-card-label">AKUN AKTIF</span>
@@ -107,10 +99,16 @@
             <div class="account-detail-row"><span>TERDAFTAR</span><time id="accountCreated">—</time></div>
             <div class="account-detail-row"><span>LOGIN TERAKHIR</span><time id="accountLastLogin">—</time></div>
           </article>
-          <div class="account-platform-stats">
-            <article class="account-platform-stat"><span>TIKTOK</span><strong id="platformTikTokCount">0</strong><small>Pesan diproses</small></article>
-            <article class="account-platform-stat"><span>WHATSAPP</span><strong id="platformWhatsAppCount">0</strong><small>Pesan diproses</small></article>
-            <article class="account-platform-stat"><span>TELEGRAM</span><strong id="platformTelegramCount">0</strong><small>Pesan diproses</small></article>
+          <div class="account-platform-stats" aria-label="Sembilan kartu statistik">
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></span><span>PESAN DITERIMA</span><strong id="metricReceived">0</strong><small>Total pesan masuk diproses</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span>BALASAN BOT</span><strong id="metricReplied">0</strong><small>Respons lintas platform</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1M8 15.5a4.5 4.5 0 1 1 8 0c-.8.8-1 1.4-1 2.5H9c0-1.1-.2-1.7-1-2.5ZM9.5 21h5"/></svg></span><span>BALASAN AI</span><strong id="metricAiReplies">0</strong><small>Jawaban fallback AI</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v6h5M8 14h8M8 17h8"/></svg></span><span>HASIL TERSIMPAN</span><strong id="metricOutputs">0</strong><small>File atau teks keluaran</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span>SESI TOOL AKTIF</span><strong id="metricSessions">0</strong><small>Sesi browser belum kedaluwarsa</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3h8v18H8zM10 7h4M10 11h4M10 15h4"/></svg></span><span>TIKTOK</span><strong id="platformTikTokCount">0</strong><small>Pesan diproses</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 9.5c.5 2 2 3.5 4 4"/></svg></span><span>WHATSAPP</span><strong id="platformWhatsAppCount">0</strong><small>Pesan diproses</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 11 18-8-5 18-4-6-9-4Z"/><path d="m12 15 4-7"/></svg></span><span>TELEGRAM</span><strong id="platformTelegramCount">0</strong><small>Pesan diproses</small></article>
+            <article class="account-platform-stat tool-card"><span class="tool-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>LOG TERSIMPAN</span><strong id="metricActivityCount">0</strong><small>Maks. 30 aktivitas terbaru</small></article>
           </div>
         </div>
       </section>

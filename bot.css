@@ -196,3 +196,40 @@
 @media (max-width:650px) and (pointer:coarse) {
   .bot-info-card:hover,.bot-platform-card:hover,.bot-control-card:hover {transform:none}
 }
+
+
+/* Account overview: one full-width account card followed by a 3x3 Tools-style stat grid. */
+.account-summary-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.account-profile-card{width:100%;padding:19px 20px}
+.account-platform-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;min-width:0}
+.account-platform-stat.tool-card{min-height:112px;display:grid;grid-template-columns:34px minmax(0,1fr) 14px;grid-template-rows:auto auto auto;column-gap:10px;row-gap:0;align-content:start;padding:14px 13px;cursor:default}
+.account-platform-stat.tool-card .tool-symbol{grid-column:1;grid-row:1 / span 2;width:32px;height:32px;margin:0;border-radius:9px}
+.account-platform-stat.tool-card .tool-symbol svg{width:17px;height:17px}
+.account-platform-stat.tool-card>span:not(.tool-symbol){grid-column:2;grid-row:1;align-self:center;color:#7291b1;font-size:8px;font-weight:800;letter-spacing:.12em;line-height:1.35;overflow-wrap:anywhere}
+.account-platform-stat.tool-card>strong{grid-column:2;grid-row:2;display:block;margin:7px 0 2px;color:#edf6ff;font:650 24px 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+.account-platform-stat.tool-card>small{grid-column:1/-1;display:block;margin-top:9px;padding-top:8px;border-top:1px solid #1e3851;color:#708aa6;font-size:9px;line-height:1.45}
+.account-platform-stat.tool-card:after{grid-column:3;grid-row:1;width:10px;height:10px;margin-top:3px;opacity:.55}
+.account-platform-stat.tool-card:hover{transform:translateY(-2px);border-color:#347ab3}
+.account-platform-stat.tool-card:active{transform:translateY(1px) scale(.99)}
+@media(max-width:760px){
+  .account-summary-grid{grid-template-columns:1fr}
+  .account-platform-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .account-platform-stat.tool-card{min-height:108px;padding:11px 9px;grid-template-columns:28px minmax(0,1fr) 10px;column-gap:7px}
+  .account-platform-stat.tool-card .tool-symbol{width:27px;height:27px}
+  .account-platform-stat.tool-card .tool-symbol svg{width:15px;height:15px}
+  .account-platform-stat.tool-card>span:not(.tool-symbol){font-size:7px;letter-spacing:.08em}
+  .account-platform-stat.tool-card>strong{font-size:21px;margin-top:6px}
+  .account-platform-stat.tool-card>small{font-size:8px;line-height:1.4}
+}
+@media(max-width:390px){
+  .account-platform-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .account-platform-stat.tool-card{padding:9px 7px;grid-template-columns:24px minmax(0,1fr) 8px;column-gap:5px;min-height:104px}
+  .account-platform-stat.tool-card .tool-symbol{width:23px;height:23px}
+  .account-platform-stat.tool-card .tool-symbol svg{width:13px;height:13px}
+  .account-platform-stat.tool-card>span:not(.tool-symbol){font-size:6px}
+  .account-platform-stat.tool-card>strong{font-size:19px}
+  .account-platform-stat.tool-card>small{font-size:7px}
+}
+@media(max-width:650px) and (pointer:coarse){
+  .account-platform-stat.tool-card:hover{transform:none}
+}
