@@ -94,3 +94,25 @@
 
 .whatsapp-code-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.whatsapp-code-row strong{overflow-wrap:anywhere}.copy-code-btn{min-height:34px;padding:0 13px;font-size:10px}.whatsapp-qr{cursor:zoom-in;transition:transform .16s,box-shadow .16s}.whatsapp-qr:hover{transform:scale(1.025);box-shadow:0 0 0 3px #4aa9ff55}.qr-lightbox[hidden],.qr-lightbox.hidden{display:none!important}.qr-lightbox{position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(1,7,15,.94);backdrop-filter:blur(8px)}.qr-lightbox img{width:min(82vw,440px);height:min(82vw,440px);max-height:72vh;padding:12px;border-radius:12px;background:#fff;object-fit:contain;image-rendering:pixelated}.qr-lightbox p{margin:0;color:#9ab0c6;font-size:11px;text-align:center}.qr-lightbox-close{position:absolute;top:18px;right:18px;width:42px;height:42px;border:1px solid #45627d;border-radius:9px;background:#10243a;color:#eaf6ff;font-size:28px;cursor:pointer}
 @media(max-width:650px){.whatsapp-code-row{align-items:center}.whatsapp-code-row strong{font-size:22px}.qr-lightbox{padding:14px}.qr-lightbox img{width:min(88vw,440px);height:min(88vw,440px)}}
+
+
+/* Low-end mobile polish: readable controls without changing the admin layout. */
+@media (max-width:650px) {
+  .admin-heading .muted,.admin-section .muted,.info-card p,
+  .platform-choice-copy small,.settings-form .toggle-line p {font-size:12px;line-height:1.6}
+  .admin-container small,.risk-copy p,.risk-footnote {font-size:11px;line-height:1.6}
+  .metric-label,.hub-index,.section-title .status-pill,
+  .platform-choice-arrow,.risk-progress-row {font-size:10px}
+  .platform-choice-copy strong {font-size:12px}
+  .settings-form label,.settings-form .field-label {font-size:11px}
+  .settings-form .field {min-height:44px;font-size:13px}
+  .settings-form .btn,.admin-heading-actions .btn,.risk-ack {min-height:40px;font-size:11px}
+  .risk-copy h3 {font-size:12px}
+  .risk-dialog {box-shadow:0 12px 35px #0006}
+  .admin-info-dialog.is-open,.qr-lightbox {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (max-width:370px) {
+  .admin-heading-actions {gap:7px}
+  .admin-heading-actions .btn {font-size:10px;min-width:0}
+  .settings-form .btn {min-width:0}
+}

@@ -112,7 +112,7 @@ function renderOverview(data) {
       : (ai.apiKeySet ? 'Mode otomatis: Pollinations memakai secret key server, dengan Kilo, LLM7, dan AI Horde sebagai cadangan. Kuota dan waktu antre dapat berubah.' : 'Mode otomatis: Pollinations menunggu secret key. Kilo, LLM7, dan AI Horde dicoba sebagai cadangan; ketersediaan tidak dijamin.');
 
   renderLogs(data.logs);
-  $('lastRefresh').textContent = `Diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · pembaruan otomatis 15 detik`;
+  $('lastRefresh').textContent = `Diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · pembaruan otomatis 30 detik`;
 }
 
 async function refreshOverview() {
@@ -132,7 +132,9 @@ async function initialize() {
     $('dashboardContent').classList.remove('hidden');
     await refreshOverview();
     if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => refreshOverview().catch(error => console.warn('[bot-dashboard]', error.message)), 15000);
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshOverview().catch(error => console.warn('[bot-dashboard]', error.message));
+    }, 30000);
   } catch (error) {
     showGate();
     $('loginGate').querySelector('.muted').textContent = error.message;

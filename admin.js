@@ -482,5 +482,5 @@ refreshState().catch(error => {
 
 // Keep QR and pairing status current while the administrator is looking at the panel.
 setInterval(() => {
-  if (!$('dashboard').classList.contains('hidden')) refreshPlatformStates().catch(() => {});
-}, 4000);
+  if (document.visibilityState === 'visible' && !$('dashboard').classList.contains('hidden')) refreshPlatformStates().catch(() => {});
+}, 15000);
