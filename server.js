@@ -197,7 +197,7 @@ function loginLocked(ip) {
 function failLogin(ip) {
   const entry = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
   entry.count += 1;
-  if (entry.count >= 5) { entry.lockedUntil = Date.now() + 15 * 60 * 1000; entry.count = 0; }
+  if (entry.count >= 5) { entry.lockedUntil = Date.now() + 30 * 1000; entry.count = 0; }
   loginAttempts.set(ip, entry);
 }
 
@@ -223,7 +223,7 @@ async function fetchSupabaseUserCount() {
 
 app.post('/api/owner/login', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
-  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 30 detik.');
   const expectedUsername = String(process.env.DAFZZ_OWNER_USERNAME || '').trim().toLowerCase();
   const expectedPassword = String(process.env.DAFZZ_OWNER_PASSWORD || '');
   const username = String(req.body?.username || '').trim().toLowerCase();
@@ -409,7 +409,7 @@ function dafzzUsernameAuthEmail(username) {
 
 app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
-  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 30 detik.');
   const password = String(req.body?.password || '');
   let username;
   try { username = normalizeDafzzUsername(req.body?.username); }
@@ -431,7 +431,7 @@ app.post('/api/admin/signup', ensureCsrf, async (req, res) => {
 
 app.post('/api/admin/login', ensureCsrf, async (req, res) => {
   const ip = req.ip || 'unknown';
-  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  if (loginLocked(ip)) return sendError(res, 429, 'Terlalu banyak percobaan. Coba lagi setelah 30 detik.');
   const identifier = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   let email;
