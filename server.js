@@ -206,6 +206,7 @@ async function fetchSupabaseUserCount() {
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '');
   if (!base || !serviceKey) return { available: false, totalAccounts: null, note: 'Tambahkan SUPABASE_SERVICE_ROLE_KEY di Render untuk mengaktifkan hitungan akun.' };
   let total = 0;
+  const createdTimes = [];
   for (let page = 1; page <= 10000; page += 1) {
     const response = await fetch(base + '/auth/v1/admin/users?page=' + page + '&per_page=1000', {
       headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey },
@@ -216,7 +217,32 @@ async function fetchSupabaseUserCount() {
     const users = Array.isArray(payload) ? payload : payload.users;
     if (!Array.isArray(users)) throw new Error('Respons daftar akun Supabase tidak valid.');
     total += users.length;
-    if (users.length < 1000) return { available: true, totalAccounts: total, note: 'Jumlah akun Supabase Auth berhasil diperiksa.' };
+    for (const user of users) {
+      const timestamp = Date.parse(user?.created_at || '');
+      if (Number.isFinite(timestamp)) createdTimes.push(timestamp);
+    }
+    if (users.length < 1000) {
+      createdTimes.sort((a, b) => a - b);
+      const today = new Date();
+      const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+      const values = [];
+      const labels = [];
+      let cursor = 0;
+      for (let offset = -6; offset <= 0; offset += 1) {
+        const dayStart = todayStart + offset * 86400000;
+        const dayEnd = dayStart + 86400000;
+        while (cursor < createdTimes.length && createdTimes[cursor] < dayEnd) cursor += 1;
+        const date = new Date(dayStart);
+        labels.push(date.toISOString().slice(5, 10));
+        values.push(offset === 0 ? total : cursor);
+      }
+      return {
+        available: true,
+        totalAccounts: total,
+        userTrend: { labels, values },
+        note: 'Jumlah akun dan riwayat pertumbuhan Supabase Auth berhasil diperiksa.'
+      };
+    }
   }
   throw new Error('Hitungan akun melewati batas pemeriksaan aman.');
 }
