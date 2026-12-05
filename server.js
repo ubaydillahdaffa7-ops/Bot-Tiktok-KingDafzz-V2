@@ -250,6 +250,85 @@ app.get('/api/owner/overview', requireOwner, async (_req, res) => {
   }
 });
 
+async function supabaseAdminRequest(path, method = 'GET', body) {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+  if (!base || !serviceKey) throw new Error('Fitur pengelolaan akun belum aktif. Tambahkan SUPABASE_SERVICE_ROLE_KEY di Render.');
+  const response = await fetch(base + '/auth/v1/admin/' + path, {
+    method,
+    headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey, 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(15000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || payload.error || 'Permintaan Supabase Auth Admin gagal.');
+  return payload;
+}
+
+function ownerSafeUser(user) {
+  const metaUsername = String(user?.user_metadata?.username || '').trim();
+  let username = metaUsername;
+  if (!username && typeof user?.email === 'string') {
+    const match = user.email.match(/^u-([a-f0-9]+)@accounts\.dafzz-tools\.com$/i);
+    if (match) {
+      try { username = Buffer.from(match[1], 'hex').toString('utf8'); } catch {}
+    }
+  }
+  return {
+    id: String(user.id || ''),
+    username: username || 'akun-tanpa-username',
+    createdAt: user.created_at || null
+  };
+}
+
+app.get('/api/owner/accounts', requireOwner, async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
+    const payload = await supabaseAdminRequest('users?page=' + page + '&per_page=50');
+    const users = Array.isArray(payload) ? payload : payload.users;
+    if (!Array.isArray(users)) throw new Error('Daftar akun Supabase tidak valid.');
+    const count = await fetchSupabaseUserCount();
+    return res.json({ ok: true, users: users.map(ownerSafeUser), page, totalAccounts: count.totalAccounts });
+  } catch (error) {
+    return res.status(503).json({ ok: false, error: error.message || 'Daftar akun tidak dapat dimuat.' });
+  }
+});
+
+app.post('/api/owner/accounts', ensureCsrf, requireOwner, async (req, res) => {
+  let username;
+  try { username = normalizeDafzzUsername(req.body?.username); }
+  catch (error) { return sendError(res, 400, error.message); }
+  const password = String(req.body?.password || '');
+  if (password.length < 8 || password.length > 128) return sendError(res, 400, 'Password akun harus terdiri dari 8–128 karakter.');
+  try {
+    const payload = await supabaseAdminRequest('users', 'POST', {
+      email: dafzzUsernameAuthEmail(username),
+      password,
+      email_confirm: true,
+      user_metadata: { username }
+    });
+    const user = payload.user || payload;
+    return res.status(201).json({ ok: true, user: ownerSafeUser(user), note: 'Akun berhasil dibuat dan siap digunakan.' });
+  } catch (error) {
+    const message = error.message || 'Akun tidak dapat dibuat.';
+    const status = /already|exists|registered|duplicate/i.test(message) ? 409 : 400;
+    return sendError(res, status, status === 409 ? 'Username tersebut sudah digunakan.' : message);
+  }
+});
+
+app.delete('/api/owner/accounts/:userId', ensureCsrf, requireOwner, async (req, res) => {
+  const userId = String(req.params.userId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return sendError(res, 400, 'ID akun tidak valid.');
+  }
+  try {
+    await supabaseAdminRequest('users/' + encodeURIComponent(userId), 'DELETE');
+    return res.json({ ok: true, note: 'Akun berhasil dihapus dari Supabase Auth.' });
+  } catch (error) {
+    return sendError(res, 400, error.message || 'Akun tidak dapat dihapus.');
+  }
+});
+
 app.post('/api/owner/logout', ensureCsrf, requireOwner, (req, res) => {
   req.session.destroy(() => res.json({ ok: true }));
 });
