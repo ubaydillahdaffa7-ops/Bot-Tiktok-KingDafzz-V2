@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#081321">
   <title>DAFZZ - Konfigurasi Bot</title>
   <link rel="stylesheet" href="/style.css?v=20261205-owner-layout-2">
-  <link rel="stylesheet" href="/admin.css?v=20261205-owner-layout-2">
+  <link rel="stylesheet" href="/admin.css?v=20261205-bot-guide-1">
 </head>
 <body>
   <div class="ambient-grid" aria-hidden="true"></div>
@@ -100,17 +100,35 @@
         <div class="admin-heading-actions"><a class="btn" href="#platformHub">Kelola Platform</a><button class="btn" id="logoutBtn" type="button">Keluar</button></div>
       </div>
 
-      <section class="admin-command-center" aria-label="Pusat pengelolaan DAFZZ">
-        <div class="admin-command-intro">
-          <p class="eyebrow">DAFZZ / MANAGEMENT CENTER</p>
-          <h2>Pusat pengelolaan <span>sistem.</span></h2>
-          <p>Pusat pengelolaan dan pemantauan sistem DAFZZ. Kelola akun, platform bot, serta aktivitas sistem dalam satu tempat.</p>
+      <section class="bot-info-center" aria-label="Informasi tiga platform DAFZZ BOT">
+        <div class="bot-info-intro">
+          <p class="eyebrow">DAFZZ BOT / PLATFORM GUIDE</p>
+          <h2>Kenali setiap <span>BOT.</span></h2>
+          <p>Pilih platform untuk melihat fungsi, jumlah tools dan menu, serta cara pemasangannya.</p>
         </div>
-        <div class="admin-command-links">
-          <a class="admin-command-link" href="#accountManagement"><span class="admin-command-icon">01</span><span><strong>Manajemen Akun (Admin)</strong><small>Pengelolaan akun dengan akses khusus pemilik.</small></span><b>→</b></a>
-          <a class="admin-command-link" href="#platformHub"><span class="admin-command-icon">02</span><span><strong>Manajemen Platform</strong><small>Pengaturan TikTok, WhatsApp, dan Telegram.</small></span><b>→</b></a>
-          <a class="admin-command-link" href="#activityAnalytics"><span class="admin-command-icon">03</span><span><strong>Aktivitas &amp; Analitik</strong><small>Pantau aktivitas dan ringkasan penggunaan.</small></span><b>→</b></a>
+        <div class="bot-info-tabs" role="tablist" aria-label="Pilih informasi bot">
+          <button class="bot-info-tab active" type="button" role="tab" aria-selected="true" aria-controls="botInfoTikTok" data-bot-info-nav="tiktok"><span class="bot-info-tab-index">01</span><span><strong>Bot TikTok</strong><small>DM melalui TikTok Bridge</small></span><b>↗</b></button>
+          <button class="bot-info-tab" type="button" role="tab" aria-selected="false" aria-controls="botInfoWhatsApp" data-bot-info-nav="whatsapp"><span class="bot-info-tab-index">02</span><span><strong>Bot WhatsApp</strong><small>Pairing QR atau kode</small></span><b>↗</b></button>
+          <button class="bot-info-tab" type="button" role="tab" aria-selected="false" aria-controls="botInfoTelegram" data-bot-info-nav="telegram"><span class="bot-info-tab-index">03</span><span><strong>Bot Telegram</strong><small>Telegram Bot API</small></span><b>↗</b></button>
         </div>
+        <article class="bot-info-detail" id="botInfoTikTok" data-bot-info-panel="tiktok" role="tabpanel">
+          <div class="bot-info-detail-head"><div><p class="eyebrow">PLATFORM 01 / TIKTOK</p><h3>Bot TikTok</h3><p>Bot untuk membalas pesan teks DM melalui konektor TikTok DM Bridge.</p></div><div class="bot-info-count"><strong>420</strong><span>PERINTAH</span></div></div>
+          <div class="bot-info-facts"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Menu kategori</span></div><div><strong>0</strong><span>Perintah grup</span></div></div>
+          <div class="bot-info-description"><h4>Yang bisa dilakukan</h4><p>Menjalankan tools DAFZZ dari chat, membuka tautan tool, menggunakan perintah AI dan perintah tambahan, serta menerima hasil tool kembali ke DM.</p><h4>Cara pemasangan</h4><ol><li>Jalankan TikTok DM Bridge pada server menggunakan Docker Compose.</li><li>Siapkan sesi akun TikTok milik sendiri melalui Chrome desktop dan ekspor data inbox/socket sesuai panduan bridge.</li><li>Impor dua file sesi ke server bridge, lalu ambil API token dan webhook signing secret dari CLI bridge.</li><li>Masuk ke Konfigurasi Bot TikTok, isi URL bridge, API token, dan webhook secret.</li><li>Uji koneksi, lalu aktifkan bot. Fitur yang didukung saat ini adalah DM teks satu lawan satu; media dan fitur grup belum didukung.</li></ol><p class="bot-info-note">Koneksi TikTok memerlukan bridge terpisah dan sesi akun milik sendiri. Jangan bagikan file sesi, token, atau webhook secret.</p></div>
+          <a class="btn bot-info-action" href="#platformHub" data-open-platform="tiktok">Buka konfigurasi TikTok</a>
+        </article>
+        <article class="bot-info-detail hidden" id="botInfoWhatsApp" data-bot-info-panel="whatsapp" role="tabpanel">
+          <div class="bot-info-detail-head"><div><p class="eyebrow">PLATFORM 02 / WHATSAPP</p><h3>Bot WhatsApp</h3><p>Bot WhatsApp yang terhubung melalui sesi perangkat tertaut.</p></div><div class="bot-info-count"><strong>450</strong><span>PERINTAH</span></div></div>
+          <div class="bot-info-facts"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Menu kategori</span></div><div><strong>25</strong><span>Perintah grup</span></div></div>
+          <div class="bot-info-description"><h4>Yang bisa dilakukan</h4><p>Menjalankan katalog tools, perintah AI dan utilitas chat, serta fitur pengelolaan grup seperti sambutan, anti-link, anti-spam, polling, dan moderasi sesuai dukungan konektor.</p><h4>Cara pemasangan</h4><ol><li>Masuk ke Konfigurasi Bot WhatsApp.</li><li>Masukkan nomor WhatsApp milik sendiri dengan kode negara, tanpa tanda plus atau spasi.</li><li>Pilih Minta kode angka atau Gunakan QR.</li><li>Di WhatsApp buka Perangkat tertaut, pilih Tautkan perangkat, lalu masukkan kode atau pindai QR.</li><li>Tunggu status TERHUBUNG, kemudian kirim <code>.menu</code> dari chat untuk melihat menu bot.</li></ol><p class="bot-info-note">Koneksi menggunakan Baileys, library komunitas yang bukan layanan resmi WhatsApp. Sesi dapat terputus saat server tidur atau restart, terutama pada hosting tanpa penyimpanan persisten.</p></div>
+          <a class="btn bot-info-action" href="#platformHub" data-open-platform="whatsapp">Buka konfigurasi WhatsApp</a>
+        </article>
+        <article class="bot-info-detail hidden" id="botInfoTelegram" data-bot-info-panel="telegram" role="tabpanel">
+          <div class="bot-info-detail-head"><div><p class="eyebrow">PLATFORM 03 / TELEGRAM</p><h3>Bot Telegram</h3><p>Bot Telegram yang berjalan menggunakan token dari BotFather dan Telegram Bot API.</p></div><div class="bot-info-count"><strong>450</strong><span>PERINTAH</span></div></div>
+          <div class="bot-info-facts"><div><strong>401</strong><span>Tools katalog</span></div><div><strong>8</strong><span>Menu kategori</span></div><div><strong>25</strong><span>Perintah grup</span></div></div>
+          <div class="bot-info-description"><h4>Yang bisa dilakukan</h4><p>Menjalankan tools katalog, AI, utilitas chat, dan fitur grup Telegram seperti sambutan, anti-link, polling, mute/unmute, serta pin pesan sesuai izin bot.</p><h4>Cara pemasangan</h4><ol><li>Buka Telegram dan cari akun resmi <strong>@BotFather</strong>.</li><li>Kirim <code>/newbot</code>, ikuti petunjuk, lalu salin token bot yang diberikan.</li><li>Masuk ke Konfigurasi Bot Telegram dan tempel token pada kolom token bot.</li><li>Tekan Periksa token, lalu Simpan dan aktifkan Telegram.</li><li>Buka chat bot yang dibuat dan tekan Start. Kirim <code>.menu</code> untuk mulai memakai bot.</li></ol><p class="bot-info-note">Token Telegram memberi kendali atas bot. Simpan secara privat dan jangan masukkan ke repository publik. Pada Render Free, proses dapat tidur sehingga bot tidak dijamin aktif 24 jam.</p></div>
+          <a class="btn bot-info-action" href="#platformHub" data-open-platform="telegram">Buka konfigurasi Telegram</a>
+        </article>
       </section>
 
       <div class="metric-grid admin-overview-grid" id="metrics">
@@ -305,6 +323,6 @@
   </main>
   <script src="/admin-info.js" defer></script>
   <script src="/reveal.js" defer></script>
-  <script src="/admin.js?v=20261205-js-syntax-fix" defer></script>
+  <script src="/admin.js?v=20261205-bot-guide-1" defer></script>
 </body>
 </html>
