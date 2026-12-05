@@ -124,8 +124,9 @@
 .admin-command-intro h2{margin:0;color:#eef7ff;font:700 clamp(22px,3vw,31px)/1.1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em}
 .admin-command-intro h2 span{color:#65baff}
 .admin-command-intro>p:last-child{max-width:540px;color:#8da6bf;font-size:12px;line-height:1.8;margin:12px 0 0}
-.admin-command-links{display:grid;gap:8px}
-.admin-command-link{display:grid;grid-template-columns:36px minmax(0,1fr) 14px;gap:10px;align-items:center;padding:11px 12px;border:1px solid #25425e;border-radius:9px;background:#0b1a2a;color:#eaf5ff;text-decoration:none;transition:border-color .18s,transform .18s}
+.admin-command-links{display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;min-width:0}
+.admin-command-link{display:grid!important;grid-template-columns:36px minmax(0,1fr) 14px;gap:10px;align-items:center;min-width:0;width:100%;box-sizing:border-box;padding:12px;border:1px solid #25425e;border-radius:9px;background:#0b1a2a;color:#eaf5ff;text-decoration:none;white-space:normal;overflow-wrap:anywhere;transition:border-color .18s,transform .18s}
+.admin-command-link>span:nth-child(2){min-width:0;display:block}.admin-command-link strong{display:block;line-height:1.45}.admin-command-link small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
 .admin-command-link:hover{border-color:#4289bd;transform:translateY(-1px)}
 .admin-command-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid #2e5d83;border-radius:8px;color:#78c5ff;font-size:10px;font-weight:800}
 .admin-command-link strong,.admin-command-link small{display:block}
