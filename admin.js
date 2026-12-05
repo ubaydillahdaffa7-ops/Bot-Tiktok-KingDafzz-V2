@@ -384,7 +384,7 @@ async function refreshState() {
     $('authDescription').textContent = 'Satu akun menyimpan pengaturan dan sesi bot milikmu sendiri.';
     $('authHint').textContent = 'Masukkan username dan password akun DAFZZ.';
     $('authSubmit').textContent = 'Masuk';
-    $('authModeToggle').textContent = 'Belum punya akun? Daftar';
+    $('authModeToggle').textContent = 'Daftar';
     $('authModeToggle').classList.remove('hidden');
     $('authOwnerToggle').classList.remove('hidden');
     $('authOwnerToggle').textContent = 'Masuk sebagai Owner';
@@ -464,7 +464,7 @@ $('authModeToggle').addEventListener('click', () => {
     ? 'Buat username unik 3–24 karakter. Tidak perlu email atau verifikasi email.'
     : 'Masukkan username dan password akun DAFZZ.';
   $('authSubmit').textContent = authMode === 'signup' ? 'Daftar akun' : 'Masuk';
-  $('authModeToggle').textContent = authMode === 'signup' ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar';
+  $('authModeToggle').textContent = authMode === 'signup' ? 'Login' : 'Daftar';
   $('adminPassword').setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
   $('authStatus').textContent = '';
 });
