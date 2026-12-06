@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'dafzz-tools-v18';
+const CACHE_NAME = 'dafzz-tools-v19';
 const CORE_FILES = [
   './',
   './index.html',
