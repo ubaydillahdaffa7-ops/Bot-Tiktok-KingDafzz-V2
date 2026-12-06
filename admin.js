@@ -188,11 +188,15 @@ function renderTelegramStatus(status) {
 
 function renderWhatsAppStatus(status) {
   if (!status) return;
-  const label = status.connected ? 'TERHUBUNG' : status.status === 'waiting-for-link' ? 'MENUNGGU TAUTAN' : ['starting','trying','connecting'].includes(status.status) ? 'SEDANG DIPROSES' : status.enabled ? 'MENYAMBUNG' : 'BELUM DITAUTKAN';
-  setPill('whatsappStatus', label, status.connected ? 'good' : status.lastError ? 'bad' : 'wait');
+  const inProgress = ['starting', 'trying', 'connecting', 'switching-engine'].includes(status.status)
+    || ['starting', 'switching-engine'].includes(status.job?.status);
+  const label = status.connected ? 'TERHUBUNG' : status.status === 'waiting-for-link' ? 'MENUNGGU TAUTAN'
+    : inProgress ? 'MENCOBA MESIN CADANGAN' : status.enabled ? 'MENYAMBUNG' : 'BELUM DITAUTKAN';
+  setPill('whatsappStatus', label, status.connected ? 'good' : status.lastError && !inProgress ? 'bad' : 'wait');
   const whatsappNote = $('whatsappNote');
   if (whatsappNote) whatsappNote.textContent = status.connected
     ? 'Sesi WhatsApp aktif. Bot siap menerima pesan pribadi.'
+    : inProgress ? (status.lastError ? 'Percobaan sebelumnya gagal: ' + status.lastError + '. Sedang beralih ke mesin berikutnya…' : 'Server sedang mencoba mesin WhatsApp berikutnya…')
     : status.lastError || (status.status === 'waiting-for-link' ? 'Selesaikan tautan pada aplikasi WhatsApp di ponsel.' : 'Belum ada sesi WhatsApp yang aktif.');
   const whatsappAccount = $('whatsappAccount');
   if (whatsappAccount) whatsappAccount.textContent = status.displayName || status.phoneNumber || (status.connected ? 'Akun tertaut' : 'Belum terdeteksi');
@@ -591,10 +595,13 @@ async function startWhatsAppLinkMethod(method) {
     renderWhatsAppStatus(data.whatsapp);
     setStatus('whatsappFormStatus', method === 'qr' ? 'Permintaan diterima. QR sedang dibuat di server…' : 'Permintaan diterima. Kode teks sedang dibuat di server…');
     await refreshPlatformStates();
-    for (let attempt = 0; attempt < 30; attempt++) {
+    // Keep polling while the worker is switching engines. A single engine error
+    // is not terminal: the manager must be allowed to try every configured fallback.
+    for (let attempt = 0; attempt < 45; attempt++) {
       const current = await refreshPlatformStates().catch(() => null);
       const wa = current?.whatsapp || null;
-      if (wa?.qr || wa?.pairingCode || wa?.connected || wa?.lastError || wa?.status === 'error') break;
+      const terminalFailure = ['error', 'failed'].includes(wa?.status) || wa?.job?.status === 'failed';
+      if (wa?.qr || wa?.pairingCode || wa?.connected || wa?.status === 'waiting-for-link' || terminalFailure) break;
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
   } catch (error) {
