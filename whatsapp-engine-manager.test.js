@@ -123,3 +123,45 @@ test('adapter null session payload deletes only its own tenant-scoped session sl
     ['delete', 'tenant-delete-test', 'whatsapp:whatsapp-web.js:auth']
   ]);
 });
+
+
+test('duplicate disconnect events trigger only one failover and never start two engines together', async () => {
+  const calls = [];
+  let emitPrimary;
+  let releaseBackup;
+  let backupStarted = 0;
+  let primaryStopped = false;
+  let backupFinished = false;
+  const manager = createWhatsAppEngineManager({
+    tenantId: 'tenant-dedupe',
+    loadSession: async (_tenant, key) => ({ key }),
+    saveSession: async () => {}
+  });
+  manager.register('baileys', {
+    start: async options => { emitPrimary = options.onEngineEvent; return { pending: true }; },
+    stop: async () => { primaryStopped = true; calls.push('stop:baileys'); }
+  });
+  manager.register('whatsapp-web.js', {
+    start: async () => {
+      assert.equal(primaryStopped, true);
+      backupStarted += 1;
+      calls.push('start:webjs');
+      await new Promise(resolve => { releaseBackup = resolve; });
+      backupFinished = true;
+      return { pending: true };
+    },
+    stop: async () => calls.push('stop:webjs')
+  });
+
+  await manager.connect();
+  emitPrimary({ type: 'disconnected', reason: 'network-lost' });
+  emitPrimary({ type: 'disconnected', reason: 'duplicate-network-lost' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(backupStarted, 1);
+  assert.equal(backupFinished, false);
+  releaseBackup();
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.equal(backupStarted, 1);
+  assert.equal(manager.getStatus().activeEngine, 'whatsapp-web.js');
+  assert.deepEqual(calls, ['stop:baileys', 'start:webjs']);
+});
