@@ -39,7 +39,7 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 ## Stage 5 — durable token storage (partial)
 - WPPConnect now receives a custom `tokenStore` backed by the manager's `loadSession` / `saveSession` callbacks. The existing tenant store encrypts each `dafzz_platform_sessions.encrypted_payload` value with AES-256-GCM using the server-only `DAFZZ_ENCRYPTION_KEY`; ownership is scoped to the authenticated tenant.
 - WPPConnect token updates are serialized before persistence, and the adapter can restore the previously saved token object on startup. Its logout path removes only its own engine-specific slot/profile.
-- Added a mocked test for restoring a saved WPPConnect token and persisting a changed token through the store callback. CI run #67 is in progress; do not count this stage as verified until it passes.
+- Added a mocked test for restoring a saved WPPConnect token and persisting a changed token through the store callback. GitHub Actions run #67 completed successfully: all 18 tests passed (0 failed), including the WPPConnect token restore/persist callback test. This validates the custom store contract with a mock, not a live WPPConnect browser session.
 - `whatsapp-web.js` RemoteAuth still needs a custom remote-store implementation and archive round-trip test. LocalAuth alone is not suitable for ephemeral Render storage.
 - open-wa docs explicitly say multi-device session data is not portable between process instances; do not promise cloud restore for MD accounts. A safe restore strategy for the supported account mode must be verified before enabling that adapter.
 
