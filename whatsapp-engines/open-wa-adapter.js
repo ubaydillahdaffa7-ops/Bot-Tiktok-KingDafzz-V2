@@ -6,14 +6,15 @@ export function createOpenWaAdapter({
   dataDir,
   loadDependencies = async () => {
     const module = await import('@open-wa/wa-automate');
-    return { create: module.create, ev: module.ev };
+    const qrcode = await import('qrcode');
+    return { create: module.create, ev: module.ev, QRCode: qrcode.default || qrcode };
   },
   onMessages = () => {},
   onStateChange = () => {},
   onError = () => {}
 } = {}) {
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk open-wa.');
-  let client = null, startPromise = null, generation = 0, connected = false;
+  let client = null, startPromise = null, generation = 0, connected = false, cancelPending = null;
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
   let activeEvents = [];
   const publish = extra => onStateChange({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, ...extra });
@@ -36,12 +37,13 @@ export function createOpenWaAdapter({
       await fs.mkdir(profile, { recursive: true, mode: 0o700 });
       let resolvePending, settled = false;
       const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
+      cancelPending = () => resolvePending({ cancelled: true });
       const listen = (name, handler) => { deps.ev.on(name, handler); activeEvents.push([name, handler]); };
       listen('launch.auth.qr.generated', async event => {
         if (myGeneration !== generation || event?.sessionId && event.sessionId !== sessionId) return;
         try {
-          const qrcode = await import('qrcode');
-          qr = await (qrcode.default || qrcode).toDataURL(String(event?.details?.qr || event?.qr || ''));
+          if (!deps.QRCode?.toDataURL) throw new Error('QR encoder tidak tersedia.');
+          qr = await deps.QRCode.toDataURL(String(event?.details?.qr || event?.qr || ''));
           status = 'waiting-for-link'; publish();
           resolvePending({ connected: false, pending: true, engine: 'open-wa', qr });
         } catch (error) { onError(error, 'qr'); }
@@ -64,13 +66,15 @@ export function createOpenWaAdapter({
       resultPromise.catch(error => {
         if (myGeneration !== generation) return;
         lastError = error?.message || 'open-wa gagal dimulai.'; status = 'error'; publish();
-        resolvePending(Promise.reject(error));
+        resolvePending({ error });
       });
       const first = await Promise.race([
         resultPromise.then(value => ({ kind: 'client', value })),
         firstEvent.then(value => ({ kind: 'pending', value }))
       ]);
       if (myGeneration !== generation) throw new Error('Startup open-wa dibatalkan.');
+      if (first.kind === 'pending' && first.value?.error) throw first.value.error;
+      if (first.kind === 'pending' && first.value?.cancelled) throw new Error('Startup open-wa dibatalkan.');
       if (first.kind === 'pending') {
         resultPromise.then(value => {
           if (myGeneration !== generation) { value?.stop?.(); return; }
@@ -91,10 +95,10 @@ export function createOpenWaAdapter({
     return startPromise;
   }
   async function stop({ reason = 'manual' } = {}) {
-    ++generation; const current = client; client = null; connected = false;
+    ++generation; cancelPending?.(); cancelPending = null; const current = client; client = null; connected = false;
     try { await current?.stop?.(); } catch (error) { onError(error, 'stop'); }
     status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
-    if (startPromise) { await startPromise.catch(() => {}); startPromise = null; }
+    startPromise = null;
   }
   async function sendText(chatId, message) {
     if (!client || !connected) throw new Error('open-wa belum terhubung.');
