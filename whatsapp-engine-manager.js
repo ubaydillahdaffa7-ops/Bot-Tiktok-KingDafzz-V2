@@ -1,10 +1,14 @@
 const ENGINE_ORDER = Object.freeze(['baileys', 'whatsapp-web.js', 'wppconnect', 'open-wa']);
 
 export function createWhatsAppEngineManager({
-  tenantId, loadSession, saveSession, notifyOwner = async () => {}, onStateChange = () => {}
+  tenantId, loadSession, saveSession, deleteSession, notifyOwner = async () => {}, onStateChange = () => {}
 }) {
   if (!tenantId) throw new Error('tenantId wajib diisi.');
   if (typeof loadSession !== 'function' || typeof saveSession !== 'function') throw new Error('Penyimpanan sesi per mesin wajib disediakan.');
+
+  const removeSession = typeof deleteSession === 'function'
+    ? deleteSession
+    : ((_tenant, key) => saveSession(tenantId, key, null));
 
   const adapters = new Map();
   let active = null;
@@ -74,7 +78,9 @@ export function createWhatsAppEngineManager({
     try {
       result = await adapter.start({
         ...options, tenantId, session: session ?? null,
-        saveSession: payload => saveSession(tenantId, sessionKey, payload),
+        saveSession: payload => payload == null
+          ? removeSession(tenantId, sessionKey)
+          : saveSession(tenantId, sessionKey, payload),
         onEngineEvent: handleEngineEvent
       });
       if (!result || (result.connected !== true && result.pending !== true)) {
