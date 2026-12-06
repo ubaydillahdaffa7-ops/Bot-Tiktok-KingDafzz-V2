@@ -30,6 +30,7 @@ export function createBaileysAdapter({
   let qr = '';
   let pairingCode = '';
   let lastError = '';
+  let activeTenantId = '';
 
   function authDirectory(tenantId) {
     const tenantHash = crypto.createHash('sha256').update(String(tenantId)).digest('hex').slice(0, 24);
@@ -77,6 +78,7 @@ export function createBaileysAdapter({
     if (startPromise) return startPromise;
 
     const myGeneration = ++generation;
+    activeTenantId = String(tenantId);
     startPromise = (async () => {
       status = 'starting'; lastError = ''; qr = ''; pairingCode = ''; publish();
       const deps = await loadDependencies();
@@ -176,8 +178,16 @@ export function createBaileysAdapter({
     if (!socket || !connected) throw new Error('Baileys belum terhubung.');
     return socket.sendMessage(String(chatId), { text: String(message || '').slice(0, 3900) });
   }
+  async function clearSession() {
+    const tenantId = activeTenantId;
+    await stop({ reason: 'logout' });
+    if (tenantId) await fs.rm(authDirectory(tenantId), { recursive: true, force: true });
+    activeTenantId = '';
+    status = 'logged-out'; qr = ''; pairingCode = ''; connected = false; publish();
+  }
+
   return {
-    start, stop, sendText,
+    start, stop, sendText, clearSession,
     getStatus: () => ({ engine: 'baileys', connected, status, qr, pairingCode, lastError, running: Boolean(socket) })
   };
 }
