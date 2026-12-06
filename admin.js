@@ -195,30 +195,34 @@ function renderWhatsAppStatus(status) {
     : status.lastError || (status.status === 'waiting-for-link' ? 'Selesaikan tautan pada aplikasi WhatsApp di ponsel.' : 'Belum ada sesi WhatsApp yang aktif.');
   const whatsappAccount = $('whatsappAccount');
   if (whatsappAccount) whatsappAccount.textContent = status.displayName || status.phoneNumber || (status.connected ? 'Akun tertaut' : 'Belum terdeteksi');
-  if (status.pairingCode) {
+  const mode = window.whatsappLinkMode || '';
+  const showText = mode === 'text';
+  const showQr = mode === 'qr';
+  if (showText) {
     show('whatsappPairResult');
-    const rawCode = String(status.pairingCode).replace(/[^A-Z0-9]/gi, '').toUpperCase();
-    $('whatsappPairCode').textContent = rawCode.length === 8 ? `${rawCode.slice(0, 4)}-${rawCode.slice(4)}` : rawCode;
-    $('whatsappPairCode').dataset.rawCode = rawCode;
-    $('copyWhatsAppCodeBtn').classList.remove('hidden');
-    $('whatsappPairHint').textContent = 'Masukkan kode angka ini di WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon.';
-  } else if (window.whatsappPairingRequested) {
+    if (status.pairingCode) {
+      const rawCode = String(status.pairingCode).replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      $('whatsappPairCode').textContent = rawCode.length === 8 ? `${rawCode.slice(0, 4)}-${rawCode.slice(4)}` : rawCode;
+      $('whatsappPairCode').dataset.rawCode = rawCode;
+      $('copyWhatsAppCodeBtn').classList.remove('hidden');
+      $('whatsappPairHint').textContent = 'Masukkan kode ini di WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon.';
+    } else {
+      $('whatsappPairCode').textContent = status.lastError ? 'Kode teks gagal dibuat' : 'Menunggu kode teks…';
+      $('whatsappPairCode').dataset.rawCode = '';
+      $('copyWhatsAppCodeBtn').classList.add('hidden');
+      $('whatsappPairHint').textContent = status.lastError || 'Server sedang menyiapkan kode teks. Tekan Status untuk memeriksa lagi.';
+    }
+  } else if (showQr) {
     show('whatsappPairResult');
-    $('whatsappPairCode').textContent = status.lastError ? 'Kode pairing gagal dibuat' : 'Menunggu kode pairing…';
+    $('whatsappPairCode').textContent = 'Mode QR dipilih';
     $('whatsappPairCode').dataset.rawCode = '';
     $('copyWhatsAppCodeBtn').classList.add('hidden');
-    $('whatsappPairHint').textContent = status.lastError || 'Sedang menunggu server WhatsApp menyiapkan kode angka.';
-  } else if (status.qr) {
-    show('whatsappPairResult');
-    $('whatsappPairCode').textContent = 'Mode QR aktif';
-    $('whatsappPairCode').dataset.rawCode = '';
-    $('copyWhatsAppCodeBtn').classList.add('hidden');
-    $('whatsappPairHint').textContent = 'Pindai QR atau ketuk gambar untuk memperbesar.';
+    $('whatsappPairHint').textContent = status.qr ? 'Pindai QR ini melalui menu Perangkat tertaut di WhatsApp.' : (status.lastError || 'QR sedang disiapkan. Tekan Status untuk memeriksa lagi.');
   } else {
     hide('whatsappPairResult');
     $('copyWhatsAppCodeBtn').classList.add('hidden');
   }
-  if (status.qr) {
+  if (showQr && status.qr) {
     $('whatsappQr').src = status.qr;
     show('whatsappQr');
   } else {
@@ -226,7 +230,6 @@ function renderWhatsAppStatus(status) {
     hide('whatsappQr');
   }
 }
-
 async function loadOverview() {
   const data = await api('/api/admin/overview');
   const overview = data.adminMetrics || {};
@@ -566,6 +569,35 @@ $('testTelegramBtn').addEventListener('click', async () => {
   } catch (error) { setStatus('telegramFormStatus', error.message, true); }
 });
 
+function closeWhatsAppMethodPicker() { hide('waMethodBackdrop'); }
+function openWhatsAppMethodPicker() { show('waMethodBackdrop'); $('chooseWaQr').focus(); }
+async function startWhatsAppLinkMethod(method) {
+  closeWhatsAppMethodPicker();
+  const phoneNumber = $('whatsappPhoneNumber').value.trim();
+  window.whatsappPairingRequested = method === 'text';
+  window.whatsappLinkMode = method;
+  show('whatsappPairResult');
+  $('whatsappPairCode').textContent = method === 'text' ? 'Menyiapkan kode teks…' : 'Mode QR dipilih';
+  $('whatsappPairCode').dataset.rawCode = '';
+  $('copyWhatsAppCodeBtn').classList.add('hidden');
+  $('whatsappQr').removeAttribute('src');
+  hide('whatsappQr');
+  setStatus('whatsappFormStatus', method === 'qr' ? 'Menyiapkan sesi QR WhatsApp…' : 'Menyiapkan kode teks WhatsApp…');
+  try {
+    const endpoint = method === 'qr' ? '/api/admin/platforms/whatsapp/qr' : '/api/admin/platforms/whatsapp/pair';
+    const body = method === 'qr' ? { riskAcknowledged: true } : { phoneNumber, riskAcknowledged: true };
+    const data = await api(endpoint, { method: 'POST', body: JSON.stringify(body) });
+    renderWhatsAppStatus(data.whatsapp);
+    setStatus('whatsappFormStatus', method === 'qr' ? 'Sesi QR dimulai. Tekan Status jika QR belum muncul.' : 'Permintaan kode teks dikirim. Tekan Status jika kode belum muncul.');
+    await refreshPlatformStates();
+  } catch (error) {
+    setStatus('whatsappFormStatus', error.message, true);
+    $('whatsappPairCode').textContent = method === 'text' ? 'Kode teks gagal dibuat' : 'Sesi QR gagal dimulai';
+    $('whatsappPairCode').dataset.rawCode = '';
+    $('copyWhatsAppCodeBtn').classList.add('hidden');
+    await refreshPlatformStates().catch(() => {});
+  }
+}
 $('pairWhatsAppBtn').addEventListener('click', () => {
   const phoneNumber = $('whatsappPhoneNumber').value.trim();
   if (!phoneNumber) {
@@ -573,25 +605,13 @@ $('pairWhatsAppBtn').addEventListener('click', () => {
     $('whatsappPhoneNumber').focus();
     return;
   }
-  openRiskGate('WhatsApp', async () => {
-    setStatus('whatsappFormStatus', 'Menyiapkan kode tautan WhatsApp...');
-    try {
-      window.whatsappPairingRequested = true;
-    show('whatsappPairResult');
-    $('whatsappPairCode').textContent = 'Menyiapkan kode pairing…';
-    $('whatsappPairCode').dataset.rawCode = '';
-    $('copyWhatsAppCodeBtn').classList.add('hidden');
-    const data = await api('/api/admin/platforms/whatsapp/pair', {
-        method: 'POST',
-        body: JSON.stringify({ phoneNumber, riskAcknowledged: true })
-      });
-      renderWhatsAppStatus(data.whatsapp);
-      if (!data.whatsapp.pairingCode) throw new Error('Server tidak mengirim kode pairing angka.');
-      setStatus('whatsappFormStatus', 'Kode teks berhasil dibuat. QR akan ditampilkan juga jika dikirim oleh sesi WhatsApp.');
-      await refreshPlatformStates();
-    } catch (error) { setStatus('whatsappFormStatus', error.message, true); $('whatsappPairCode').textContent = 'Kode pairing gagal dibuat'; $('whatsappPairCode').dataset.rawCode = ''; $('copyWhatsAppCodeBtn').classList.add('hidden'); await refreshPlatformStates().catch(() => {}); }
-  });
+  openRiskGate('WhatsApp', openWhatsAppMethodPicker);
 });
+$('chooseWaQr').addEventListener('click', () => startWhatsAppLinkMethod('qr'));
+$('chooseWaText').addEventListener('click', () => startWhatsAppLinkMethod('text'));
+$('closeWaMethod').addEventListener('click', closeWhatsAppMethodPicker);
+$('waMethodBackdrop').addEventListener('click', event => { if (event.target === $('waMethodBackdrop')) closeWhatsAppMethodPicker(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('waMethodBackdrop').classList.contains('hidden')) closeWhatsAppMethodPicker(); });
 
 async function copyWhatsAppPairingCode() {
   const code = $('whatsappPairCode').dataset.rawCode || '';
