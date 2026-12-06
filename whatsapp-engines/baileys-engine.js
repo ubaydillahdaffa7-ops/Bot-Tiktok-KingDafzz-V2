@@ -19,7 +19,8 @@ export function createTenantBaileysEngine({
   handleGroupMessageFn,
   groupMemberNoticeFn,
   loadSession,
-  saveSession
+  saveSession,
+  deleteSession
 } = {}) {
   if (!context?.userId) throw new Error('Konteks akun diperlukan untuk mesin WhatsApp tenant.');
   const tenantId = String(context.userId);
@@ -33,6 +34,7 @@ export function createTenantBaileysEngine({
     saveSession: saveSession || ((_tenant, key, payload) => savePlatformSession(
       context, 'whatsapp', key, payload, { engine: 'baileys', updatedAt: new Date().toISOString() }
     )),
+    deleteSession: deleteSession || ((_tenant, key) => deletePlatformSession(context, 'whatsapp', key)),
     notifyOwner,
     onStateChange
   });
