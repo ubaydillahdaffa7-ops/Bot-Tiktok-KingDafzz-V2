@@ -6,6 +6,7 @@ on:
     paths:
       - 'whatsapp-engine-manager.js'
       - 'whatsapp-engine-manager.test.js'
+      - 'connectors.js'
       - 'whatsapp-engines/**'
       - '.github/workflows/whatsapp-engine-stage2.yml'
   push:
@@ -31,5 +32,7 @@ jobs:
           node --check whatsapp-engines/baileys-adapter.js
           node --check whatsapp-engines/baileys-handler-bridge.js
           node --check whatsapp-engines/baileys-engine.js
+          node --check whatsapp-engines/tenant-runtime.js
+          node --check connectors.js
       - name: Unit tests
-        run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js whatsapp-engines/baileys-engine.test.js
+        run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js whatsapp-engines/baileys-engine.test.js whatsapp-engines/tenant-runtime.test.js
