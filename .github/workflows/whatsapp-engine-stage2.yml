@@ -30,5 +30,6 @@ jobs:
           node --check whatsapp-engine-manager.js
           node --check whatsapp-engines/baileys-adapter.js
           node --check whatsapp-engines/baileys-handler-bridge.js
+          node --check whatsapp-engines/baileys-engine.js
       - name: Unit tests
-        run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js
+        run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js whatsapp-engines/baileys-engine.test.js
