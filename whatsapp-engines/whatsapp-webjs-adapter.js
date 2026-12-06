@@ -7,7 +7,8 @@ export function createWhatsAppWebJsAdapter({
   loadDependencies = async () => {
     const module = await import('whatsapp-web.js');
     const qrcode = await import('qrcode');
-    return { Client: module.Client, RemoteAuth: module.RemoteAuth, QRCode: qrcode.default || qrcode };
+    const webjs = module.default || module;
+    return { Client: module.Client || webjs.Client, RemoteAuth: module.RemoteAuth || webjs.RemoteAuth, QRCode: qrcode.default || qrcode };
   },
   onMessages = () => {},
   onStateChange = () => {},
