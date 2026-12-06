@@ -70,3 +70,31 @@ test('manual disconnect stops the only active engine and clears manager state', 
   assert.equal(manager.getStatus().status, 'idle');
   assert.equal(manager.getStatus().activeEngine, null);
 });
+
+
+test('Owner is notified only after the replacement engine confirms connection', async () => {
+  let notifyCount = 0;
+  let backupEvent;
+  const manager = createWhatsAppEngineManager({
+    tenantId: 'tenant-notify',
+    loadSession: async () => null,
+    saveSession: async () => {},
+    notifyOwner: async () => { notifyCount += 1; }
+  });
+  manager.register('baileys', {
+    start: async options => { options.onEngineEvent({ type: 'disconnected', reason: 'test' }); return { pending: true }; },
+    stop: async () => {}
+  });
+  manager.register('whatsapp-web.js', {
+    start: async options => { backupEvent = options.onEngineEvent; return { pending: true, connected: false }; },
+    stop: async () => {}
+  });
+  await manager.connect();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(manager.getStatus().status, 'waiting-for-link');
+  assert.equal(notifyCount, 0);
+  backupEvent({ type: 'connected' });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(manager.getStatus().status, 'connected');
+  assert.equal(notifyCount, 1);
+});
