@@ -37,7 +37,7 @@ export function createWhatsAppEngineManager({
     finally { publish({ activeEngine: null, status: 'stopped' }); }
   }
 
-  async function tryEngine(id, options, attemptGeneration) {
+  async function tryEngine(id, options, attemptGeneration, failoverFrom = null) {
     const adapter = adapters.get(id);
     if (!adapter) throw new Error(`Adapter ${id} belum dipasang atau belum lulus uji.`);
     await stopActive('failover');
@@ -46,11 +46,21 @@ export function createWhatsAppEngineManager({
     const sessionKey = `whatsapp:${id}:auth`;
     const session = await loadSession(tenantId, sessionKey);
     const queuedEvents = [];
+    let ownerNotified = false;
+    const notifyFailoverOwner = async () => {
+      if (!failoverFrom || ownerNotified) return;
+      ownerNotified = true;
+      await notifyOwner({
+        tenantId, event: 'whatsapp_engine_failover', from: failoverFrom, to: id,
+        message: `WhatsApp berhasil berpindah dari ${failoverFrom} ke ${id}.`
+      });
+    };
     const handleEngineEvent = event => {
       if (attemptGeneration !== generation) return;
       if (!active || active.id !== id) { queuedEvents.push(event); return; }
       if (event?.type === 'connected') {
         publish({ status: 'connected', activeEngine: id, lastError: '' });
+        notifyFailoverOwner().catch(error => publish({ lastError: error?.message || 'Notifikasi Owner gagal dikirim.' }));
       } else if (event?.type === 'disconnected') {
         publish({ status: 'reconnecting', activeEngine: id, lastError: String(event.reason || 'Koneksi mesin terputus.') });
         failover(event.reason || 'connection-lost', options).catch(error => {
@@ -82,6 +92,7 @@ export function createWhatsAppEngineManager({
     active = { id, adapter };
     publish({ status: result.connected ? 'connected' : 'waiting-for-link', activeEngine: id, lastError: '' });
     for (const event of queuedEvents) handleEngineEvent(event);
+    if (result.connected === true) await notifyFailoverOwner();
     return { engine: id, ...result };
   }
 
@@ -98,13 +109,9 @@ export function createWhatsAppEngineManager({
           continue;
         }
         try {
-          const result = await tryEngine(id, options, attemptGeneration);
+          const result = await tryEngine(id, options, attemptGeneration, fromEngine && id !== fromEngine ? fromEngine : null);
           attempts.push({ engine: id, ok: true });
           publish({ attempts: [...attempts] });
-          if (fromEngine && id !== fromEngine) await notifyOwner({
-            tenantId, event: 'whatsapp_engine_failover', from: fromEngine, to: id,
-            message: `WhatsApp berpindah dari ${fromEngine} ke ${id}.`
-          });
           return { ...result, attempts: [...attempts] };
         } catch (error) {
           attempts.push({ engine: id, ok: false, reason: String(error?.message || 'Koneksi gagal').slice(0, 240) });
@@ -127,12 +134,8 @@ export function createWhatsAppEngineManager({
         continue;
       }
       try {
-        const result = await tryEngine(id, options, attemptGeneration);
+        const result = await tryEngine(id, options, attemptGeneration, failedEngine);
         attempts.push({ engine: id, ok: true });
-        await notifyOwner({
-          tenantId, event: 'whatsapp_engine_failover', from: failedEngine, to: id,
-          message: `Mesin ${failedEngine} gagal; WhatsApp berhasil berpindah ke ${id}.`
-        });
         publish({ attempts: [...attempts] });
         return { ...result, attempts: [...attempts] };
       } catch (error) {
