@@ -569,12 +569,12 @@ $('testTelegramBtn').addEventListener('click', async () => {
 $('pairWhatsAppBtn').addEventListener('click', () => {
   const phoneNumber = $('whatsappPhoneNumber').value.trim();
   if (!phoneNumber) {
-    setStatus('whatsappFormStatus', 'Masukkan nomor WhatsApp dengan kode negara untuk meminta kode angka.', true);
+    setStatus('whatsappFormStatus', 'Masukkan nomor WhatsApp dengan kode negara sebelum menekan Commit.', true);
     $('whatsappPhoneNumber').focus();
     return;
   }
   openRiskGate('WhatsApp', async () => {
-    setStatus('whatsappFormStatus', 'Meminta kode angka WhatsApp...');
+    setStatus('whatsappFormStatus', 'Menyiapkan kode tautan WhatsApp...');
     try {
       window.whatsappPairingRequested = true;
     show('whatsappPairResult');
@@ -587,24 +587,9 @@ $('pairWhatsAppBtn').addEventListener('click', () => {
       });
       renderWhatsAppStatus(data.whatsapp);
       if (!data.whatsapp.pairingCode) throw new Error('Server tidak mengirim kode pairing angka.');
-      setStatus('whatsappFormStatus', 'Kode pairing berhasil dibuat. Ketuk Salin atau masukkan kode di WhatsApp.');
+      setStatus('whatsappFormStatus', 'Kode teks berhasil dibuat. QR akan ditampilkan juga jika dikirim oleh sesi WhatsApp.');
       await refreshPlatformStates();
     } catch (error) { setStatus('whatsappFormStatus', error.message, true); $('whatsappPairCode').textContent = 'Kode pairing gagal dibuat'; $('whatsappPairCode').dataset.rawCode = ''; $('copyWhatsAppCodeBtn').classList.add('hidden'); await refreshPlatformStates().catch(() => {}); }
-  });
-});
-
-$('qrWhatsAppBtn').addEventListener('click', () => {
-  openRiskGate('WhatsApp QR', async () => {
-    setStatus('whatsappFormStatus', 'Menyiapkan QR WhatsApp...');
-    try {
-      const data = await api('/api/admin/platforms/whatsapp/qr', {
-        method: 'POST',
-        body: JSON.stringify({ riskAcknowledged: true })
-      });
-      renderWhatsAppStatus(data.whatsapp);
-      setStatus('whatsappFormStatus', data.whatsapp.qr ? 'QR siap. Ketuk gambar QR untuk memperbesar.' : 'QR sedang dibuat. Tekan Perbarui status sebentar lagi.');
-      await refreshPlatformStates();
-    } catch (error) { setStatus('whatsappFormStatus', error.message, true); }
   });
 });
 
@@ -650,8 +635,8 @@ document.addEventListener('keydown', event => {
 });
 
 $('refreshWhatsAppBtn').addEventListener('click', async () => {
-  setStatus('whatsappFormStatus', 'Memeriksa status WhatsApp...');
-  try { await refreshPlatformStates(); setStatus('whatsappFormStatus', 'Status WhatsApp diperbarui.'); }
+  setStatus('whatsappFormStatus', 'Memeriksa status koneksi WhatsApp...');
+  try { await refreshPlatformStates(); setStatus('whatsappFormStatus', 'Status koneksi WhatsApp diperbarui.'); }
   catch (error) { setStatus('whatsappFormStatus', error.message, true); }
 });
 
