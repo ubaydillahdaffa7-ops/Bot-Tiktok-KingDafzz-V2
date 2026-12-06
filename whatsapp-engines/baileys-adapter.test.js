@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { createBaileysAdapter } from './baileys-adapter.js';
 
@@ -131,5 +132,30 @@ test('session snapshots include and restore JSON auth files', async () => {
       saveSession: async () => {}
     });
     await second.stop();
+  } finally { await rm(dataDir, { recursive: true, force: true }); }
+});
+
+
+test('managed logout removes only its isolated auth directory, not legacy auth', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'dafzz-wa-logout-'));
+  const tenantId = 'tenant-logout-isolation';
+  const legacyFile = path.join(dataDir, 'whatsapp-auth', 'legacy', 'creds.json');
+  const tenantHash = crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 24);
+  const managedDir = path.join(dataDir, 'whatsapp-engine-sessions', 'baileys', tenantHash);
+  await mkdir(path.dirname(legacyFile), { recursive: true });
+  await writeFile(legacyFile, 'legacy-session', 'utf8');
+  const adapter = createBaileysAdapter({
+    dataDir,
+    loadDependencies: async () => ({
+      useMultiFileAuthState: async () => ({ state: { creds: {} }, saveCreds: async () => {} }),
+      makeWASocket: () => ({ ev: new EventEmitter(), ws: { readyState: 1 }, end: () => {} })
+    })
+  });
+  try {
+    await adapter.start({ tenantId, saveSession: async () => {} });
+    await access(managedDir);
+    await adapter.clearSession();
+    await assert.rejects(access(managedDir));
+    assert.equal(await readFile(legacyFile, 'utf8'), 'legacy-session');
   } finally { await rm(dataDir, { recursive: true, force: true }); }
 });
