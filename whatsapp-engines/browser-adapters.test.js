@@ -43,16 +43,24 @@ test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async 
   assert.equal(adapter.getStatus().status, 'logged-out');
 });
 
-test('WPPConnect adapter returns pending QR and stop cancels an unfinished startup', async () => {
+test('WPPConnect adapter returns QR while client.start is pending and never reports connected early', async () => {
   let createOptions;
+  let finishStart;
+  let startCalled = false;
+  const fakeClient = {
+    start: () => {
+      startCalled = true;
+      setImmediate(() => createOptions.catchQR('data:image/png;base64,dummy'));
+      return new Promise(resolve => { finishStart = () => resolve(fakeClient); });
+    },
+    close: async () => {},
+    onMessage: () => {},
+    sendText: async () => ({ ok: true })
+  };
   const adapter = createWppConnectAdapter({
     dataDir: '/tmp/dafzz-wpp-test',
     loadDependencies: async () => ({
-      create: options => {
-        createOptions = options;
-        setImmediate(() => options.catchQR('data:image/png;base64,dummy'));
-        return new Promise(() => {});
-      }
+      create: options => { createOptions = options; return Promise.resolve(fakeClient); }
     })
   });
   let persisted = null;
@@ -62,14 +70,28 @@ test('WPPConnect adapter returns pending QR and stop cancels an unfinished start
     saveSession: async value => { persisted = value; }
   });
   const result = await starting;
+  assert.equal(startCalled, true);
   assert.equal(result.pending, true);
-  assert.match(result.qr, /^data:image\/png;base64,/);
-  assert.equal((await createOptions.tokenStore.getToken('dafzz-' + (await import('node:crypto')).default.createHash('sha256').update('wpp-test').digest('hex').slice(0, 20))).WABrowserId, 'restored-token');
+  assert.match(result.qr, /^data:image\\/png;base64,/);
+  assert.equal(adapter.getStatus().connected, false);
   const tokenName = (await createOptions.tokenStore.listTokens())[0];
+  assert.equal((await createOptions.tokenStore.getToken(tokenName)).WABrowserId, 'restored-token');
   assert.equal(await createOptions.tokenStore.setToken(tokenName, { WABrowserId: 'fresh-token' }), true);
   assert.equal(persisted.WABrowserId, 'fresh-token');
-  await adapter.stop();
+  finishStart();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(adapter.getStatus().connected, true);
   assert.equal(typeof createOptions.statusFind, 'function');
+  await adapter.stop();
+});
+
+test('WPPConnect adapter refuses readiness when client.start is missing', async () => {
+  const adapter = createWppConnectAdapter({
+    dataDir: '/tmp/dafzz-wpp-no-start',
+    loadDependencies: async () => ({ create: async () => ({ sendText: async () => {} }) })
+  });
+  await assert.rejects(() => adapter.start({ tenantId: 'wpp-no-start' }), /tanpa start/);
+  assert.equal(adapter.getStatus().connected, false);
 });
 
 test('open-wa adapter captures QR and removes its event listener on stop', async () => {
