@@ -54,3 +54,14 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 - Keep the feature flag off until all adapters and manual tests pass. Merge and deploy only after the complete failover path is verified.
 
 No automatic multi-engine failover is enabled in the live app by this branch. The three browser adapter modules remain isolated and unregistered until the remaining gates pass.
+
+
+## Stage 6 — Supabase persistence and deletion semantics
+- Inspected the live Supabase project without changing its schema or data. The project is ACTIVE_HEALTHY; all three DAFZZ tables have RLS enabled.
+- Verified the session-table policies restrict reads and writes to user_id = auth.uid(). anon has no table privileges; authenticated has the required CRUD privileges, with RLS still enforcing tenant ownership.
+- Confirmed the session table currently contains no rows. No existing session was modified or deleted.
+- Checked recent Postgres logs for session-table permission/RLS errors; none were returned in the inspected window.
+- Found and fixed a persistence edge case: browser adapters signal removal with saveSession(null), which previously could store an encrypted null payload instead of deleting the engine-specific row. The manager now routes null payloads through an explicit deleteSession(tenantId, sessionKey) callback; the tenant composition binds that callback to deletePlatformSession for the same authenticated user and engine key.
+- Added a regression test proving a null payload deletes only that tenant's engine-specific session slot, while non-null payloads still use the encrypted save callback.
+- GitHub Actions for the latest fix commit passed: WhatsApp adapter workflow run #91 (syntax checks + unit tests) and tenant isolation workflow run #77 (npm check + tenant isolation test). Both jobs completed successfully.
+- No SQL migration, table grant change, RLS change, key rotation, or production deploy was performed.
