@@ -40,8 +40,8 @@ export function createOpenWaAdapter({
       const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
       cancelPending = () => resolvePending({ cancelled: true });
       const listen = (name, handler) => { deps.ev.on(name, handler); activeEvents.push([name, handler]); };
-      listen('launch.auth.qr.generated', async event => {
-        if (myGeneration !== generation || event?.sessionId && event.sessionId !== sessionId) return;
+      listen('launch.auth.qr.generated', async (event, eventSession) => {
+        if (myGeneration !== generation || (eventSession || event?.sessionId) && (eventSession || event.sessionId) !== sessionId) return;
         try {
           if (!deps.QRCode?.toDataURL) throw new Error('QR encoder tidak tersedia.');
           qr = await deps.QRCode.toDataURL(String(event?.details?.qr || event?.qr || ''));
@@ -49,8 +49,8 @@ export function createOpenWaAdapter({
           resolvePending({ connected: false, pending: true, engine: 'open-wa', qr });
         } catch (error) { onError(error, 'qr'); }
       });
-      listen('launch.auth.linkCode.generated', event => {
-        if (myGeneration !== generation || event?.sessionId && event.sessionId !== sessionId) return;
+      listen('launch.auth.linkCode.generated', (event, eventSession) => {
+        if (myGeneration !== generation || (eventSession || event?.sessionId) && (eventSession || event.sessionId) !== sessionId) return;
         pairingCode = String(event?.details?.linkCode || event?.linkCode || '').toUpperCase();
         status = 'waiting-for-link'; publish();
         resolvePending({ connected: false, pending: true, engine: 'open-wa', pairingCode });
@@ -67,7 +67,8 @@ export function createOpenWaAdapter({
       resultPromise.catch(error => {
         if (myGeneration !== generation) return;
         lastError = error?.message || 'open-wa gagal dimulai.'; status = 'error'; publish();
-        resolvePending({ error });
+        if (settled) onEngineEvent({ type: 'disconnected', engine: 'open-wa', reason: lastError });
+        else resolvePending({ error });
       });
       const first = await Promise.race([
         resultPromise.then(value => ({ kind: 'client', value })),
