@@ -598,17 +598,17 @@ async function startWhatsAppLinkMethod(method) {
     await refreshPlatformStates().catch(() => {});
   }
 }
-$('pairWhatsAppBtn').addEventListener('click', () => {
-  const phoneNumber = $('whatsappPhoneNumber').value.trim();
-  if (!phoneNumber) {
-    setStatus('whatsappFormStatus', 'Masukkan nomor WhatsApp dengan kode negara sebelum menekan Commit.', true);
+$('pairWhatsAppBtn').addEventListener('click', openWhatsAppMethodPicker);
+$('chooseWaQr').addEventListener('click', () => openRiskGate('WhatsApp', () => startWhatsAppLinkMethod('qr')));
+$('chooseWaText').addEventListener('click', () => {
+  if (!$('whatsappPhoneNumber').value.trim()) {
+    closeWhatsAppMethodPicker();
+    setStatus('whatsappFormStatus', 'Masukkan nomor WhatsApp dengan kode negara untuk memakai kode teks.', true);
     $('whatsappPhoneNumber').focus();
     return;
   }
-  openRiskGate('WhatsApp', openWhatsAppMethodPicker);
+  openRiskGate('WhatsApp', () => startWhatsAppLinkMethod('text'));
 });
-$('chooseWaQr').addEventListener('click', () => startWhatsAppLinkMethod('qr'));
-$('chooseWaText').addEventListener('click', () => startWhatsAppLinkMethod('text'));
 $('closeWaMethod').addEventListener('click', closeWhatsAppMethodPicker);
 $('waMethodBackdrop').addEventListener('click', event => { if (event.target === $('waMethodBackdrop')) closeWhatsAppMethodPicker(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('waMethodBackdrop').classList.contains('hidden')) closeWhatsAppMethodPicker(); });
