@@ -1,0 +1,68 @@
+name: WhatsApp failover adapter checks
+# Stage 5: verify encrypted remote-session stores and isolated logout flows.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'whatsapp-engine-manager.js'
+      - 'whatsapp-engine-manager.test.js'
+      - 'connectors.js'
+      - 'whatsapp-engines/**'
+      - '.github/workflows/whatsapp-engine-stage2.yml'
+  push:
+    branches: [feature/whatsapp-engine-stage2-verified]
+    paths:
+      - 'whatsapp-engine-manager.js'
+      - 'whatsapp-engine-manager.test.js'
+      - 'connectors.js'
+      - 'whatsapp-engines/**'
+      - '.github/workflows/whatsapp-engine-stage2.yml'
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check whatsapp-engine-manager.js
+          node --check whatsapp-engines/baileys-adapter.js
+          node --check whatsapp-engines/baileys-handler-bridge.js
+          node --check whatsapp-engines/baileys-engine.js
+          node --check whatsapp-engines/tenant-runtime.js
+          node --check whatsapp-engines/whatsapp-webjs-adapter.js
+          node --check whatsapp-engines/wppconnect-adapter.js
+          node --check whatsapp-engines/open-wa-adapter.js
+          node --check connectors.js
+      - name: Unit tests
+        run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js whatsapp-engines/baileys-engine.test.js whatsapp-engines/tenant-runtime.test.js whatsapp-engines/browser-adapters.test.js
+      - name: Use Node 24 for current browser package API compatibility
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned browser adapter packages for API smoke test
+        run: npm install --no-save --ignore-scripts --package-lock=false whatsapp-web.js@1.34.8 @wppconnect-team/wppconnect@2.4.8 @open-wa/wa-automate@5.15.1 qrcode@1.5.4
+      - name: Verify real package entrypoints and required APIs
+        run: |
+          node --input-type=module <<'NODE'
+          const webjsModule = await import('whatsapp-web.js');
+          const webjs = webjsModule.default || webjsModule;
+          if (typeof webjs.Client !== 'function' || typeof webjs.RemoteAuth !== 'function' ||
+              typeof webjs.Client.prototype.requestPairingCode !== 'function') {
+            throw new Error('whatsapp-web.js package API mismatch');
+          }
+          const wpp = await import('@wppconnect-team/wppconnect');
+          const createWpp = wpp.create || wpp.default?.create;
+          if (typeof createWpp !== 'function') throw new Error('WPPConnect create() export missing');
+          const openwa = await import('@open-wa/wa-automate');
+          if (typeof openwa.create !== 'function' || !openwa.ev ||
+              typeof openwa.ev.on !== 'function' || typeof openwa.ev.off !== 'function') {
+            throw new Error('open-wa v5 create/event API mismatch');
+          }
+          console.log('Pinned package entrypoints and required APIs are available.');
+          NODE

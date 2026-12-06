@@ -5,6 +5,7 @@ import { handleExternalMessage, sendTikTokText } from './bot.js';
 import { handleGroupMessage, groupMemberNotice } from './group-manager.js';
 
 import { getTenantContext, getPlatformSession, savePlatformSession, deletePlatformSession } from './tenant-store.js';
+import { getTenantWhatsAppRuntime } from './whatsapp-engines/tenant-runtime.js';
 
 function tenantKey() {
   return String(getTenantContext()?.userId || 'legacy');
@@ -295,7 +296,35 @@ function normalizePhoneNumber(value) {
   return number;
 }
 
+
+function useManagedWhatsAppRuntime() {
+  return process.env.WHATSAPP_ENGINE_MANAGER_ENABLED === 'true' && Boolean(getTenantContext());
+}
+
+function managedWhatsAppStatus() {
+  const state = getTenantWhatsAppRuntime().getStatus();
+  const adapter = state.adapter || {};
+  return {
+    enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
+    connected: state.status === 'connected' && adapter.connected === true,
+    status: adapter.status || state.status || 'idle',
+    qr: adapter.qr || '',
+    pairingCode: adapter.pairingCode || '',
+    phoneNumber: adapter.phoneNumber || '',
+    displayName: adapter.displayName || '',
+    lastError: adapter.lastError || state.lastError || '',
+    sessionStored: Boolean(adapter.running),
+    engine: state.activeEngine || adapter.engine || null,
+    engineAttempts: state.attempts || []
+  };
+}
+
 export async function startWhatsApp(phoneNumber = '') {
+  if (useManagedWhatsAppRuntime()) {
+    const runtime = getTenantWhatsAppRuntime();
+    await runtime.connect(phoneNumber ? { phoneNumber: normalizePhoneNumber(phoneNumber) } : {});
+    return managedWhatsAppStatus();
+  }
   const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
   if (whatsappStartPromise.current) {
     if (!normalizedPhone) return whatsappStartPromise.current;
@@ -516,11 +545,18 @@ export async function startWhatsApp(phoneNumber = '') {
 }
 
 export async function sendWhatsAppText(chatId, text) {
+  if (useManagedWhatsAppRuntime()) return getTenantWhatsAppRuntime().sendText(chatId, text);
   if (!whatsappSocket.current || !whatsappState.connected) throw new Error('WhatsApp belum terhubung. Tautkan akun terlebih dahulu.');
   return whatsappSocket.current.sendMessage(String(chatId), { text: String(text || '').slice(0, 3900) });
 }
 
 export async function stopWhatsApp({ logout = false } = {}) {
+  if (useManagedWhatsAppRuntime()) {
+    const runtime = getTenantWhatsAppRuntime();
+    if (logout) await runtime.logout();
+    else await runtime.disconnect('manual');
+    return managedWhatsAppStatus();
+  }
   ++whatsappSocketGeneration.current;
   whatsappState.active = false;
   if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
@@ -548,6 +584,7 @@ export async function stopWhatsApp({ logout = false } = {}) {
 }
 
 export function getWhatsAppStatus() {
+  if (useManagedWhatsAppRuntime()) return managedWhatsAppStatus();
   return {
     enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
     connected: whatsappState.connected,
@@ -577,6 +614,10 @@ export async function startConfiguredConnectors() {
     });
   }
   if (settings.platforms?.whatsapp?.enabled) {
-    startWhatsApp().catch(error => console.warn('[whatsapp-start]', error?.message || error));
+    if (useManagedWhatsAppRuntime()) {
+      getTenantWhatsAppRuntime().ensureStarted().catch(error => console.warn('[whatsapp-managed-start]', error?.message || error));
+    } else {
+      startWhatsApp().catch(error => console.warn('[whatsapp-start]', error?.message || error));
+    }
   }
 }
