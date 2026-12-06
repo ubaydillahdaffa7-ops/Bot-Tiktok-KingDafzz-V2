@@ -108,7 +108,7 @@ export function createBaileysHandlerBridge({
         }
 
         if (!messageText) continue;
-        await handleExternalMessage({
+        await handleExternalMessageFn({
           platform: 'whatsapp',
           conversationId: jid,
           senderId: item.key?.participant || jid,
