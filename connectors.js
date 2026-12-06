@@ -296,7 +296,7 @@ async function whatsappWorkerRequest(route, body, method = 'POST') {
     method,
     headers: { Authorization: 'Bearer ' + secret, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(75000)
+    signal: AbortSignal.timeout(12000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server WhatsApp tidak dapat dihubungi (HTTP ' + response.status + ').');
@@ -312,7 +312,8 @@ function cacheWorkerStatus(payload) {
     pairingCode: state.pairingCode || '',
     phoneNumber: state.phoneNumber || '',
     displayName: state.displayName || '',
-    lastError: state.lastError || payload.lastError || '',
+    lastError: state.lastError || payload.lastError || payload.job?.error || '',
+    job: payload.job || null,
     sessionStored: Boolean(state.connected || state.status === 'waiting-for-link' || payload.activeEngine)
   };
   whatsappWorkerCache.set(whatsappWorkerTenantId(), mapped);
