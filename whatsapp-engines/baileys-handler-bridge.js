@@ -8,7 +8,12 @@ const textOf = message => message?.conversation
   || message?.documentMessage?.caption
   || '';
 
-export function createBaileysHandlerBridge({ sendText, onError = () => {} } = {}) {
+export function createBaileysHandlerBridge({
+  sendText, onError = () => {},
+  handleExternalMessageFn = handleExternalMessage,
+  handleGroupMessageFn = handleGroupMessage,
+  groupMemberNoticeFn = groupMemberNotice
+} = {}) {
   if (typeof sendText !== 'function') throw new Error('sendText wajib disediakan untuk bridge WhatsApp.');
 
   async function onGroupParticipantsUpdate(update, socket) {
@@ -16,7 +21,7 @@ export function createBaileysHandlerBridge({ sendText, onError = () => {} } = {}
     for (const participant of update.participants || []) {
       const joined = update.action === 'add';
       if (!joined && update.action !== 'remove') continue;
-      await groupMemberNotice({
+      await groupMemberNoticeFn({
         chatId: update.id,
         platform: 'whatsapp',
         user: String(participant).split('@')[0],
@@ -80,7 +85,7 @@ export function createBaileysHandlerBridge({ sendText, onError = () => {} } = {}
             return 'Aksi grup berhasil dikirim ke WhatsApp.';
           };
 
-          const handled = await handleGroupMessage({
+          const handled = await handleGroupMessageFn({
             platform: 'whatsapp', chatId: jid, text: messageText,
             senderId: participant, senderName: actor?.name || participant,
             isAdmin: Boolean(actor?.admin || actor?.isAdmin),
@@ -93,7 +98,7 @@ export function createBaileysHandlerBridge({ sendText, onError = () => {} } = {}
           });
           if (handled) continue;
           if (messageText.startsWith('.')) {
-            await handleExternalMessage({
+            await handleExternalMessageFn({
               platform: 'whatsapp', conversationId: jid, senderId: participant,
               messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`,
               text: messageText, messageType: 'text'
