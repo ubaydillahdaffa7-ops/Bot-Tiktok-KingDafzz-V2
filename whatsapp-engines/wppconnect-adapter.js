@@ -21,6 +21,7 @@ export function createWppConnectAdapter({
   async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk WPPConnect.');
     if (connected && client) return { connected: true, reused: true, engine: 'wppconnect' };
+    if (status === 'waiting-for-link') return { connected: false, pending: true, reused: true, engine: 'wppconnect', qr, pairingCode };
     if (startPromise) return startPromise;
     tenantId = String(id); const myGeneration = ++generation;
     status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish();
