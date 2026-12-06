@@ -1,0 +1,110 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export function createOpenWaAdapter({
+  dataDir,
+  loadDependencies = async () => {
+    const module = await import('@open-wa/wa-automate');
+    return { create: module.create, ev: module.ev };
+  },
+  onMessages = () => {},
+  onStateChange = () => {},
+  onError = () => {}
+} = {}) {
+  if (!dataDir) throw new Error('dataDir wajib disediakan untuk open-wa.');
+  let client = null, startPromise = null, generation = 0, connected = false;
+  let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
+  let activeEvents = [];
+  const publish = extra => onStateChange({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, ...extra });
+  const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
+  function detachEvents(ev) {
+    for (const [name, handler] of activeEvents.splice(0)) ev.off?.(name, handler);
+  }
+  async function start({ tenantId: id, phoneNumber = '', onEngineEvent = () => {} } = {}) {
+    if (!id) throw new Error('tenantId wajib disediakan untuk open-wa.');
+    if (connected && client) return { connected: true, reused: true, engine: 'open-wa' };
+    if (startPromise) return startPromise;
+    tenantId = String(id); const myGeneration = ++generation;
+    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish();
+    startPromise = (async () => {
+      const deps = await loadDependencies();
+      if (typeof deps.create !== 'function' || !deps.ev) throw new Error('Paket open-wa tidak menyediakan create() dan event bus.');
+      const sessionId = sessionName(tenantId);
+      const profile = path.join(dataDir, 'whatsapp-engine-sessions', 'open-wa',
+        crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 24));
+      await fs.mkdir(profile, { recursive: true, mode: 0o700 });
+      let resolvePending, settled = false;
+      const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
+      const listen = (name, handler) => { deps.ev.on(name, handler); activeEvents.push([name, handler]); };
+      listen('launch.auth.qr.generated', async event => {
+        if (myGeneration !== generation || event?.sessionId && event.sessionId !== sessionId) return;
+        try {
+          const qrcode = await import('qrcode');
+          qr = await (qrcode.default || qrcode).toDataURL(String(event?.details?.qr || event?.qr || ''));
+          status = 'waiting-for-link'; publish();
+          resolvePending({ connected: false, pending: true, engine: 'open-wa', qr });
+        } catch (error) { onError(error, 'qr'); }
+      });
+      listen('launch.auth.linkCode.generated', event => {
+        if (myGeneration !== generation || event?.sessionId && event.sessionId !== sessionId) return;
+        pairingCode = String(event?.details?.linkCode || event?.linkCode || '').toUpperCase();
+        status = 'waiting-for-link'; publish();
+        resolvePending({ connected: false, pending: true, engine: 'open-wa', pairingCode });
+      });
+      listen('session.connection.disconnected', (event, eventSession) => {
+        if (myGeneration !== generation || eventSession && eventSession !== sessionId) return;
+        connected = false; status = 'disconnected'; lastError = String(event?.details?.reason || 'Sesi open-wa terputus.');
+        publish(); onEngineEvent({ type: 'disconnected', engine: 'open-wa', reason: lastError });
+      });
+      const resultPromise = deps.create({
+        sessionId, sessionDataPath: profile, headless: true, qrTimeout: 0, qrLogSkip: true,
+        ...(phoneNumber ? { linkCode: String(phoneNumber).replace(/\D/g, '') } : {})
+      });
+      resultPromise.catch(error => {
+        if (myGeneration !== generation) return;
+        lastError = error?.message || 'open-wa gagal dimulai.'; status = 'error'; publish();
+        resolvePending(Promise.reject(error));
+      });
+      const first = await Promise.race([
+        resultPromise.then(value => ({ kind: 'client', value })),
+        firstEvent.then(value => ({ kind: 'pending', value }))
+      ]);
+      if (myGeneration !== generation) throw new Error('Startup open-wa dibatalkan.');
+      if (first.kind === 'pending') {
+        resultPromise.then(value => {
+          if (myGeneration !== generation) { value?.stop?.(); return; }
+          client = value; connected = true; status = 'connected'; qr = ''; pairingCode = ''; lastError = ''; publish();
+          onEngineEvent({ type: 'connected', engine: 'open-wa' });
+          client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
+        }).catch(() => {});
+        return first.value;
+      }
+      client = first.value; connected = true; status = 'connected'; qr = ''; pairingCode = ''; publish();
+      client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
+      onEngineEvent({ type: 'connected', engine: 'open-wa' });
+      return { connected: true, engine: 'open-wa' };
+    })().catch(error => {
+      if (myGeneration === generation) { connected = false; status = 'error'; lastError = error?.message || 'open-wa gagal dimulai.'; publish(); }
+      throw error;
+    }).finally(() => { if (myGeneration === generation) startPromise = null; });
+    return startPromise;
+  }
+  async function stop({ reason = 'manual' } = {}) {
+    ++generation; const current = client; client = null; connected = false;
+    try { await current?.stop?.(); } catch (error) { onError(error, 'stop'); }
+    status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
+    if (startPromise) { await startPromise.catch(() => {}); startPromise = null; }
+  }
+  async function sendText(chatId, message) {
+    if (!client || !connected) throw new Error('open-wa belum terhubung.');
+    return client.sendText(String(chatId), String(message || '').slice(0, 3900));
+  }
+  async function clearSession() {
+    const id = tenantId; await stop({ reason: 'logout' });
+    if (id) await fs.rm(path.join(dataDir, 'whatsapp-engine-sessions', 'open-wa',
+      crypto.createHash('sha256').update(id).digest('hex').slice(0, 24)), { recursive: true, force: true });
+    status = 'logged-out'; publish();
+  }
+  return { start, stop, sendText, clearSession, getStatus: () => ({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, running: Boolean(client) }), detach: deps => detachEvents(deps.ev) };
+}
