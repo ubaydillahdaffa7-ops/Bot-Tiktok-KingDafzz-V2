@@ -276,6 +276,83 @@ export function getTelegramStatus() {
   };
 }
 
+const whatsappWorkerCache = new Map();
+function whatsappWorkerEnabled() {
+  return process.env.WHATSAPP_WORKER_ENABLED === 'true';
+}
+function whatsappWorkerTenantId() {
+  const id = String(getTenantContext()?.userId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Akun DAFZZ belum memiliki konteks tenant yang valid.');
+  }
+  return id;
+}
+async function whatsappWorkerRequest(route, body, method = 'POST') {
+  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\\/$/, '');
+  const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
+  if (!base || !secret) throw new Error('Koneksi server WhatsApp belum dikonfigurasi.');
+  const response = await fetch(base + route, {
+    method,
+    headers: { Authorization: 'Bearer ' + secret, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(20000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server WhatsApp tidak dapat dihubungi (HTTP ' + response.status + ').');
+  return payload;
+}
+function cacheWorkerStatus(payload) {
+  const state = payload?.connection || {};
+  const mapped = {
+    enabled: true,
+    connected: Boolean(state.connected ?? payload.connected),
+    status: state.status || payload.status || 'idle',
+    qr: state.qr || '',
+    pairingCode: state.pairingCode || '',
+    phoneNumber: state.phoneNumber || '',
+    displayName: state.displayName || '',
+    lastError: state.lastError || payload.lastError || '',
+    sessionStored: Boolean(state.connected || state.status === 'waiting-for-link' || payload.activeEngine)
+  };
+  whatsappWorkerCache.set(whatsappWorkerTenantId(), mapped);
+  return mapped;
+}
+async function startWhatsAppWorker(phoneNumber = '') {
+  const tenantId = whatsappWorkerTenantId();
+  const payload = await whatsappWorkerRequest('/internal/connect', {
+    tenantId, method: phoneNumber ? 'text' : 'qr', ...(phoneNumber ? { phoneNumber } : {})
+  });
+  return cacheWorkerStatus(payload);
+}
+async function stopWhatsAppWorker(logout = false) {
+  const tenantId = whatsappWorkerTenantId();
+  const payload = await whatsappWorkerRequest(logout ? '/internal/logout' : '/internal/disconnect', { tenantId });
+  return cacheWorkerStatus(payload);
+}
+async function sendWhatsAppWorkerText(chatId, message) {
+  const tenantId = whatsappWorkerTenantId();
+  return whatsappWorkerRequest('/internal/send', { tenantId, chatId, message });
+}
+export async function handleWhatsAppWorkerEvent(event) {
+  const tenantId = whatsappWorkerTenantId();
+  const updates = event?.messages || [];
+  for (const item of updates) {
+    const jid = String(item?.key?.remoteJid || '');
+    if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@g.us')) continue;
+    const messageText = String(textOf(item.message || {}) || '').trim();
+    if (!messageText) continue;
+    await handleExternalMessage({
+      platform: 'whatsapp',
+      conversationId: jid,
+      senderId: item.key?.participant || jid,
+      messageId: 'whatsapp:' + String(item.key?.id || item.messageTimestamp || Date.now()),
+      text: messageText,
+      messageType: item.message?.imageMessage || item.message?.documentMessage || item.message?.videoMessage ? 'media' : 'text'
+    }, (chatId, reply) => sendWhatsAppWorkerText(chatId, reply));
+  }
+  return { ok: true, tenantId, processed: updates.length };
+}
+
 async function whatsappDependencies() {
   const baileys = await import('@whiskeysockets/baileys');
   const qrcode = await import('qrcode');
@@ -296,6 +373,7 @@ function normalizePhoneNumber(value) {
 }
 
 export async function startWhatsApp(phoneNumber = '') {
+  if (whatsappWorkerEnabled()) return startWhatsAppWorker(phoneNumber);
   const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
   if (whatsappStartPromise.current) {
     if (!normalizedPhone) return whatsappStartPromise.current;
@@ -516,11 +594,13 @@ export async function startWhatsApp(phoneNumber = '') {
 }
 
 export async function sendWhatsAppText(chatId, text) {
+  if (whatsappWorkerEnabled()) return sendWhatsAppWorkerText(chatId, text);
   if (!whatsappSocket.current || !whatsappState.connected) throw new Error('WhatsApp belum terhubung. Tautkan akun terlebih dahulu.');
   return whatsappSocket.current.sendMessage(String(chatId), { text: String(text || '').slice(0, 3900) });
 }
 
 export async function stopWhatsApp({ logout = false } = {}) {
+  if (whatsappWorkerEnabled()) return stopWhatsAppWorker(logout);
   ++whatsappSocketGeneration.current;
   whatsappState.active = false;
   if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
@@ -548,6 +628,7 @@ export async function stopWhatsApp({ logout = false } = {}) {
 }
 
 export function getWhatsAppStatus() {
+  if (whatsappWorkerEnabled()) return whatsappWorkerCache.get(whatsappWorkerTenantId()) || { enabled: true, connected: false, status: 'idle', qr: '', pairingCode: '', phoneNumber: '', displayName: '', lastError: '', sessionStored: false };
   return {
     enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
     connected: whatsappState.connected,
