@@ -288,7 +288,8 @@ function whatsappWorkerTenantId() {
   return id;
 }
 async function whatsappWorkerRequest(route, body, method = 'POST') {
-  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\\/$/, '');
+  const rawBase = String(process.env.WHATSAPP_WORKER_URL || '');
+  const base = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
   const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
   if (!base || !secret) throw new Error('Koneksi server WhatsApp belum dikonfigurasi.');
   const response = await fetch(base + route, {
