@@ -11,18 +11,19 @@ export function createOpenWaAdapter({
   },
   onMessages = () => {},
   onStateChange = () => {},
-  onError = () => {}
+  onError = () => {},
+  sessionDataEncryptionKey = null
 } = {}) {
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk open-wa.');
   let client = null, startPromise = null, generation = 0, connected = false, cancelPending = null;
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
-  let activeEvents = [], eventBus = null;
+  let activeEvents = [], eventBus = null, sessionPersistQueue = Promise.resolve(), persistSession = async () => {};
   const publish = extra => onStateChange({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, ...extra });
   const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
   function detachEvents(ev) {
     for (const [name, handler] of activeEvents.splice(0)) ev.off?.(name, handler);
   }
-  async function start({ tenantId: id, phoneNumber = '', onEngineEvent = () => {} } = {}) {
+  async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk open-wa.');
     if (connected && client) return { connected: true, reused: true, engine: 'open-wa' };
     if (startPromise) return startPromise;
@@ -32,7 +33,17 @@ export function createOpenWaAdapter({
       const deps = await loadDependencies();
       if (typeof deps.create !== 'function' || !deps.ev) throw new Error('Paket open-wa tidak menyediakan create() dan event bus.');
       const sessionId = sessionName(tenantId);
+      const rawEncryptionKey = String(process.env.DAFZZ_ENCRYPTION_KEY || '');
+      const derivedKey = sessionDataEncryptionKey || (/^[a-f0-9]{64}$/i.test(rawEncryptionKey)
+        ? Buffer.from(crypto.hkdfSync('sha256', Buffer.from(rawEncryptionKey, 'hex'), Buffer.from('dafzz-openwa-v1'), Buffer.from('open-wa-session-data'), 32)).toString('base64')
+        : '');
+      if (!derivedKey) throw new Error('Kunci enkripsi sesi open-wa belum tersedia.');
       eventBus = deps.ev;
+      sessionPersistQueue = Promise.resolve();
+      persistSession = value => {
+        sessionPersistQueue = sessionPersistQueue.catch(() => {}).then(() => saveSession(value));
+        return sessionPersistQueue;
+      };
       const profile = path.join(dataDir, 'whatsapp-engine-sessions', 'open-wa',
         crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 24));
       await fs.mkdir(profile, { recursive: true, mode: 0o700 });
@@ -55,6 +66,12 @@ export function createOpenWaAdapter({
         status = 'waiting-for-link'; publish();
         resolvePending({ connected: false, pending: true, engine: 'open-wa', pairingCode });
       });
+      const onSessionData = (data, eventSession) => {
+        if (myGeneration !== generation || eventSession !== sessionId || !data) return;
+        persistSession(data).catch(error => onError(error, 'session-persist'));
+      };
+      deps.ev.on('sessionData.**', onSessionData);
+      activeEvents.push(['sessionData.**', onSessionData]);
       listen('session.connection.disconnected', (event, eventSession) => {
         if (myGeneration !== generation || eventSession && eventSession !== sessionId) return;
         connected = false; status = 'disconnected'; lastError = String(event?.details?.reason || 'Sesi open-wa terputus.');
@@ -62,6 +79,8 @@ export function createOpenWaAdapter({
       });
       const resultPromise = deps.create({
         sessionId, sessionDataPath: profile, headless: true, qrTimeout: 0, qrLogSkip: true,
+        sessionDataEncryptionKey: derivedKey,
+        ...(session ? { sessionData: session } : {}),
         ...(phoneNumber ? { linkCode: String(phoneNumber).replace(/\D/g, '') } : {})
       });
       resultPromise.catch(error => {
@@ -110,6 +129,7 @@ export function createOpenWaAdapter({
     const id = tenantId; await stop({ reason: 'logout' });
     if (id) await fs.rm(path.join(dataDir, 'whatsapp-engine-sessions', 'open-wa',
       crypto.createHash('sha256').update(id).digest('hex').slice(0, 24)), { recursive: true, force: true });
+    await persistSession(null);
     status = 'logged-out'; publish();
   }
   return { start, stop, sendText, clearSession, getStatus: () => ({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, running: Boolean(client) }), detach: deps => detachEvents(deps.ev) };
