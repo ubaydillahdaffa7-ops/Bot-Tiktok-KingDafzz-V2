@@ -87,8 +87,9 @@ export function createWhatsAppWebJsAdapter({
         Promise.resolve(next.initialize()).catch(error => {
           if (myGeneration !== generation) return;
           lastError = error?.message || 'Inisialisasi whatsapp-web.js gagal.';
-          status = 'error'; publish(); onEngineEvent({ type: 'disconnected', engine: 'whatsapp-web.js', reason: lastError });
-          finishPending({ error });
+          status = 'error'; publish();
+          if (settled) onEngineEvent({ type: 'disconnected', engine: 'whatsapp-web.js', reason: lastError });
+          else finishPending({ error });
         });
       });
       const result = await pending;
