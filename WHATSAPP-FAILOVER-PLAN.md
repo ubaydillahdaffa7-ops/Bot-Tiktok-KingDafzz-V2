@@ -48,3 +48,19 @@ replacement engine confirms it is connected.
 
 Do not enable automatic production failover until all four adapters exist and
 the tests prove single-session ownership and clean shutdown.
+
+## Stage 2 — Baileys adapter foundation
+
+Implemented in this branch:
+- Added `whatsapp-engines/baileys-adapter.js` as an adapter isolated from the legacy connector.
+- Its auth directory is namespaced by engine and a one-way SHA-256 tenant directory, separate from the existing `whatsapp-auth` directory.
+- It restores/saves only its own session snapshot, forwards connection and message events through callbacks, and exposes text sending only while connected.
+- Added mocked lifecycle tests for restoring a session, successful connection/send/stop, and connection timeout.
+- Added a GitHub Actions workflow for syntax and unit checks. The first run exposed a workflow setup issue (the repository has no npm lockfile); the cache setting was removed. The corrected run has not yet been confirmed.
+
+Not yet done:
+- This adapter is not registered in the live manager and is not imported by `connectors.js`.
+- It does not yet handle the existing QR/pairing UI or the current group-command dispatcher. Those require an explicit bridge and integration tests.
+- No production session has been copied, migrated, or deleted. Render has not been deployed from this branch.
+
+The next gate is to get CI green, then connect the adapter to the existing message/group handlers in a test-only integration without touching the live Baileys path.
