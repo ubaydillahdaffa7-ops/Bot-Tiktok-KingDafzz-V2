@@ -98,3 +98,28 @@ test('Owner is notified only after the replacement engine confirms connection', 
   assert.equal(manager.getStatus().status, 'connected');
   assert.equal(notifyCount, 1);
 });
+
+
+test('adapter null session payload deletes only its own tenant-scoped session slot', async () => {
+  const calls = [];
+  const manager = createWhatsAppEngineManager({
+    tenantId: 'tenant-delete-test',
+    loadSession: async () => null,
+    saveSession: async (tenant, key, payload) => calls.push(['save', tenant, key, payload]),
+    deleteSession: async (tenant, key) => calls.push(['delete', tenant, key])
+  });
+  manager.register('whatsapp-web.js', {
+    start: async options => {
+      await options.saveSession({ archive: 'encrypted-by-tenant-store' });
+      await options.saveSession(null);
+      return { pending: true, connected: false };
+    },
+    stop: async () => {}
+  });
+
+  await manager.connect();
+  assert.deepEqual(calls, [
+    ['save', 'tenant-delete-test', 'whatsapp:whatsapp-web.js:auth', { archive: 'encrypted-by-tenant-store' }],
+    ['delete', 'tenant-delete-test', 'whatsapp:whatsapp-web.js:auth']
+  ]);
+});
