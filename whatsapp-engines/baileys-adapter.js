@@ -130,14 +130,15 @@ export function createBaileysAdapter({
         }
         if (update.connection === 'open') {
           connected = true; status = 'connected'; qr = ''; pairingCode = ''; lastError = '';
+          publish({ displayName: nextSocket.user?.name || nextSocket.user?.verifiedName || '' });
+          onEngineEvent({ type: 'connected', engine: 'baileys' });
           exportSession(directory)
             .then(value => Object.keys(value).length ? persistSession(value) : undefined)
-            .then(() => {
-              if (myGeneration !== generation || socket !== nextSocket) return;
-              publish({ displayName: nextSocket.user?.name || nextSocket.user?.verifiedName || '' });
-              onEngineEvent({ type: 'connected', engine: 'baileys' });
-            })
-            .catch(error => { lastError = 'Sinkronisasi sesi Baileys gagal.'; publish(); console.warn('[baileys-adapter-session]', error?.message || error); });
+            .catch(error => {
+              lastError = 'Sinkronisasi sesi Baileys gagal.';
+              publish();
+              console.warn('[baileys-adapter-session]', error?.message || error);
+            });
         }
         if (update.connection === 'close') {
           connected = false; qr = ''; status = 'disconnected';
