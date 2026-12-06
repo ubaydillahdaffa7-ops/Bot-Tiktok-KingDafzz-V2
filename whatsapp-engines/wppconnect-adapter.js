@@ -6,14 +6,15 @@ export function createWppConnectAdapter({
   dataDir,
   loadDependencies = async () => {
     const module = await import('@wppconnect-team/wppconnect');
-    return { create: module.create || module.default?.create };
+    const qrcode = await import('qrcode');
+    return { create: module.create || module.default?.create, QRCode: qrcode.default || qrcode };
   },
   onMessages = () => {},
   onStateChange = () => {},
   onError = () => {}
 } = {}) {
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk WPPConnect.');
-  let client = null, startPromise = null, generation = 0, connected = false;
+  let client = null, startPromise = null, generation = 0, connected = false, cancelPending = null;
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
   const publish = extra => onStateChange({ engine: 'wppconnect', status, connected, qr, pairingCode, lastError, ...extra });
   const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
@@ -32,6 +33,7 @@ export function createWppConnectAdapter({
       let resolvePending;
       let settled = false;
       const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
+      cancelPending = () => resolvePending({ cancelled: true });
       const resultPromise = deps.create({
         session: sessionName(tenantId),
         folderNameToken: profile,
@@ -41,7 +43,7 @@ export function createWppConnectAdapter({
           if (myGeneration !== generation) return;
           qr = String(base64 || '').startsWith('data:') ? String(base64) : '';
           if (!qr && base64) {
-            try { const qrcode = await import('qrcode'); qr = await (qrcode.default || qrcode).toDataURL(String(base64)); }
+            try { if (!deps.QRCode?.toDataURL) throw new Error('QR encoder tidak tersedia.'); qr = await deps.QRCode.toDataURL(String(base64)); }
             catch (error) { onError(error, 'qr'); }
           }
           status = 'waiting-for-link'; publish();
@@ -70,13 +72,15 @@ export function createWppConnectAdapter({
       resultPromise.catch(error => {
         if (myGeneration !== generation) return;
         lastError = error?.message || 'WPPConnect gagal dimulai.'; status = 'error'; publish();
-        resolvePending(Promise.reject(error));
+        resolvePending({ error });
       });
       const first = await Promise.race([
         resultPromise.then(value => ({ kind: 'client', value })),
         firstEvent.then(value => ({ kind: 'pending', value }))
       ]);
       if (myGeneration !== generation) throw new Error('Startup WPPConnect dibatalkan.');
+      if (first.kind === 'pending' && first.value?.error) throw first.value.error;
+      if (first.kind === 'pending' && first.value?.cancelled) throw new Error('Startup WPPConnect dibatalkan.');
       if (first.kind === 'pending') {
         resultPromise.then(value => {
           if (myGeneration !== generation) { value?.close?.(); return; }
@@ -99,10 +103,10 @@ export function createWppConnectAdapter({
     return startPromise;
   }
   async function stop({ reason = 'manual' } = {}) {
-    ++generation; const current = client; client = null; connected = false;
+    ++generation; cancelPending?.(); cancelPending = null; const current = client; client = null; connected = false;
     try { await current?.close?.(); } catch (error) { onError(error, 'stop'); }
     status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
-    if (startPromise) { await startPromise.catch(() => {}); startPromise = null; }
+    startPromise = null;
   }
   async function sendText(chatId, message) {
     if (!client || !connected) throw new Error('WPPConnect belum terhubung.');
