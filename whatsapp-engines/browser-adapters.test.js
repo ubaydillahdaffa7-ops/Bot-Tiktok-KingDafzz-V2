@@ -40,10 +40,19 @@ test('WPPConnect adapter returns pending QR and stop cancels an unfinished start
       }
     })
   });
-  const starting = adapter.start({ tenantId: 'wpp-test', saveSession: async () => {} });
+  let persisted = null;
+  const starting = adapter.start({
+    tenantId: 'wpp-test',
+    session: { WABrowserId: 'restored-token' },
+    saveSession: async value => { persisted = value; }
+  });
   const result = await starting;
   assert.equal(result.pending, true);
   assert.match(result.qr, /^data:image\/png;base64,/);
+  assert.equal((await createOptions.tokenStore.getToken('dafzz-' + (await import('node:crypto')).default.createHash('sha256').update('wpp-test').digest('hex').slice(0, 20))).WABrowserId, 'restored-token');
+  const tokenName = (await createOptions.tokenStore.listTokens())[0];
+  assert.equal(await createOptions.tokenStore.setToken(tokenName, { WABrowserId: 'fresh-token' }), true);
+  assert.equal(persisted.WABrowserId, 'fresh-token');
   await adapter.stop();
   assert.equal(typeof createOptions.statusFind, 'function');
 });
