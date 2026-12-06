@@ -16,7 +16,7 @@ export function createOpenWaAdapter({
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk open-wa.');
   let client = null, startPromise = null, generation = 0, connected = false, cancelPending = null;
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
-  let activeEvents = [];
+  let activeEvents = [], eventBus = null;
   const publish = extra => onStateChange({ engine: 'open-wa', status, connected, qr, pairingCode, lastError, ...extra });
   const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
   function detachEvents(ev) {
@@ -32,6 +32,7 @@ export function createOpenWaAdapter({
       const deps = await loadDependencies();
       if (typeof deps.create !== 'function' || !deps.ev) throw new Error('Paket open-wa tidak menyediakan create() dan event bus.');
       const sessionId = sessionName(tenantId);
+      eventBus = deps.ev;
       const profile = path.join(dataDir, 'whatsapp-engine-sessions', 'open-wa',
         crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 24));
       await fs.mkdir(profile, { recursive: true, mode: 0o700 });
@@ -95,7 +96,7 @@ export function createOpenWaAdapter({
     return startPromise;
   }
   async function stop({ reason = 'manual' } = {}) {
-    ++generation; cancelPending?.(); cancelPending = null; const current = client; client = null; connected = false;
+    ++generation; cancelPending?.(); cancelPending = null; if (eventBus) detachEvents(eventBus); eventBus = null; const current = client; client = null; connected = false;
     try { await current?.stop?.(); } catch (error) { onError(error, 'stop'); }
     status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
     startPromise = null;
