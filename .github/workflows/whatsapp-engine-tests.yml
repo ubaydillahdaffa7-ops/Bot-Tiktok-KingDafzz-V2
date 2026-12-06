@@ -1,0 +1,33 @@
+name: WhatsApp engine adapter tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'whatsapp-engine-manager.js'
+      - 'whatsapp-engine-manager.test.js'
+      - 'whatsapp-engines/**'
+      - 'package.json'
+      - '.github/workflows/whatsapp-engine-tests.yml'
+  push:
+    branches: [feature/whatsapp-engine-failover-foundation]
+    paths:
+      - 'whatsapp-engine-manager.js'
+      - 'whatsapp-engine-manager.test.js'
+      - 'whatsapp-engines/**'
+      - 'package.json'
+      - '.github/workflows/whatsapp-engine-tests.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js
