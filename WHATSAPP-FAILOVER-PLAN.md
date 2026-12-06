@@ -36,10 +36,17 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 - Session persistence is not yet equivalent across engines. `whatsapp-web.js` currently uses isolated LocalAuth disk storage; WPPConnect uses its own token/profile storage; open-wa uses its session data path. These adapters do not yet implement a verified encrypted Supabase restore/save round trip. Do not enable them on an ephemeral Render filesystem.
 - `whatsapp-web.js` and open-wa document QR and phone-number link-code flows. WPPConnect documents QR and a link-code callback in its API; verify the exact installed release before relying on it.
 
+## Stage 5 — durable token storage (partial)
+- WPPConnect now receives a custom `tokenStore` backed by the manager's `loadSession` / `saveSession` callbacks. The existing tenant store encrypts each `dafzz_platform_sessions.encrypted_payload` value with AES-256-GCM using the server-only `DAFZZ_ENCRYPTION_KEY`; ownership is scoped to the authenticated tenant.
+- WPPConnect token updates are serialized before persistence, and the adapter can restore the previously saved token object on startup. Its logout path removes only its own engine-specific slot/profile.
+- Added a mocked test for restoring a saved WPPConnect token and persisting a changed token through the store callback. CI run #67 is in progress; do not count this stage as verified until it passes.
+- `whatsapp-web.js` RemoteAuth still needs a custom remote-store implementation and archive round-trip test. LocalAuth alone is not suitable for ephemeral Render storage.
+- open-wa docs explicitly say multi-device session data is not portable between process instances; do not promise cloud restore for MD accounts. A safe restore strategy for the supported account mode must be verified before enabling that adapter.
+
 ## Remaining integration gates
-- Run the new adapter tests and fix any failures; CI status for the latest adapter commits has not yet been returned by GitHub.
+- Verify the new WPPConnect token-store test and CI run; fix any failures before proceeding.
 - Verify all three adapters against pinned package versions and their real runtime APIs, including event names, QR payloads, pairing-code delivery, disconnect events, send-text methods and clean shutdown.
-- Implement durable, encrypted, per-tenant session save/restore for each engine before enabling it on Render.
+- Complete durable, encrypted, per-tenant session save/restore for whatsapp-web.js; assess open-wa's multi-device session portability limitation before deciding whether it can be a failover candidate.
 - Assess browser runtime, license, memory and session lifecycle before adding Chromium. The current Render service is on the Free plan; do not enable multiple browser engines there without confirming that the service can support them.
 - Test QR, text pairing, connection loss, engine transition, logout, message handling and per-tenant isolation with a dedicated test account.
 - Confirm the existing Commit/QR/text/Status UI and session persistence work end to end.
