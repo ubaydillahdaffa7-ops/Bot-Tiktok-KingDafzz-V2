@@ -31,13 +31,14 @@ export function createBaileysAdapter({
   let pairingCode = '';
   let lastError = '';
   let activeTenantId = '';
+  let linkedPhoneNumber = '';
 
   function authDirectory(tenantId) {
     const tenantHash = crypto.createHash('sha256').update(String(tenantId)).digest('hex').slice(0, 24);
     return path.join(dataDir, 'whatsapp-engine-sessions', 'baileys', tenantHash);
   }
   function publish(extra = {}) {
-    onStateChange({ engine: 'baileys', status, connected, qr, pairingCode, lastError, ...extra });
+    onStateChange({ engine: 'baileys', status, connected, qr, pairingCode, phoneNumber: linkedPhoneNumber, lastError, ...extra });
   }
   async function exportSession(directory) {
     const names = await fs.readdir(directory).catch(() => []);
@@ -79,6 +80,7 @@ export function createBaileysAdapter({
 
     const myGeneration = ++generation;
     activeTenantId = String(tenantId);
+    linkedPhoneNumber = String(phoneNumber || '').replace(/\D/g, '');
     startPromise = (async () => {
       status = 'starting'; lastError = ''; qr = ''; pairingCode = ''; publish();
       const deps = await loadDependencies();
@@ -158,7 +160,7 @@ export function createBaileysAdapter({
           await new Promise(resolve => setTimeout(resolve, 100));
         }
         if (nextSocket.ws?.readyState !== 1) throw new Error('WebSocket Baileys belum siap untuk kode pairing.');
-        const code = await nextSocket.requestPairingCode(String(phoneNumber).replace(/\D/g, ''));
+        const code = await nextSocket.requestPairingCode(linkedPhoneNumber);
         if (myGeneration !== generation || socket !== nextSocket) throw new Error('Permintaan kode pairing dibatalkan.');
         pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
         if (!pairingCode) throw new Error('Baileys tidak mengembalikan kode pairing.');
@@ -188,6 +190,6 @@ export function createBaileysAdapter({
 
   return {
     start, stop, sendText, clearSession,
-    getStatus: () => ({ engine: 'baileys', connected, status, qr, pairingCode, lastError, running: Boolean(socket) })
+    getStatus: () => ({ engine: 'baileys', connected, status, qr, pairingCode, phoneNumber: linkedPhoneNumber, lastError, running: Boolean(socket) })
   };
 }
