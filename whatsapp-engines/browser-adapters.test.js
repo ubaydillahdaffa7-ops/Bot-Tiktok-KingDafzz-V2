@@ -24,11 +24,15 @@ test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async 
     dataDir: '/tmp/dafzz-webjs-test',
     loadDependencies: async () => ({ Client: FakeClient, RemoteAuth: FakeRemoteAuth, QRCode: qrEncoder })
   });
-  const result = await adapter.start({ tenantId: 'webjs-test', saveSession: async value => { persisted = value; } });
+  const savedArchive = Buffer.from('previous-remote-auth-archive').toString('base64');
+  const result = await adapter.start({ tenantId: 'webjs-test', session: { zipBase64: savedArchive }, saveSession: async value => { persisted = value; } });
   assert.equal(result.pending, true);
   assert.match(result.qr, /^data:image\/png;base64,/);
   const remote = instance.options.authStrategy;
-  assert.equal(await remote.store.sessionExists({ session: 'RemoteAuth-' + remote.clientId }), false);
+  assert.equal(await remote.store.sessionExists({ session: 'RemoteAuth-' + remote.clientId }), true);
+  const restorePath = path.join(remote.dataPath, 'restore.zip');
+  await remote.store.extract({ session: 'RemoteAuth-' + remote.clientId, path: restorePath });
+  assert.equal((await fs.readFile(restorePath)).toString(), 'previous-remote-auth-archive');
   const archivePath = path.join(remote.dataPath, 'RemoteAuth-' + remote.clientId + '.zip');
   await fs.writeFile(archivePath, Buffer.from('mock-remote-auth-archive'));
   await remote.store.save({ session: 'RemoteAuth-' + remote.clientId });
