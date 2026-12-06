@@ -72,7 +72,7 @@ test('WPPConnect adapter returns QR while client.start is pending and never repo
   const result = await starting;
   assert.equal(startCalled, true);
   assert.equal(result.pending, true);
-  assert.match(result.qr, /^data:image\\/png;base64,/);
+  assert.match(result.qr, /^data:image\/png;base64,/);
   assert.equal(adapter.getStatus().connected, false);
   const tokenName = (await createOptions.tokenStore.listTokens())[0];
   assert.equal((await createOptions.tokenStore.getToken(tokenName)).WABrowserId, 'restored-token');
