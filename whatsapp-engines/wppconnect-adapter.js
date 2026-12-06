@@ -1,0 +1,118 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export function createWppConnectAdapter({
+  dataDir,
+  loadDependencies = async () => {
+    const module = await import('@wppconnect-team/wppconnect');
+    return { create: module.create || module.default?.create };
+  },
+  onMessages = () => {},
+  onStateChange = () => {},
+  onError = () => {}
+} = {}) {
+  if (!dataDir) throw new Error('dataDir wajib disediakan untuk WPPConnect.');
+  let client = null, startPromise = null, generation = 0, connected = false;
+  let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
+  const publish = extra => onStateChange({ engine: 'wppconnect', status, connected, qr, pairingCode, lastError, ...extra });
+  const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
+  async function start({ tenantId: id, phoneNumber = '', onEngineEvent = () => {} } = {}) {
+    if (!id) throw new Error('tenantId wajib disediakan untuk WPPConnect.');
+    if (connected && client) return { connected: true, reused: true, engine: 'wppconnect' };
+    if (startPromise) return startPromise;
+    tenantId = String(id); const myGeneration = ++generation;
+    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish();
+    startPromise = (async () => {
+      const deps = await loadDependencies();
+      if (typeof deps.create !== 'function') throw new Error('Paket WPPConnect tidak menyediakan create().');
+      const profile = path.join(dataDir, 'whatsapp-engine-sessions', 'wppconnect',
+        crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 24));
+      await fs.mkdir(profile, { recursive: true, mode: 0o700 });
+      let resolvePending;
+      let settled = false;
+      const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
+      const resultPromise = deps.create({
+        session: sessionName(tenantId),
+        folderNameToken: profile,
+        headless: true,
+        logQR: false,
+        catchQR: async base64 => {
+          if (myGeneration !== generation) return;
+          qr = String(base64 || '').startsWith('data:') ? String(base64) : '';
+          if (!qr && base64) {
+            try { const qrcode = await import('qrcode'); qr = await (qrcode.default || qrcode).toDataURL(String(base64)); }
+            catch (error) { onError(error, 'qr'); }
+          }
+          status = 'waiting-for-link'; publish();
+          resolvePending({ connected: false, pending: true, engine: 'wppconnect', qr });
+        },
+        catchLinkCode: code => {
+          if (myGeneration !== generation) return;
+          pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+          status = 'waiting-for-link'; publish();
+          resolvePending({ connected: false, pending: true, engine: 'wppconnect', pairingCode });
+        },
+        statusFind: (sessionStatus) => {
+          if (myGeneration !== generation) return;
+          if (sessionStatus === 'isLogged' || sessionStatus === 'qrReadSuccess') {
+            status = 'authenticating'; publish();
+          }
+          if (['desconnectedMobile','browserClose','serverClose','deleteToken'].includes(sessionStatus)) {
+            connected = false; status = 'disconnected'; lastError = String(sessionStatus); publish();
+            onEngineEvent({ type: 'disconnected', engine: 'wppconnect', reason: lastError });
+          }
+        },
+        autoClose: 0,
+        disableWelcome: true,
+        updatesLog: false
+      });
+      resultPromise.catch(error => {
+        if (myGeneration !== generation) return;
+        lastError = error?.message || 'WPPConnect gagal dimulai.'; status = 'error'; publish();
+        resolvePending(Promise.reject(error));
+      });
+      const first = await Promise.race([
+        resultPromise.then(value => ({ kind: 'client', value })),
+        firstEvent.then(value => ({ kind: 'pending', value }))
+      ]);
+      if (myGeneration !== generation) throw new Error('Startup WPPConnect dibatalkan.');
+      if (first.kind === 'pending') {
+        resultPromise.then(value => {
+          if (myGeneration !== generation) { value?.close?.(); return; }
+          client = value;
+          client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
+          connected = true; status = 'connected'; qr = ''; pairingCode = ''; lastError = ''; publish();
+          onEngineEvent({ type: 'connected', engine: 'wppconnect' });
+        }).catch(() => {});
+        return first.value;
+      }
+      client = first.value;
+      client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
+      connected = true; status = 'connected'; qr = ''; pairingCode = ''; publish();
+      onEngineEvent({ type: 'connected', engine: 'wppconnect' });
+      return { connected: true, engine: 'wppconnect' };
+    })().catch(error => {
+      if (myGeneration === generation) { connected = false; status = 'error'; lastError = error?.message || 'WPPConnect gagal dimulai.'; publish(); }
+      throw error;
+    }).finally(() => { if (myGeneration === generation) startPromise = null; });
+    return startPromise;
+  }
+  async function stop({ reason = 'manual' } = {}) {
+    ++generation; const current = client; client = null; connected = false;
+    try { await current?.close?.(); } catch (error) { onError(error, 'stop'); }
+    status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
+    if (startPromise) { await startPromise.catch(() => {}); startPromise = null; }
+  }
+  async function sendText(chatId, message) {
+    if (!client || !connected) throw new Error('WPPConnect belum terhubung.');
+    return client.sendText(String(chatId), String(message || '').slice(0, 3900));
+  }
+  async function clearSession() {
+    const id = tenantId; await stop({ reason: 'logout' });
+    if (id) await fs.rm(path.join(dataDir, 'whatsapp-engine-sessions', 'wppconnect',
+      crypto.createHash('sha256').update(id).digest('hex').slice(0, 24)), { recursive: true, force: true });
+    status = 'logged-out'; publish();
+  }
+  return { start, stop, sendText, clearSession, getStatus: () => ({ engine: 'wppconnect', status, connected, qr, pairingCode, lastError, running: Boolean(client) }) };
+}
