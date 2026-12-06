@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { createWhatsAppWebJsAdapter } from './whatsapp-webjs-adapter.js';
 import { createWppConnectAdapter } from './wppconnect-adapter.js';
 import { createOpenWaAdapter } from './open-wa-adapter.js';
@@ -10,20 +12,27 @@ const qrEncoder = { toDataURL: async value => 'data:image/png;base64,' + value }
 
 test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async () => {
   let instance;
+  class FakeRemoteAuth { constructor(options) { Object.assign(this, options); } }
   class FakeClient extends EventEmitter {
     constructor(options) { super(); this.options = options; instance = this; }
     initialize() { setImmediate(() => this.emit('qr', 'webjs-qr')); return Promise.resolve(); }
     async destroy() { this.destroyed = true; }
     async sendMessage(chatId, body) { return { chatId, body }; }
   }
-  class LocalAuth { constructor(options) { this.options = options; } }
+  let persisted;
   const adapter = createWhatsAppWebJsAdapter({
     dataDir: '/tmp/dafzz-webjs-test',
-    loadDependencies: async () => ({ Client: FakeClient, LocalAuth, QRCode: qrEncoder })
+    loadDependencies: async () => ({ Client: FakeClient, RemoteAuth: FakeRemoteAuth, QRCode: qrEncoder })
   });
   const result = await adapter.start({ tenantId: 'webjs-test', saveSession: async () => {} });
   assert.equal(result.pending, true);
   assert.match(result.qr, /^data:image\/png;base64,/);
+  const remote = instance.options.authStrategy;
+  assert.equal(await remote.store.sessionExists({ session: 'RemoteAuth-' + remote.clientId }), false);
+  const archivePath = path.join(remote.dataPath, 'RemoteAuth-' + remote.clientId + '.zip');
+  await fs.writeFile(archivePath, Buffer.from('mock-remote-auth-archive'));
+  await remote.store.save({ session: 'RemoteAuth-' + remote.clientId });
+  assert.match(persisted.zipBase64, /^[A-Za-z0-9+/]+=*$/);
   await adapter.stop();
   assert.equal(instance.destroyed, true);
 });
