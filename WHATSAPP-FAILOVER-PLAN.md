@@ -17,6 +17,7 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 - QR mode exposes QR data after the library event; text pairing is requested only after the WebSocket is open and only for an explicit phone number.
 - Adapter returns `pending: true` while waiting for user linking; it never reports connected before Baileys emits `connection: open`.
 - Handler bridge routes incoming private messages, group commands/moderation callbacks, and participant notices through the existing bot/group handlers by dependency injection.
+- Added a tenant-scoped composition harness that connects the manager, adapter, encrypted platform-session callbacks, and handler bridge. It is deliberately not imported into the production connector.
 - Mocked tests cover QR, pairing code, connection lifecycle, private-message routing, group handler callbacks, and stop-before-start failover.
 
 ## Remaining integration gates
@@ -24,5 +25,6 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 - Validate with a dedicated test account and ensure the existing Commit/QR/text/status UI receives the expected state.
 - Implement each independent browser-based adapter only after checking Render memory, runtime, license and session lifecycle. Do not add Chromium to the Free service without a resource plan.
 - Keep production on its current connector until all tests and a manual test-account run pass.
+- Run the composition harness against a dedicated test account before creating any production connector integration PR.
 
 No automatic failover is enabled in the live app by this branch.
