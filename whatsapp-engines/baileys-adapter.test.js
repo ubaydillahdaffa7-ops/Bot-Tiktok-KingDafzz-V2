@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createBaileysAdapter } from './baileys-adapter.js';
@@ -85,5 +85,51 @@ test('connected and disconnected socket events update state and lifecycle callba
     await waitFor(() => adapter.getStatus().status === 'disconnected');
     assert.deepEqual(lifecycle.map(x => x.type), ['connected', 'disconnected']);
     await adapter.stop();
+  } finally { await rm(dataDir, { recursive: true, force: true }); }
+});
+
+
+test('session snapshots include and restore JSON auth files', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'dafzz-wa-session-'));
+  let socket;
+  let savedSnapshot = null;
+  const makeAdapter = () => createBaileysAdapter({
+    dataDir,
+    loadDependencies: async () => ({
+      useMultiFileAuthState: async directory => ({
+        state: { creds: { registered: false } },
+        saveCreds: async () => writeFile(path.join(directory, 'creds.json'), '{"registered":false}', 'utf8')
+      }),
+      makeWASocket: () => (socket = { ev: new EventEmitter(), ws: { readyState: 1 }, end: () => {} })
+    })
+  });
+  try {
+    const first = makeAdapter();
+    await first.start({
+      tenantId: 'tenant-session-save',
+      saveSession: async snapshot => { savedSnapshot = snapshot; }
+    });
+    socket.ev.emit('creds.update');
+    await waitFor(() => Boolean(savedSnapshot));
+    assert.equal(savedSnapshot['creds.json'], '{"registered":false}');
+    await first.stop();
+
+    const second = createBaileysAdapter({
+      dataDir,
+      loadDependencies: async () => ({
+        useMultiFileAuthState: async directory => {
+          const restored = await readFile(path.join(directory, 'creds.json'), 'utf8');
+          assert.equal(restored, '{"registered":false}');
+          return { state: { creds: { registered: false } }, saveCreds: async () => {} };
+        },
+        makeWASocket: () => ({ ev: new EventEmitter(), ws: { readyState: 1 }, end: () => {} })
+      })
+    });
+    await second.start({
+      tenantId: 'tenant-session-restore',
+      session: { 'creds.json': '{"registered":false}' },
+      saveSession: async () => {}
+    });
+    await second.stop();
   } finally { await rm(dataDir, { recursive: true, force: true }); }
 });
