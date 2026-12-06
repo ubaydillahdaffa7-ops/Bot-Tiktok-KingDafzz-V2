@@ -24,7 +24,7 @@ test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async 
     dataDir: '/tmp/dafzz-webjs-test',
     loadDependencies: async () => ({ Client: FakeClient, RemoteAuth: FakeRemoteAuth, QRCode: qrEncoder })
   });
-  const result = await adapter.start({ tenantId: 'webjs-test', saveSession: async () => {} });
+  const result = await adapter.start({ tenantId: 'webjs-test', saveSession: async value => { persisted = value; } });
   assert.equal(result.pending, true);
   assert.match(result.qr, /^data:image\/png;base64,/);
   const remote = instance.options.authStrategy;
