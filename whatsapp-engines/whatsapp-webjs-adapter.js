@@ -6,14 +6,15 @@ export function createWhatsAppWebJsAdapter({
   dataDir,
   loadDependencies = async () => {
     const module = await import('whatsapp-web.js');
-    return { Client: module.Client, LocalAuth: module.LocalAuth };
+    const qrcode = await import('qrcode');
+    return { Client: module.Client, LocalAuth: module.LocalAuth, QRCode: qrcode.default || qrcode };
   },
   onMessages = () => {},
   onStateChange = () => {},
   onError = () => {}
 } = {}) {
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk whatsapp-web.js.');
-  let client = null, clientPromise = null, generation = 0, connected = false;
+  let client = null, clientPromise = null, generation = 0, connected = false, cancelPending = null;
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
   const listeners = [];
   const publish = extra => onStateChange({ engine: 'whatsapp-web.js', status, connected, qr, pairingCode, lastError, ...extra });
@@ -46,11 +47,13 @@ export function createWhatsAppWebJsAdapter({
       const pending = new Promise(resolve => {
         const finishPending = value => { if (!settled) { settled = true; resolve(value); } };
         let settled = false;
+        cancelPending = () => finishPending({ cancelled: true });
         listen(next, 'qr', async value => {
           if (myGeneration !== generation) return;
           try {
-            const qrcode = await import('qrcode');
-            qr = await (qrcode.default || qrcode).toDataURL(value, { width: 280, margin: 1 });
+            const qrLib = deps.QRCode;
+            if (!qrLib?.toDataURL) throw new Error('QR encoder tidak tersedia.');
+            qr = await qrLib.toDataURL(value, { width: 280, margin: 1 });
             status = 'waiting-for-link'; publish(); finishPending({ connected: false, pending: true, engine: 'whatsapp-web.js', qr });
           } catch (error) { onError(error, 'qr'); }
         });
@@ -85,10 +88,13 @@ export function createWhatsAppWebJsAdapter({
           if (myGeneration !== generation) return;
           lastError = error?.message || 'Inisialisasi whatsapp-web.js gagal.';
           status = 'error'; publish(); onEngineEvent({ type: 'disconnected', engine: 'whatsapp-web.js', reason: lastError });
-          finishPending(Promise.reject(error));
+          finishPending({ error });
         });
       });
-      return await pending;
+      const result = await pending;
+      if (result?.error) throw result.error;
+      if (result?.cancelled || myGeneration !== generation) throw new Error('Startup whatsapp-web.js dibatalkan.');
+      return result;
     })().catch(error => {
       if (myGeneration === generation) { connected = false; status = 'error'; lastError = error?.message || 'whatsapp-web.js gagal dimulai.'; publish(); }
       throw error;
@@ -96,10 +102,10 @@ export function createWhatsAppWebJsAdapter({
     return clientPromise;
   }
   async function stop({ reason = 'manual' } = {}) {
-    ++generation; const current = client; client = null; connected = false; detach();
+    ++generation; cancelPending?.(); cancelPending = null; const current = client; client = null; connected = false; detach();
     try { await current?.destroy?.(); } catch (error) { onError(error, 'stop'); }
     status = 'stopped'; qr = ''; pairingCode = ''; publish({ reason });
-    if (clientPromise) { await clientPromise.catch(() => {}); clientPromise = null; }
+    clientPromise = null;
   }
   async function sendText(chatId, message) {
     if (!client || !connected) throw new Error('whatsapp-web.js belum terhubung.');
