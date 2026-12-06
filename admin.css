@@ -586,3 +586,30 @@
     padding:12px 10px;
   }
 }
+
+/* WhatsApp method picker — same blue card language and orbit decoration as DAFZZ panels. */
+.wa-method-backdrop{position:fixed;inset:0;z-index:12500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(1,7,15,.82);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.wa-method-backdrop.hidden{display:none!important}
+.wa-method-card{position:relative;isolation:isolate;overflow:hidden;width:min(460px,100%);padding:25px;border:1px solid #315b7d;border-radius:17px;background:radial-gradient(ellipse at 92% 8%,#1a6ba533,transparent 40%),linear-gradient(125deg,#102b45 0%,#0b1d30 54%,#091624 100%);box-shadow:0 24px 70px #0009,inset 0 1px #8bd6ff14;animation:waPickerIn .2s ease-out}
+@keyframes waPickerIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.wa-method-orbit{position:absolute;z-index:-1;right:-105px;top:-150px;width:280px;height:280px;border:1px solid #5bb8f21c;border-radius:50%;box-shadow:0 0 0 22px #168bff08,0 0 0 48px #168bff06,0 0 0 76px #168bff04;pointer-events:none}
+.wa-method-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wa-method-kicker{color:#7bcaff;font-size:9px;font-weight:800;letter-spacing:.2em}
+.wa-method-close{width:34px;height:34px;border:1px solid #365b78;border-radius:9px;background:#102b43;color:#cfeaff;font-size:23px;line-height:1;cursor:pointer}
+.wa-method-symbol{display:grid;place-items:center;width:52px;height:52px;margin:22px 0 15px;border:1px solid #3979a6;border-radius:14px;background:#123452;color:#85ceff;box-shadow:inset 0 0 22px #168bff16,0 8px 22px #0002}
+.wa-method-symbol svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.wa-method-card h3{margin:0;color:#f0f8ff;font:700 24px/1.2 'Space Grotesk',Inter,system-ui,sans-serif;letter-spacing:-.035em}
+.wa-method-description{margin:9px 0 20px;color:#9bb5ce;font-size:12px;line-height:1.75}
+.wa-method-options{display:grid;gap:10px}
+.wa-method-option{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:76px;padding:12px;border:1px solid #294965;border-radius:12px;background:linear-gradient(120deg,#102b45,#0b1d30);color:#eaf6ff;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+.wa-method-option:hover{transform:translateY(-2px);border-color:#4b9bd0;background:linear-gradient(120deg,#143a5b,#0d2338)}
+.wa-method-option:active{transform:scale(.985)}
+.wa-method-option-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #315f83;border-radius:10px;background:#123653;color:#83cbff}
+.wa-method-option-icon svg,.wa-method-arrow{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wa-method-option span:nth-child(2){display:grid;gap:5px;min-width:0}
+.wa-method-option strong{font-size:13px;font-weight:750}
+.wa-method-option small{color:#91abc3;font-size:10px;line-height:1.5}
+.wa-method-arrow{color:#70bfff;width:17px;height:17px}
+.wa-method-foot{display:flex;align-items:center;gap:9px;margin:18px 0 0;padding-top:13px;border-top:1px solid #294762;color:#7296b6;font:800 8px ui-monospace,monospace;letter-spacing:.13em}
+.wa-method-foot span{width:6px;height:6px;border-radius:50%;background:#4bd7a9;box-shadow:0 0 0 4px #4bd7a91c}
+@media(max-width:420px){.wa-method-card{padding:20px 16px;border-radius:14px}.wa-method-card h3{font-size:22px}.wa-method-option{min-height:72px;padding:10px;gap:9px}}
