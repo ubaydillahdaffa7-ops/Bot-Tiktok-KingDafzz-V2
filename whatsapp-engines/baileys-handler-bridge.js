@@ -50,7 +50,7 @@ export function createBaileysHandlerBridge({
 
           const action = async (kind, data = {}) => {
             const targetRaw = String(data.target || '').trim();
-            const target = targetRaw.includes('@') ? targetRaw : (/^\\d{8,15}$/.test(targetRaw) ? `${targetRaw}@s.whatsapp.net` : '');
+            const target = targetRaw.includes('@') ? targetRaw : (/^\d{8,15}$/.test(targetRaw) ? `${targetRaw}@s.whatsapp.net` : '');
             if (kind === 'delete') { await socket.sendMessage(jid, { delete: item.key }); return 'Pesan dihapus.'; }
             if (kind === 'poll') { await socket.sendMessage(jid, { poll: { name: data.question, values: data.options, selectableCount: 1 } }); return 'Polling dibuat.'; }
             if (kind === 'tagall' || kind === 'hidetag') {
