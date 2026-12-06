@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { createWhatsAppWebJsAdapter } from './whatsapp-webjs-adapter.js';
+import { createWppConnectAdapter } from './wppconnect-adapter.js';
+import { createOpenWaAdapter } from './open-wa-adapter.js';
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const qrEncoder = { toDataURL: async value => 'data:image/png;base64,' + value };
+
+test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async () => {
+  let instance;
+  class FakeClient extends EventEmitter {
+    constructor(options) { super(); this.options = options; instance = this; }
+    initialize() { setImmediate(() => this.emit('qr', 'webjs-qr')); return Promise.resolve(); }
+    async destroy() { this.destroyed = true; }
+    async sendMessage(chatId, body) { return { chatId, body }; }
+  }
+  class LocalAuth { constructor(options) { this.options = options; } }
+  const adapter = createWhatsAppWebJsAdapter({
+    dataDir: '/tmp/dafzz-webjs-test',
+    loadDependencies: async () => ({ Client: FakeClient, LocalAuth, QRCode: qrEncoder })
+  });
+  const result = await adapter.start({ tenantId: 'webjs-test', saveSession: async () => {} });
+  assert.equal(result.pending, true);
+  assert.match(result.qr, /^data:image\/png;base64,/);
+  await adapter.stop();
+  assert.equal(instance.destroyed, true);
+});
+
+test('WPPConnect adapter returns pending QR and stop cancels an unfinished startup', async () => {
+  let createOptions;
+  const adapter = createWppConnectAdapter({
+    dataDir: '/tmp/dafzz-wpp-test',
+    loadDependencies: async () => ({
+      create: options => {
+        createOptions = options;
+        setImmediate(() => options.catchQR('data:image/png;base64,dummy'));
+        return new Promise(() => {});
+      }
+    })
+  });
+  const starting = adapter.start({ tenantId: 'wpp-test', saveSession: async () => {} });
+  const result = await starting;
+  assert.equal(result.pending, true);
+  assert.match(result.qr, /^data:image\/png;base64,/);
+  await adapter.stop();
+  await assert.rejects(starting, /dibatalkan/);
+  assert.equal(typeof createOptions.statusFind, 'function');
+});
+
+test('open-wa adapter captures QR and removes its event listener on stop', async () => {
+  const ev = new EventEmitter();
+  const adapter = createOpenWaAdapter({
+    dataDir: '/tmp/dafzz-openwa-test',
+    loadDependencies: async () => ({
+      ev,
+      QRCode: qrEncoder,
+      create: () => {
+        setImmediate(() => ev.emit('launch.auth.qr.generated', { details: { qr: 'openwa-qr' } }));
+        return new Promise(() => {});
+      }
+    })
+  });
+  const starting = adapter.start({ tenantId: 'openwa-test', saveSession: async () => {} });
+  const result = await starting;
+  assert.equal(result.pending, true);
+  assert.match(result.qr, /^data:image\/png;base64,/);
+  await adapter.stop();
+  await assert.rejects(starting, /dibatalkan/);
+  assert.equal(ev.listenerCount('launch.auth.qr.generated'), 0);
+});
