@@ -81,7 +81,7 @@ export function createWppConnectAdapter({
           if (sessionStatus === 'isLogged' || sessionStatus === 'qrReadSuccess') {
             status = 'authenticating'; publish();
           }
-          if (['desconnectedMobile','browserClose','serverClose','deleteToken'].includes(sessionStatus)) {
+          if (['disconnectedMobile','desconnectedMobile','browserClose','serverClose','deleteToken'].includes(sessionStatus)) {
             connected = false; status = 'disconnected'; lastError = String(sessionStatus); publish();
             onEngineEvent({ type: 'disconnected', engine: 'wppconnect', reason: lastError });
           }
@@ -103,20 +103,31 @@ export function createWppConnectAdapter({
       if (myGeneration !== generation) throw new Error('Startup WPPConnect dibatalkan.');
       if (first.kind === 'pending' && first.value?.error) throw first.value.error;
       if (first.kind === 'pending' && first.value?.cancelled) throw new Error('Startup WPPConnect dibatalkan.');
+      const activateClient = async value => {
+        if (!value || typeof value.start !== 'function') {
+          throw new Error('WPPConnect mengembalikan client tanpa start(); koneksi tidak dapat dinyatakan siap.');
+        }
+        const startedClient = await value.start();
+        const activeClient = startedClient && typeof startedClient.sendText === 'function' ? startedClient : value;
+        if (myGeneration !== generation) {
+          try { await activeClient.close?.(); } catch {}
+          throw new Error('Startup WPPConnect dibatalkan.');
+        }
+        client = activeClient;
+        client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
+        connected = true; status = 'connected'; qr = ''; pairingCode = ''; lastError = ''; publish();
+        onEngineEvent({ type: 'connected', engine: 'wppconnect' });
+        return activeClient;
+      };
       if (first.kind === 'pending') {
-        resultPromise.then(value => {
-          if (myGeneration !== generation) { value?.close?.(); return; }
-          client = value;
-          client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
-          connected = true; status = 'connected'; qr = ''; pairingCode = ''; lastError = ''; publish();
-          onEngineEvent({ type: 'connected', engine: 'wppconnect' });
-        }).catch(() => {});
+        resultPromise.then(value => activateClient(value)).catch(error => {
+          if (myGeneration !== generation) return;
+          connected = false; status = 'error'; lastError = error?.message || 'WPPConnect gagal mencapai status siap.';
+          publish(); onEngineEvent({ type: 'disconnected', engine: 'wppconnect', reason: lastError });
+        });
         return first.value;
       }
-      client = first.value;
-      client.onMessage?.(message => Promise.resolve(onMessages(message, client)).catch(error => onError(error, 'message')));
-      connected = true; status = 'connected'; qr = ''; pairingCode = ''; publish();
-      onEngineEvent({ type: 'connected', engine: 'wppconnect' });
+      await activateClient(first.value);
       return { connected: true, engine: 'wppconnect' };
     })().catch(error => {
       if (myGeneration === generation) { connected = false; status = 'error'; lastError = error?.message || 'WPPConnect gagal dimulai.'; publish(); }
