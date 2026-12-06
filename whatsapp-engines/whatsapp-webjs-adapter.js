@@ -15,7 +15,8 @@ export function createWhatsAppWebJsAdapter({
 } = {}) {
   if (!dataDir) throw new Error('dataDir wajib disediakan untuk whatsapp-web.js.');
   let client = null, clientPromise = null, generation = 0, connected = false, cancelPending = null;
-  let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
+  let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '', sessionSaved = false;
+  let clearRemoteSession = async () => {};
   const listeners = [];
   const publish = extra => onStateChange({ engine: 'whatsapp-web.js', status, connected, qr, pairingCode, lastError, ...extra });
   const sessionDirectory = id => path.join(dataDir, 'whatsapp-engine-sessions', 'whatsapp-web.js',
@@ -29,7 +30,7 @@ export function createWhatsAppWebJsAdapter({
     if (clientPromise) return clientPromise;
     tenantId = String(id);
     const myGeneration = ++generation;
-    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish({ sessionSaved: Boolean(session?.zipBase64) });
+    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; sessionSaved = Boolean(session?.zipBase64); publish();
     clientPromise = (async () => {
       const deps = await loadDependencies();
       if (typeof deps.Client !== 'function' || typeof deps.RemoteAuth !== 'function') {
@@ -63,6 +64,7 @@ export function createWhatsAppWebJsAdapter({
           return true;
         }
       };
+      clearRemoteSession = () => remoteSessionStore.delete({ session: 'RemoteAuth-' + clientId });
       const options = {
         authStrategy: new deps.RemoteAuth({
           clientId,
@@ -96,7 +98,7 @@ export function createWhatsAppWebJsAdapter({
         });
         listen(next, 'remote_session_saved', () => {
           if (myGeneration !== generation) return;
-          publish({ sessionSaved: true });
+          sessionSaved = true; publish();
         });
         listen(next, 'ready', () => {
           if (myGeneration !== generation) return;
@@ -150,7 +152,9 @@ export function createWhatsAppWebJsAdapter({
   async function clearSession() {
     const id = tenantId; await stop({ reason: 'logout' });
     if (id) await fs.rm(sessionDirectory(id), { recursive: true, force: true });
+    await clearRemoteSession();
+    sessionSaved = false;
     status = 'logged-out'; publish();
   }
-  return { start, stop, sendText, clearSession, getStatus: () => ({ engine: 'whatsapp-web.js', status, connected, qr, pairingCode, lastError, running: Boolean(client) }) };
+  return { start, stop, sendText, clearSession, getStatus: () => ({ engine: 'whatsapp-web.js', status, connected, qr, pairingCode, lastError, sessionSaved, running: Boolean(client) }) };
 }
