@@ -296,7 +296,9 @@ async function whatsappWorkerRequest(route, body, method = 'POST') {
     method,
     headers: { Authorization: 'Bearer ' + secret, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(12000)
+    // Render Free may need extra time to wake the separate worker service.
+    // The worker returns HTTP 202 immediately; this timeout is only for its HTTP response.
+    signal: AbortSignal.timeout(route === '/internal/connect' ? 30000 : 12000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server WhatsApp tidak dapat dihubungi (HTTP ' + response.status + ').');
