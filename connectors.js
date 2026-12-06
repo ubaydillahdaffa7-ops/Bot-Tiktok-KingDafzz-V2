@@ -5,6 +5,7 @@ import { handleExternalMessage, sendTikTokText } from './bot.js';
 import { handleGroupMessage, groupMemberNotice } from './group-manager.js';
 
 import { getTenantContext, getPlatformSession, savePlatformSession, deletePlatformSession } from './tenant-store.js';
+import { getTenantWhatsAppRuntime } from './whatsapp-engines/tenant-runtime.js';
 
 function tenantKey() {
   return String(getTenantContext()?.userId || 'legacy');
@@ -295,11 +296,39 @@ function normalizePhoneNumber(value) {
   return number;
 }
 
+function useManagedWhatsAppRuntime() {
+  return process.env.WHATSAPP_ENGINE_MANAGER_ENABLED === 'true' && Boolean(getTenantContext());
+}
+
+function managedWhatsAppStatus() {
+  const runtime = getTenantWhatsAppRuntime();
+  const state = runtime.getStatus();
+  const adapter = state.adapter || {};
+  return {
+    enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
+    connected: state.status === 'connected' && adapter.connected === true,
+    status: adapter.status || state.status || 'idle',
+    qr: adapter.qr || '',
+    pairingCode: adapter.pairingCode || '',
+    phoneNumber: adapter.phoneNumber || '',
+    displayName: adapter.displayName || '',
+    lastError: adapter.lastError || state.lastError || '',
+    sessionStored: Boolean(adapter.running),
+    engine: state.activeEngine || adapter.engine || null,
+    engineAttempts: state.attempts || []
+  };
+}
+
 export async function startWhatsApp(phoneNumber = '') {
   const normalizedPhone = phoneNumber ? normalizePhoneNumber(phoneNumber) : '';
+  if (useManagedWhatsAppRuntime()) {
+    const runtime = getTenantWhatsAppRuntime();
+    await runtime.connect(normalizedPhone ? { phoneNumber: normalizedPhone } : {});
+    return managedWhatsAppStatus();
+  }
+
   if (whatsappStartPromise.current) {
     if (!normalizedPhone) return whatsappStartPromise.current;
-    // Wait for an in-flight QR startup, then create a dedicated pairing-code session.
     await whatsappStartPromise.current.catch(() => {});
     if (whatsappState.pairingCode) return getWhatsAppStatus();
   }
@@ -309,7 +338,6 @@ export async function startWhatsApp(phoneNumber = '') {
   }
 
   const generation = ++whatsappSocketGeneration.current;
-  // Only a new, explicit pairing request replaces an unregistered socket.
   if (whatsappSocket.current && normalizedPhone && !whatsappState.connected) {
     whatsappState.active = false;
     if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
@@ -366,54 +394,30 @@ export async function startWhatsApp(phoneNumber = '') {
           const qrDataUrl = await deps.QRCode.toDataURL(update.qr, { width: 280, margin: 1, errorCorrectionLevel: 'M' });
           if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) whatsappState.qr = qrDataUrl;
         } catch (error) {
-          if (generation === whatsappSocketGeneration.current && whatsappSocket.current === socket) whatsappState.lastError = `QR gagal dibuat: ${error.message}`;
+          whatsappState.lastError = error?.message || 'QR WhatsApp gagal dibuat.';
         }
       }
       if (update.connection === 'open') {
         whatsappState.connected = true;
+        whatsappState.active = true;
         whatsappState.status = 'connected';
         whatsappState.qr = '';
         whatsappState.pairingCode = '';
-        whatsappState.displayName = socket.user?.name || socket.user?.verifiedName || '';
         whatsappState.lastError = '';
-        logActivity('whatsapp_connected', 'Koneksi WhatsApp berhasil ditautkan');
-        await persist();
+        whatsappState.displayName = socket.user?.name || socket.user?.verifiedName || '';
       }
       if (update.connection === 'close') {
         whatsappState.connected = false;
-        const statusCode = update.lastDisconnect?.error?.output?.statusCode;
-        if (statusCode === deps.DisconnectReason?.loggedOut) {
-          whatsappState.active = false;
-          whatsappState.status = 'logged-out';
-          whatsappState.lastError = 'Sesi WhatsApp sudah keluar. Hapus sesi lalu tautkan ulang.';
-        } else if (whatsappState.active) {
-          whatsappState.status = 'reconnecting';
-          whatsappState.lastError = 'Koneksi terputus. Mencoba menyambung kembali.';
-          if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
+        whatsappState.status = 'disconnected';
+        whatsappState.lastError = update.lastDisconnect?.error?.message || 'Koneksi WhatsApp terputus.';
+        if (whatsappState.active) {
           whatsappReconnectTimer.current = setTimeout(() => {
-            if (generation !== whatsappSocketGeneration.current || !whatsappState.active) return;
             whatsappReconnectTimer.current = null;
-            whatsappSocket.current = null;
-            startWhatsApp().catch(error => {
-              if (generation === whatsappSocketGeneration.current) {
-                whatsappState.lastError = error.message;
-                whatsappState.status = 'error';
-              }
+            startWhatsApp(whatsappState.phoneNumber).catch(error => {
+              whatsappState.lastError = error?.message || 'Koneksi ulang WhatsApp gagal.';
             });
           }, 5000);
-        } else {
-          whatsappState.status = 'disconnected';
         }
-      }
-    });
-    socket.ev.on('group-participants.update', async update => {
-      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
-      const metadata = await socket.groupMetadata(update.id).catch(() => null);
-      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) return;
-      for (const participant of update.participants || []) {
-        const joined = update.action === 'add';
-        if (!joined && update.action !== 'remove') continue;
-        await groupMemberNotice({ chatId: update.id, platform: 'whatsapp', user: participant.split('@')[0], group: metadata?.subject || 'grup', joined, send: (id, text) => sendWhatsAppText(id, text) }).catch(error => console.warn('[whatsapp-group-notice]', error.message));
       }
     });
     socket.ev.on('messages.upsert', async event => {
@@ -421,86 +425,28 @@ export async function startWhatsApp(phoneNumber = '') {
       for (const item of event.messages || []) {
         const jid = item.key?.remoteJid || '';
         if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
-        const body = item.message || {};
-        const messageText = String(textOf(body) || '').trim();
+        const message = item.message || {};
+        const text = textOf(message).trim();
+        if (!text) continue;
         try {
-          if (jid.endsWith('@g.us')) {
-            const metadata = await socket.groupMetadata(jid).catch(() => null);
-            const participant = item.key?.participant || '';
-            const actor = metadata?.participants?.find(x => x.id === participant || x.id?.split(':')[0] === participant.split(':')[0]);
-            const botId = socket.user?.id || '';
-            const botParticipant = metadata?.participants?.find(x => x.id === botId || x.id?.split(':')[0] === botId.split(':')[0] || x.id?.split('@')[0] === botId.split('@')[0]);
-            const admins = (metadata?.participants || []).filter(x => x.admin || x.isAdmin).map(x => x.id);
-            const action = async (kind, data = {}) => {
-              const targetRaw = String(data.target || '').trim();
-              const target = targetRaw.includes('@') ? targetRaw : (/^\d{8,15}$/.test(targetRaw) ? `${targetRaw}@s.whatsapp.net` : '');
-              if (kind === 'delete') { await socket.sendMessage(jid, { delete: item.key }); return 'Pesan dihapus.'; }
-              if (kind === 'poll') { await socket.sendMessage(jid, { poll: { name: data.question, values: data.options, selectableCount: 1 } }); return 'Polling dibuat.'; }
-              if (kind === 'tagall' || kind === 'hidetag') { const ids = (metadata?.participants || []).map(x => x.id); await socket.sendMessage(jid, { text: kind === 'tagall' ? ids.map(x => `@${x.split('@')[0]}`).join(' ') : 'Pengumuman grup', mentions: ids }); return 'Anggota ditandai.'; }
-              if (kind === 'close' || kind === 'open') { await socket.groupSettingUpdate(jid, kind === 'close' ? 'announcement' : 'not_announcement'); return kind === 'close' ? 'Grup hanya admin yang dapat mengirim pesan.' : 'Semua anggota dapat mengirim pesan.'; }
-              if (kind === 'settitle') {
-                const subject = String(data.text || '').trim().slice(0, 100);
-                if (!subject) return 'Masukkan nama grup baru.';
-                await socket.groupUpdateSubject(jid, subject);
-                return 'Nama grup berhasil diperbarui.';
-              }
-              if (kind === 'setdesc') {
-                const description = String(data.text || '').trim().slice(0, 2048);
-                if (!description) return 'Masukkan deskripsi grup baru.';
-                await socket.groupUpdateDescription(jid, description);
-                return 'Deskripsi grup berhasil diperbarui.';
-              }
-              if (!target || !target.includes('@')) return 'Balas pesan anggota atau gunakan nomor/ID WhatsApp.';
-              if (kind === 'kick') await socket.groupParticipantsUpdate(jid, [target], 'remove');
-              else if (kind === 'promote') await socket.groupParticipantsUpdate(jid, [target], 'promote');
-              else if (kind === 'demote') await socket.groupParticipantsUpdate(jid, [target], 'demote');
-              else return 'Aksi tidak didukung konektor ini.';
-              return 'Aksi grup berhasil dikirim ke WhatsApp.';
-            };
-            const handled = await handleGroupMessage({ platform: 'whatsapp', chatId: jid, text: messageText, senderId: participant, senderName: actor?.name || participant, isAdmin: Boolean(actor?.admin || actor?.isAdmin), isBotAdmin: Boolean(botParticipant?.admin || botParticipant?.isAdmin), memberCount: metadata?.participants?.length, admins, inviteLink: await socket.groupInviteCode(jid).then(code => `https://chat.whatsapp.com/${code}`).catch(() => ''), replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '', send: (id, reply) => sendWhatsAppText(id, reply), action });
-            if (handled) continue;
-            if (messageText.startsWith('.')) {
-              await handleExternalMessage({ platform: 'whatsapp', conversationId: jid, senderId: participant, messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`, text: messageText, messageType: 'text' }, (chatId, reply) => sendWhatsAppText(chatId, reply));
-            }
-            continue;
-          }
-          if (!messageText) continue;
           await handleExternalMessage({
             platform: 'whatsapp',
             conversationId: jid,
             senderId: item.key?.participant || jid,
-            messageId: `whatsapp:${item.key?.id || `${jid}:${item.messageTimestamp || Date.now()}`}`,
-            text: messageText,
-            messageType: body.imageMessage || body.documentMessage || body.videoMessage ? 'media' : 'text'
+            messageId: `whatsapp:${item.key?.id || Date.now()}`,
+            text,
+            messageType: message.imageMessage || message.documentMessage || message.videoMessage ? 'media' : 'text'
           }, (chatId, reply) => sendWhatsAppText(chatId, reply));
         } catch (error) {
-          whatsappState.lastError = error?.message || 'Gagal memproses pesan WhatsApp.';
-          console.warn('[whatsapp-message]', whatsappState.lastError);
+          console.warn('[whatsapp-message]', error?.message || error);
         }
       }
     });
-
-    if (normalizedPhone && !state.creds.registered) {
-      // Request a code only for an explicit user action, after the WebSocket is open.
-      await waitForWhatsAppSocketOpen(socket, 45000);
-      if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket || !whatsappState.active) {
-        throw new Error('Sesi pairing WhatsApp berubah sebelum kode dibuat. Minta kode baru.');
-      }
-      try {
-        const code = await socket.requestPairingCode(normalizedPhone);
-        if (generation !== whatsappSocketGeneration.current || whatsappSocket.current !== socket) {
-          throw new Error('Permintaan kode pairing sudah tidak berlaku.');
-        }
-        whatsappState.pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
-        if (!whatsappState.pairingCode) throw new Error('Baileys tidak mengembalikan kode pairing.');
-        whatsappState.status = 'waiting-for-link';
-        whatsappState.lastError = '';
-      } catch (error) {
-        whatsappState.pairingCode = '';
-        whatsappState.status = 'error';
-        whatsappState.lastError = `Gagal membuat kode pairing WhatsApp: ${error?.message || 'kesalahan tidak diketahui'}`;
-        throw new Error(whatsappState.lastError);
-      }
+    if (normalizedPhone && !state.creds?.registered) {
+      await waitForWhatsAppSocketOpen(socket);
+      whatsappState.pairingCode = String(await socket.requestPairingCode(normalizedPhone)).replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      if (!whatsappState.pairingCode) throw new Error('WhatsApp tidak memberikan kode pairing.');
+      whatsappState.status = 'waiting-for-link';
     }
     return getWhatsAppStatus();
   })().catch(error => {
@@ -516,11 +462,19 @@ export async function startWhatsApp(phoneNumber = '') {
 }
 
 export async function sendWhatsAppText(chatId, text) {
+  if (useManagedWhatsAppRuntime()) return getTenantWhatsAppRuntime().sendText(chatId, text);
   if (!whatsappSocket.current || !whatsappState.connected) throw new Error('WhatsApp belum terhubung. Tautkan akun terlebih dahulu.');
   return whatsappSocket.current.sendMessage(String(chatId), { text: String(text || '').slice(0, 3900) });
 }
 
 export async function stopWhatsApp({ logout = false } = {}) {
+  if (useManagedWhatsAppRuntime()) {
+    const runtime = getTenantWhatsAppRuntime();
+    if (logout) await runtime.logout();
+    else await runtime.disconnect('manual');
+    return managedWhatsAppStatus();
+  }
+
   ++whatsappSocketGeneration.current;
   whatsappState.active = false;
   if (whatsappReconnectTimer.current) clearTimeout(whatsappReconnectTimer.current);
@@ -548,6 +502,7 @@ export async function stopWhatsApp({ logout = false } = {}) {
 }
 
 export function getWhatsAppStatus() {
+  if (useManagedWhatsAppRuntime()) return managedWhatsAppStatus();
   return {
     enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
     connected: whatsappState.connected,
@@ -577,6 +532,10 @@ export async function startConfiguredConnectors() {
     });
   }
   if (settings.platforms?.whatsapp?.enabled) {
-    startWhatsApp().catch(error => console.warn('[whatsapp-start]', error?.message || error));
+    if (useManagedWhatsAppRuntime()) {
+      getTenantWhatsAppRuntime().ensureStarted().catch(error => console.warn('[whatsapp-managed-start]', error?.message || error));
+    } else {
+      startWhatsApp().catch(error => console.warn('[whatsapp-start]', error?.message || error));
+    }
   }
 }
