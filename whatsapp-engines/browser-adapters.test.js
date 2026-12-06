@@ -37,8 +37,10 @@ test('whatsapp-web.js adapter reports QR as pending and cancels cleanly', async 
   await fs.writeFile(archivePath, Buffer.from('mock-remote-auth-archive'));
   await remote.store.save({ session: 'RemoteAuth-' + remote.clientId });
   assert.match(persisted.zipBase64, /^[A-Za-z0-9+/]+=*$/);
-  await adapter.stop();
+  await adapter.clearSession();
   assert.equal(instance.destroyed, true);
+  assert.equal(persisted, null);
+  assert.equal(adapter.getStatus().status, 'logged-out');
 });
 
 test('WPPConnect adapter returns pending QR and stop cancels an unfinished startup', async () => {
