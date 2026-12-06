@@ -41,3 +41,23 @@ jobs:
           node --check connectors.js
       - name: Unit tests
         run: node --test whatsapp-engine-manager.test.js whatsapp-engines/baileys-adapter.test.js whatsapp-engines/baileys-handler-bridge.test.js whatsapp-engines/baileys-engine.test.js whatsapp-engines/tenant-runtime.test.js whatsapp-engines/browser-adapters.test.js
+      - name: Install pinned browser adapter packages for API smoke test
+        run: npm install --no-save --ignore-scripts --package-lock=false whatsapp-web.js@1.34.8 @wppconnect-team/wppconnect@2.4.8 @open-wa/wa-automate@5.15.1 qrcode@1.5.4
+      - name: Verify real package entrypoints and required APIs
+        run: |
+          node --input-type=module <<'NODE'
+          const webjs = await import('whatsapp-web.js');
+          if (typeof webjs.Client !== 'function' || typeof webjs.RemoteAuth !== 'function' ||
+              typeof webjs.Client.prototype.requestPairingCode !== 'function') {
+            throw new Error('whatsapp-web.js package API mismatch');
+          }
+          const wpp = await import('@wppconnect-team/wppconnect');
+          const createWpp = wpp.create || wpp.default?.create;
+          if (typeof createWpp !== 'function') throw new Error('WPPConnect create() export missing');
+          const openwa = await import('@open-wa/wa-automate');
+          if (typeof openwa.create !== 'function' || !openwa.ev ||
+              typeof openwa.ev.on !== 'function' || typeof openwa.ev.off !== 'function') {
+            throw new Error('open-wa v5 create/event API mismatch');
+          }
+          console.log('Pinned package entrypoints and required APIs are available.');
+          NODE
