@@ -161,7 +161,9 @@ test('browser adapters reuse an existing pending link attempt instead of opening
     })
   });
   const wppFirstPromise = wpp.start({ tenantId: 'wpp-single' });
-  await new Promise(resolve => setImmediate(resolve));
+  const wppDeadline = Date.now() + 1500;
+  while (!wppOptions && Date.now() < wppDeadline) await wait(5);
+  assert.ok(wppOptions, 'WPPConnect create() should be invoked');
   await wppOptions.catchQR('data:image/png;base64,dummy');
   const wppFirst = await wppFirstPromise;
   const wppSecond = await wpp.start({ tenantId: 'wpp-single' });
