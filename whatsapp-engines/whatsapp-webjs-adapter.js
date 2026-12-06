@@ -28,6 +28,7 @@ export function createWhatsAppWebJsAdapter({
   async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk whatsapp-web.js.');
     if (connected && client) return { connected: true, reused: true, engine: 'whatsapp-web.js' };
+    if (status === 'waiting-for-link') return { connected: false, pending: true, reused: true, engine: 'whatsapp-web.js', qr, pairingCode };
     if (clientPromise) return clientPromise;
     tenantId = String(id);
     const myGeneration = ++generation;
