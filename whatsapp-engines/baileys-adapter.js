@@ -43,7 +43,7 @@ export function createBaileysAdapter({
     const files = {};
     let total = 0;
     for (const name of names) {
-      if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name)) continue;
+      if (!/^[a-zA-Z0-9._-]+\.json$/.test(name)) continue;
       const value = await fs.readFile(path.join(directory, name), 'utf8');
       total += Buffer.byteLength(value, 'utf8');
       if (total > 1500000) throw new Error('Sesi Baileys melebihi batas penyimpanan 1,5 MB.');
@@ -54,7 +54,7 @@ export function createBaileysAdapter({
   async function restoreSession(directory, snapshot) {
     if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return;
     for (const [name, value] of Object.entries(snapshot)) {
-      if (!/^[a-zA-Z0-9._-]+\\.json$/.test(name) || typeof value !== 'string' || value.length > 500000) continue;
+      if (!/^[a-zA-Z0-9._-]+\.json$/.test(name) || typeof value !== 'string' || value.length > 500000) continue;
       await fs.writeFile(path.join(directory, name), value, { mode: 0o600 });
     }
   }
@@ -156,7 +156,7 @@ export function createBaileysAdapter({
           await new Promise(resolve => setTimeout(resolve, 100));
         }
         if (nextSocket.ws?.readyState !== 1) throw new Error('WebSocket Baileys belum siap untuk kode pairing.');
-        const code = await nextSocket.requestPairingCode(String(phoneNumber).replace(/\\D/g, ''));
+        const code = await nextSocket.requestPairingCode(String(phoneNumber).replace(/\D/g, ''));
         if (myGeneration !== generation || socket !== nextSocket) throw new Error('Permintaan kode pairing dibatalkan.');
         pairingCode = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
         if (!pairingCode) throw new Error('Baileys tidak mengembalikan kode pairing.');
