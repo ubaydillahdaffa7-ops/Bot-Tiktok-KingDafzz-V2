@@ -30,7 +30,8 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
 
 ## Stage 4 — independent browser adapter scaffolds
 - Added isolated adapter modules for `whatsapp-web.js`, WPPConnect, and open-wa. Each module loads its own independent package dynamically; no package or Chromium dependency was added to production `package.json`.
-- Added mocked lifecycle tests for QR handoff and shutdown, and expanded the GitHub Actions workflow to syntax-check and run those tests.
+- Added mocked lifecycle tests for QR handoff, startup cancellation, and listener cleanup; expanded the GitHub Actions workflow to syntax-check and run those tests.
+- GitHub Actions run #62 completed successfully: all 18 tests passed (0 failed), including the three new browser-adapter mock tests. This validates adapter wrapper behavior only, not real browser/package compatibility.
 - The wrappers are scaffolds, not production-ready engines: they are not registered by the tenant runtime, have not been verified against installed real browser packages, and have not passed a live WhatsApp pairing test.
 - Session persistence is not yet equivalent across engines. `whatsapp-web.js` currently uses isolated LocalAuth disk storage; WPPConnect uses its own token/profile storage; open-wa uses its session data path. These adapters do not yet implement a verified encrypted Supabase restore/save round trip. Do not enable them on an ephemeral Render filesystem.
 - `whatsapp-web.js` and open-wa document QR and phone-number link-code flows. WPPConnect documents QR and a link-code callback in its API; verify the exact installed release before relying on it.
