@@ -1,5 +1,5 @@
 import { DATA_DIR } from '../store.js';
-import { getTenantContext, getPlatformSession, savePlatformSession } from '../tenant-store.js';
+import { getTenantContext, getPlatformSession, savePlatformSession, deletePlatformSession } from '../tenant-store.js';
 import { createWhatsAppEngineManager } from '../whatsapp-engine-manager.js';
 import { createBaileysAdapter } from './baileys-adapter.js';
 import { createBaileysHandlerBridge } from './baileys-handler-bridge.js';
@@ -57,6 +57,12 @@ export function createTenantBaileysEngine({
   return {
     connect: options => manager.connect(options),
     disconnect: reason => manager.disconnect(reason),
+    logout: async () => {
+      await manager.disconnect('logout');
+      await adapter.clearSession();
+      await deletePlatformSession(context, 'whatsapp', 'whatsapp:baileys:auth');
+      return { ...manager.getStatus(), adapter: adapter.getStatus() };
+    },
     sendText: (chatId, message) => manager.sendText(chatId, message),
     getStatus: () => ({ ...manager.getStatus(), adapter: adapter.getStatus() })
   };
