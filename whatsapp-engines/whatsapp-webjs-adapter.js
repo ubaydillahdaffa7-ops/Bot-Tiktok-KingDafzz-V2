@@ -7,7 +7,7 @@ export function createWhatsAppWebJsAdapter({
   loadDependencies = async () => {
     const module = await import('whatsapp-web.js');
     const qrcode = await import('qrcode');
-    return { Client: module.Client, LocalAuth: module.LocalAuth, QRCode: qrcode.default || qrcode };
+    return { Client: module.Client, RemoteAuth: module.RemoteAuth, QRCode: qrcode.default || qrcode };
   },
   onMessages = () => {},
   onStateChange = () => {},
@@ -23,22 +23,53 @@ export function createWhatsAppWebJsAdapter({
   function listen(target, event, handler) { target.on(event, handler); listeners.push([target, event, handler]); }
   function detach() { for (const [target, event, handler] of listeners.splice(0)) target.off?.(event, handler); }
 
-  async function start({ tenantId: id, phoneNumber = '', onEngineEvent = () => {} } = {}) {
+  async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk whatsapp-web.js.');
     if (connected && client) return { connected: true, reused: true, engine: 'whatsapp-web.js' };
     if (clientPromise) return clientPromise;
     tenantId = String(id);
     const myGeneration = ++generation;
-    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish();
+    status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish({ sessionSaved: Boolean(session?.zipBase64) });
     clientPromise = (async () => {
       const deps = await loadDependencies();
-      if (typeof deps.Client !== 'function' || typeof deps.LocalAuth !== 'function') {
-        throw new Error('Paket whatsapp-web.js tidak menyediakan Client dan LocalAuth.');
+      if (typeof deps.Client !== 'function' || typeof deps.RemoteAuth !== 'function') {
+        throw new Error('Paket whatsapp-web.js harus menyediakan Client dan RemoteAuth beserta optional dependencies fs-extra, archiver, dan unzipper.');
       }
       const authPath = sessionDirectory(tenantId);
       await fs.mkdir(authPath, { recursive: true, mode: 0o700 });
+      const clientId = 'dafzz-' + crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 20);
+      let archive = session && typeof session.zipBase64 === 'string' ? session.zipBase64 : '';
+      const remoteSessionStore = {
+        sessionExists: async ({ session: name }) => name === 'RemoteAuth-' + clientId && Boolean(archive),
+        save: async ({ session: name }) => {
+          if (name !== 'RemoteAuth-' + clientId) return false;
+          const zipPath = path.join(authPath, name + '.zip');
+          const bytes = await fs.readFile(zipPath);
+          if (bytes.length > 4 * 1024 * 1024) throw new Error('Arsip sesi whatsapp-web.js melewati batas 4 MB.');
+          archive = bytes.toString('base64');
+          await saveSession({ zipBase64: archive, savedAt: new Date().toISOString() });
+          return true;
+        },
+        extract: async ({ session: name, path: destination }) => {
+          if (name !== 'RemoteAuth-' + clientId || !archive) throw new Error('Arsip sesi whatsapp-web.js tidak ditemukan.');
+          const bytes = Buffer.from(archive, 'base64');
+          if (bytes.length > 4 * 1024 * 1024) throw new Error('Arsip sesi whatsapp-web.js melewati batas 4 MB.');
+          await fs.writeFile(destination, bytes, { mode: 0o600 });
+        },
+        delete: async ({ session: name }) => {
+          if (name !== 'RemoteAuth-' + clientId) return false;
+          archive = '';
+          await saveSession(null);
+          return true;
+        }
+      };
       const options = {
-        authStrategy: new deps.LocalAuth({ clientId: 'dafzz', dataPath: authPath }),
+        authStrategy: new deps.RemoteAuth({
+          clientId,
+          dataPath: authPath,
+          store: remoteSessionStore,
+          backupSyncIntervalMs: 300000
+        }),
         puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] }
       };
       if (phoneNumber) options.pairWithPhoneNumber = { phoneNumber: String(phoneNumber).replace(/\D/g, ''), showNotification: true };
@@ -62,6 +93,10 @@ export function createWhatsAppWebJsAdapter({
           pairingCode = String(value || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
           status = 'waiting-for-link'; publish();
           finishPending({ connected: false, pending: true, engine: 'whatsapp-web.js', pairingCode });
+        });
+        listen(next, 'remote_session_saved', () => {
+          if (myGeneration !== generation) return;
+          publish({ sessionSaved: true });
         });
         listen(next, 'ready', () => {
           if (myGeneration !== generation) return;
