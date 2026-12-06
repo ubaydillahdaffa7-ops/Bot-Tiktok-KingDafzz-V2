@@ -130,3 +130,65 @@ test('open-wa v5 adapter restores encrypted session data and persists updates pe
   await adapter.clearSession();
   assert.deepEqual(saved, [{ auth: 'new-auth', data: 'new-data' }, null]);
 });
+test('browser adapters reuse an existing pending link attempt instead of opening a second session', async () => {
+  let webClients = 0;
+  class FakeRemoteAuth { constructor(options) { Object.assign(this, options); } }
+  class FakeWebClient extends EventEmitter {
+    constructor() { super(); webClients += 1; }
+    initialize() { setImmediate(() => this.emit('qr', 'single-webjs-qr')); return Promise.resolve(); }
+    async destroy() {}
+  }
+  const web = createWhatsAppWebJsAdapter({
+    dataDir: '/tmp/dafzz-webjs-single',
+    loadDependencies: async () => ({ Client: FakeWebClient, RemoteAuth: FakeRemoteAuth, QRCode: qrEncoder })
+  });
+  const webFirst = await web.start({ tenantId: 'webjs-single' });
+  const webSecond = await web.start({ tenantId: 'webjs-single' });
+  assert.equal(webFirst.pending, true);
+  assert.equal(webSecond.reused, true);
+  assert.equal(webClients, 1);
+  await web.stop();
+
+  let wppCreates = 0;
+  let wppOptions;
+  const wpp = createWppConnectAdapter({
+    dataDir: '/tmp/dafzz-wpp-single',
+    loadDependencies: async () => ({
+      create: options => {
+        wppCreates += 1; wppOptions = options;
+        return Promise.resolve({ start: async () => new Promise(() => {}), close: async () => {} });
+      }
+    })
+  });
+  const wppFirstPromise = wpp.start({ tenantId: 'wpp-single' });
+  await new Promise(resolve => setImmediate(resolve));
+  await wppOptions.catchQR('data:image/png;base64,dummy');
+  const wppFirst = await wppFirstPromise;
+  const wppSecond = await wpp.start({ tenantId: 'wpp-single' });
+  assert.equal(wppFirst.pending, true);
+  assert.equal(wppSecond.reused, true);
+  assert.equal(wppCreates, 1);
+  await wpp.stop();
+
+  const openEvents = new EventEmitter();
+  let openCreates = 0;
+  const open = createOpenWaAdapter({
+    dataDir: '/tmp/dafzz-openwa-single',
+    sessionDataEncryptionKey: Buffer.alloc(32, 9).toString('base64'),
+    loadDependencies: async () => ({
+      ev: openEvents,
+      QRCode: qrEncoder,
+      create: options => {
+        openCreates += 1;
+        setImmediate(() => openEvents.emit('launch.auth.qr.generated', { details: { qr: 'open-single' } }, options.sessionId));
+        return new Promise(() => {});
+      }
+    })
+  });
+  const openFirst = await open.start({ tenantId: 'open-single' });
+  const openSecond = await open.start({ tenantId: 'open-single' });
+  assert.equal(openFirst.pending, true);
+  assert.equal(openSecond.reused, true);
+  assert.equal(openCreates, 1);
+  await open.stop();
+});
