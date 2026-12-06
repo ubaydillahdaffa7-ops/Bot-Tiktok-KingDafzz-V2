@@ -8,7 +8,7 @@ import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, 
 import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
-import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent } from './connectors.js';
+import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -750,12 +750,15 @@ app.post('/api/admin/test-ai', requireAdmin, ensureCsrf, async (_req, res) => {
 });
 
 // Platform connector configuration. Secrets are never returned to the browser.
-app.get('/api/admin/platforms/status', requireAdmin, (_req, res) => {
+app.get('/api/admin/platforms/status', requireAdmin, async (_req, res) => {
   const settings = getDb().settings;
+  let whatsappStatus;
+  try { whatsappStatus = await refreshWhatsAppStatus(); }
+  catch (error) { whatsappStatus = { ...getWhatsAppStatus(), lastError: error?.message || 'Status WhatsApp gagal dimuat.' }; }
   res.json({
     ok: true,
     telegram: { ...getTelegramStatus(), enabled: settings.platforms?.telegram?.enabled === true, riskAcceptedAt: settings.platforms?.telegram?.riskAcceptedAt || null },
-    whatsapp: { ...getWhatsAppStatus(), enabled: settings.platforms?.whatsapp?.enabled === true, riskAcceptedAt: settings.platforms?.whatsapp?.riskAcceptedAt || null }
+    whatsapp: { ...whatsappStatus, enabled: settings.platforms?.whatsapp?.enabled === true, riskAcceptedAt: settings.platforms?.whatsapp?.riskAcceptedAt || null }
   });
 });
 
