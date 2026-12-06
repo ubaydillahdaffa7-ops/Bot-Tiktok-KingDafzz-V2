@@ -629,6 +629,15 @@ export async function stopWhatsApp({ logout = false } = {}) {
   return getWhatsAppStatus();
 }
 
+export async function refreshWhatsAppStatus() {
+  if (whatsappWorkerEnabled()) {
+    const tenantId = whatsappWorkerTenantId();
+    const payload = await whatsappWorkerRequest('/internal/status?tenantId=' + encodeURIComponent(tenantId), null, 'GET');
+    return cacheWorkerStatus(payload);
+  }
+  return getWhatsAppStatus();
+}
+
 export function getWhatsAppStatus() {
   if (whatsappWorkerEnabled()) {
     const tenantId = whatsappWorkerTenantId();
