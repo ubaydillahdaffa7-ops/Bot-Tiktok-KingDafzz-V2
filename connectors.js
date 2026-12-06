@@ -628,7 +628,16 @@ export async function stopWhatsApp({ logout = false } = {}) {
 }
 
 export function getWhatsAppStatus() {
-  if (whatsappWorkerEnabled()) return whatsappWorkerCache.get(whatsappWorkerTenantId()) || { enabled: true, connected: false, status: 'idle', qr: '', pairingCode: '', phoneNumber: '', displayName: '', lastError: '', sessionStored: false };
+  if (whatsappWorkerEnabled()) {
+    const tenantId = whatsappWorkerTenantId();
+    whatsappWorkerRequest('/internal/status?tenantId=' + encodeURIComponent(tenantId), null, 'GET')
+      .then(cacheWorkerStatus)
+      .catch(error => {
+        const current = whatsappWorkerCache.get(tenantId) || { enabled: true, connected: false, status: 'idle', qr: '', pairingCode: '', phoneNumber: '', displayName: '', sessionStored: false };
+        whatsappWorkerCache.set(tenantId, { ...current, lastError: error?.message || 'Status server WhatsApp belum dapat dimuat.' });
+      });
+    return whatsappWorkerCache.get(tenantId) || { enabled: true, connected: false, status: 'idle', qr: '', pairingCode: '', phoneNumber: '', displayName: '', lastError: '', sessionStored: false };
+  }
   return {
     enabled: getDb().settings.platforms?.whatsapp?.enabled === true,
     connected: whatsappState.connected,
