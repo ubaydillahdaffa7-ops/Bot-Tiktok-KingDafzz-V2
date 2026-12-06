@@ -8,7 +8,7 @@ import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, 
 import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
-import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp } from './connectors.js';
+import { getTelegramStatus, getWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -141,6 +141,32 @@ app.post('/webhooks/tiktok/:userId', express.raw({ type: 'application/json', lim
       return res.status(500).json({ accepted: false });
     }
   });
+});
+
+app.post('/internal/whatsapp/events', express.raw({ type: 'application/json', limit: '500kb' }), async (req, res) => {
+  const secret = String(process.env.WHATSAPP_MAIN_WEBHOOK_SECRET || '');
+  const supplied = String(req.get('X-DAFZZ-Signature') || '');
+  if (!secret || !Buffer.isBuffer(req.body)) return res.status(401).json({ ok: false });
+  const expected = crypto.createHmac('sha256', secret).update(req.body).digest('hex');
+  const left = Buffer.from(supplied);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) return res.status(401).json({ ok: false });
+  let payload;
+  try { payload = JSON.parse(req.body.toString('utf8')); }
+  catch { return res.status(400).json({ ok: false }); }
+  const tenantId = String(payload?.tenantId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || payload?.platform !== 'whatsapp') {
+    return res.status(400).json({ ok: false });
+  }
+  const context = getCachedTenantContext(tenantId);
+  if (!context) return res.status(404).json({ ok: false, error: 'Konteks akun belum dimuat.' });
+  try {
+    const result = await runWithTenantContext(context, () => handleWhatsAppWorkerEvent(payload.event || {}));
+    return res.json({ ok: true, processed: result.processed || 0 });
+  } catch (error) {
+    console.error('[whatsapp-worker-event]', error?.message || error);
+    return res.status(500).json({ ok: false });
+  }
 });
 
 app.use(express.json({ limit: '1mb' }));
