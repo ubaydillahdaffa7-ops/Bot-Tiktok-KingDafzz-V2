@@ -14,6 +14,7 @@ export function createWhatsAppEngineManager({
   let active = null;
   let operation = Promise.resolve();
   let generation = 0;
+  let failoverPromise = null;
   let state = { status: 'idle', activeEngine: null, lastError: '', attempts: [] };
 
   const publish = patch => {
@@ -67,7 +68,7 @@ export function createWhatsAppEngineManager({
         notifyFailoverOwner().catch(error => publish({ lastError: error?.message || 'Notifikasi Owner gagal dikirim.' }));
       } else if (event?.type === 'disconnected') {
         publish({ status: 'reconnecting', activeEngine: id, lastError: String(event.reason || 'Koneksi mesin terputus.') });
-        failover(event.reason || 'connection-lost', options).catch(error => {
+        requestFailover(event.reason || 'connection-lost', options).catch(error => {
           publish({ status: 'error', activeEngine: null, lastError: error?.message || 'Failover gagal.' });
         });
       }
@@ -153,14 +154,20 @@ export function createWhatsAppEngineManager({
     throw Object.assign(new Error('Tidak ada mesin cadangan yang berhasil tersambung.'), { attempts });
   }
 
-  function failover(reason = 'connection-lost', options = {}) {
+  function requestFailover(reason = 'connection-lost', options = {}) {
+    if (failoverPromise) return failoverPromise;
     const failedEngine = active?.id || state.activeEngine;
-    return serialize(async () => {
+    if (!failedEngine) return Promise.reject(new Error('Tidak ada mesin aktif untuk dipindahkan.'));
+    failoverPromise = serialize(async () => {
       ++generation;
       await stopActive(reason);
-      if (!failedEngine) throw new Error('Tidak ada mesin aktif untuk dipindahkan.');
       return connectAfterStop(options, failedEngine);
-    });
+    }).finally(() => { failoverPromise = null; });
+    return failoverPromise;
+  }
+
+  function failover(reason = 'connection-lost', options = {}) {
+    return requestFailover(reason, options);
   }
 
   async function disconnect(reason = 'manual') {
