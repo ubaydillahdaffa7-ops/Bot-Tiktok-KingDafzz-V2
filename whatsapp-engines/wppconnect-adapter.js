@@ -72,7 +72,8 @@ export function createWppConnectAdapter({
       resultPromise.catch(error => {
         if (myGeneration !== generation) return;
         lastError = error?.message || 'WPPConnect gagal dimulai.'; status = 'error'; publish();
-        resolvePending({ error });
+        if (settled) onEngineEvent({ type: 'disconnected', engine: 'wppconnect', reason: lastError });
+        else resolvePending({ error });
       });
       const first = await Promise.race([
         resultPromise.then(value => ({ kind: 'client', value })),
