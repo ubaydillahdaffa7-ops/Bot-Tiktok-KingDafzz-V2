@@ -94,23 +94,39 @@ test('WPPConnect adapter refuses readiness when client.start is missing', async 
   assert.equal(adapter.getStatus().connected, false);
 });
 
-test('open-wa adapter captures QR and removes its event listener on stop', async () => {
+test('open-wa v5 adapter restores encrypted session data and persists updates per tenant', async () => {
   const ev = new EventEmitter();
+  let createOptions;
+  const saved = [];
+  const key = Buffer.alloc(32, 7).toString('base64');
   const adapter = createOpenWaAdapter({
     dataDir: '/tmp/dafzz-openwa-test',
+    sessionDataEncryptionKey: key,
     loadDependencies: async () => ({
       ev,
       QRCode: qrEncoder,
-      create: () => {
-        setImmediate(() => ev.emit('launch.auth.qr.generated', { details: { qr: 'openwa-qr' } }));
+      create: options => {
+        createOptions = options;
+        setImmediate(() => ev.emit('launch.auth.qr.generated', { details: { qr: 'openwa-qr' } }, options.sessionId));
         return new Promise(() => {});
       }
     })
   });
-  const starting = adapter.start({ tenantId: 'openwa-test', saveSession: async () => {} });
+  const previousSession = { auth: 'encrypted-auth', data: 'encrypted-data' };
+  const starting = adapter.start({
+    tenantId: 'openwa-test',
+    session: previousSession,
+    saveSession: async value => { saved.push(value); }
+  });
   const result = await starting;
   assert.equal(result.pending, true);
-  assert.match(result.qr, /^data:image\/png;base64,/);
+  assert.equal(createOptions.sessionData, previousSession);
+  assert.equal(createOptions.sessionDataEncryptionKey, key);
+  ev.emit('sessionData.**', { auth: 'new-auth', data: 'new-data' }, createOptions.sessionId, 'sessionData');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(saved, [{ auth: 'new-auth', data: 'new-data' }]);
   await adapter.stop();
   assert.equal(ev.listenerCount('launch.auth.qr.generated'), 0);
+  await adapter.clearSession();
+  assert.deepEqual(saved, [{ auth: 'new-auth', data: 'new-data' }, null]);
 });
