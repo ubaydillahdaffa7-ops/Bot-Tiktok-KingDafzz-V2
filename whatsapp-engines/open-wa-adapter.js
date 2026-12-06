@@ -26,6 +26,7 @@ export function createOpenWaAdapter({
   async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk open-wa.');
     if (connected && client) return { connected: true, reused: true, engine: 'open-wa' };
+    if (status === 'waiting-for-link') return { connected: false, pending: true, reused: true, engine: 'open-wa', qr, pairingCode };
     if (startPromise) return startPromise;
     tenantId = String(id); const myGeneration = ++generation;
     status = 'starting'; qr = ''; pairingCode = ''; lastError = ''; publish();
