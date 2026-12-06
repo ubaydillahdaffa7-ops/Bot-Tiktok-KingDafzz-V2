@@ -18,7 +18,7 @@ export function createWppConnectAdapter({
   let status = 'idle', qr = '', pairingCode = '', lastError = '', tenantId = '';
   const publish = extra => onStateChange({ engine: 'wppconnect', status, connected, qr, pairingCode, lastError, ...extra });
   const sessionName = id => 'dafzz-' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
-  async function start({ tenantId: id, phoneNumber = '', onEngineEvent = () => {} } = {}) {
+  async function start({ tenantId: id, phoneNumber = '', session = null, saveSession = async () => {}, onEngineEvent = () => {} } = {}) {
     if (!id) throw new Error('tenantId wajib disediakan untuk WPPConnect.');
     if (connected && client) return { connected: true, reused: true, engine: 'wppconnect' };
     if (startPromise) return startPromise;
@@ -34,9 +34,30 @@ export function createWppConnectAdapter({
       let settled = false;
       const firstEvent = new Promise(resolve => { resolvePending = value => { if (!settled) { settled = true; resolve(value); } }; });
       cancelPending = () => resolvePending({ cancelled: true });
+      const sessionId = sessionName(tenantId);
+      let tokenCache = session && typeof session === 'object' && !Array.isArray(session) ? session : null;
+      let persistQueue = Promise.resolve();
+      const tokenStore = {
+        getToken: async name => name === sessionId ? tokenCache : null,
+        listTokens: async () => tokenCache ? [sessionId] : [],
+        setToken: async (name, tokenData) => {
+          if (name !== sessionId || !tokenData || typeof tokenData !== 'object') return false;
+          tokenCache = tokenData;
+          persistQueue = persistQueue.catch(() => {}).then(() => saveSession(tokenCache));
+          await persistQueue;
+          return true;
+        },
+        removeToken: async name => {
+          if (name !== sessionId) return false;
+          tokenCache = null;
+          persistQueue = persistQueue.catch(() => {}).then(() => saveSession(null));
+          await persistQueue;
+          return true;
+        }
+      };
       const resultPromise = deps.create({
-        session: sessionName(tenantId),
-        folderNameToken: profile,
+        session: sessionId,
+        tokenStore,
         headless: true,
         logQR: false,
         catchQR: async base64 => {
