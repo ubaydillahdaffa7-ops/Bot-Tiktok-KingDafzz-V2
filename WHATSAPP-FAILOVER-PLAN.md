@@ -58,14 +58,35 @@ Only one adapter may own a tenant's WhatsApp connection. Each engine uses a dist
   - open-wa v5 session import/export and custom key: https://openwa.dev/docs/upgrading/migrating-to-v5 and https://openwa.dev/docs/sessions/session-events
 - This is still not a live WhatsApp integration test. Real QR/code pairing, message send/receive, reconnect and browser shutdown remain unverified. No Chromium package was added to production and the feature flag remains off.
 
+
+
+## Stage 8 — automated failover safety checks (passed; live acceptance deferred)
+- Latest branch head `6144fbe922b00fddb3d294351b4435c9b1b5e326` passed both required GitHub Actions workflows:
+  - Failover adapter workflow run #47594721030: syntax checks, unit tests, installation of the pinned browser packages, and real package entrypoint/API smoke checks all completed successfully.
+  - Tenant-isolation workflow run #47594721111: completed successfully.
+- The manager now deduplicates concurrent disconnect notifications through a shared failover promise. The active engine is stopped before a backup start is attempted, and duplicate disconnect events do not start multiple backups.
+- The whatsapp-web.js, WPPConnect, and open-wa adapters now reuse an already-pending QR/link attempt rather than creating a second client/session when start is called again.
+- Added regression coverage for duplicate disconnects, serialized stop-before-start behavior, and reuse of pending link attempts across all three browser adapters.
+- The initial Stage 8 CI run exposed a test-harness timing race while waiting for WPPConnect's asynchronous create callback. The test was corrected to wait for the callback; the latest run above passed.
+- This completes the automated safety portion only. No real browser was launched and no WhatsApp account was linked. As requested, QR/code pairing, real message send/receive, reconnect and logout acceptance will be performed by the user after the eventual deployment.
+
+## Stage 9 — Render hosting feasibility and production boundary (assessment complete; hosting gate blocked)
+- Inspected the actual Render service configuration: service `Bot-Tiktok-KingDafzz-V2`, Singapore region, Docker runtime, Node 20 Alpine image, and Free compute plan. The service is configured to deploy from `main`, not the feature branch.
+- Render's current official Free-plan documentation states: 512 MB RAM, 0.1 CPU, automatic spin-down after 15 minutes without inbound traffic, ephemeral local filesystem, and no persistent disks. Free services may also restart. Sources: https://render.com/docs/free and https://render.com/docs/compute-plans.
+- The current Dockerfile uses `node:20-alpine`; it does not install Chromium or browser OS libraries. The production `package.json` does not include whatsapp-web.js, WPPConnect, or open-wa. Those packages are installed only inside the isolated CI runner for API smoke tests.
+- Therefore, the current Free service cannot be treated as a verified or safe host for the three browser-automation engines. Their Chromium/browser process, OS dependencies, and memory requirements have not been measured on this service. Do not add browser dependencies, register those engines, or turn on `WHATSAPP_ENGINE_MANAGER_ENABLED` on the current Free service.
+- The existing encrypted Supabase tenant store is the intended durable session store; local browser profiles must not be treated as durable on Render Free. Browser engines still need a real runtime acceptance test and resource measurement before a production hosting decision.
+- Safe hosting choices for the final stage: keep the current service unchanged and defer browser-engine activation, or move the browser runtime to a separately provisioned host with sufficient memory and durable storage. Any paid resource/plan change requires the user's explicit approval; none was made.
+- No Render environment variable, plan, disk, deploy, Supabase schema/RLS, or production session was changed during this assessment.
+
 ## Remaining integration gates
-- Complete the pinned real-package API smoke job and inspect any package entrypoint/API mismatch before considering stage 7 complete.
+- Stage 7 package API smoke and Stage 8 automated safety workflows have passed on the latest branch head.
 - Verify all three adapters against pinned package versions and their real runtime APIs, including event names, QR payloads, pairing-code delivery, disconnect events, send-text methods and clean shutdown.
 - Verify durable, encrypted, per-tenant session save/restore against real package behavior for all browser adapters; open-wa v5 compact sessions are now scaffolded but still need a real package acceptance test.
-- Assess browser runtime, license, memory and session lifecycle before adding Chromium. The current Render service is on the Free plan; do not enable multiple browser engines there without confirming that the service can support them.
-- Test QR, text pairing, connection loss, engine transition, logout, message handling and per-tenant isolation with a dedicated test account.
+- Resolve the Stage 9 hosting gate: the current Render Free service is not an approved/verified runtime for browser engines (512 MB RAM, 0.1 CPU, ephemeral filesystem, no persistent disk). Obtain explicit approval before any paid hosting change.
+- After a suitable deployment is available, user will perform the live WhatsApp QR/text pairing, message, reconnect, engine transition and logout acceptance tests.
 - Confirm the existing Commit/QR/text/Status UI and session persistence work end to end.
-- Keep the feature flag off until all adapters and manual tests pass. Merge and deploy only after the complete failover path is verified.
+- Keep the feature flag off and keep browser adapters unregistered until hosting is approved and the user's post-deploy live acceptance tests pass. Do not silently upgrade or incur costs.
 
 No automatic multi-engine failover is enabled in the live app by this branch. The three browser adapter modules remain isolated and unregistered until the remaining gates pass.
 
