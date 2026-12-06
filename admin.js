@@ -170,6 +170,7 @@ async function refreshPlatformStates() {
   platformState.whatsapp = data.whatsapp || {};
   renderTelegramStatus(platformState.telegram);
   renderWhatsAppStatus(platformState.whatsapp);
+  return data;
 }
 
 function renderTelegramStatus(status) {
@@ -187,7 +188,7 @@ function renderTelegramStatus(status) {
 
 function renderWhatsAppStatus(status) {
   if (!status) return;
-  const label = status.connected ? 'TERHUBUNG' : status.status === 'waiting-for-link' ? 'MENUNGGU TAUTAN' : status.enabled ? 'MENYAMBUNG' : 'BELUM DITAUTKAN';
+  const label = status.connected ? 'TERHUBUNG' : status.status === 'waiting-for-link' ? 'MENUNGGU TAUTAN' : ['starting','trying','connecting'].includes(status.status) ? 'SEDANG DIPROSES' : status.enabled ? 'MENYAMBUNG' : 'BELUM DITAUTKAN';
   setPill('whatsappStatus', label, status.connected ? 'good' : status.lastError ? 'bad' : 'wait');
   const whatsappNote = $('whatsappNote');
   if (whatsappNote) whatsappNote.textContent = status.connected
@@ -588,8 +589,14 @@ async function startWhatsAppLinkMethod(method) {
     const body = method === 'qr' ? { riskAcknowledged: true } : { phoneNumber, riskAcknowledged: true };
     const data = await api(endpoint, { method: 'POST', body: JSON.stringify(body) });
     renderWhatsAppStatus(data.whatsapp);
-    setStatus('whatsappFormStatus', method === 'qr' ? 'Sesi QR dimulai. Tekan Status jika QR belum muncul.' : 'Permintaan kode teks dikirim. Tekan Status jika kode belum muncul.');
+    setStatus('whatsappFormStatus', method === 'qr' ? 'Permintaan diterima. QR sedang dibuat di server…' : 'Permintaan diterima. Kode teks sedang dibuat di server…');
     await refreshPlatformStates();
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const current = await refreshPlatformStates().catch(() => null);
+      const wa = current?.whatsapp || null;
+      if (wa?.qr || wa?.pairingCode || wa?.connected || wa?.lastError || wa?.status === 'error') break;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
   } catch (error) {
     setStatus('whatsappFormStatus', error.message, true);
     $('whatsappPairCode').textContent = method === 'text' ? 'Kode teks gagal dibuat' : 'Sesi QR gagal dimulai';
