@@ -1,4 +1,5 @@
 name: WhatsApp failover adapter checks
+# Stage 5: verify encrypted remote-session stores and isolated logout flows.
 
 on:
   pull_request:
