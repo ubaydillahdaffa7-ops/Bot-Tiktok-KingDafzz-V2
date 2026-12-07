@@ -856,21 +856,39 @@ app.post('/api/admin/platforms/whatsapp/logout', requireAdmin, ensureCsrf, async
   const settings = getDb().settings;
   settings.platforms ||= {};
   settings.platforms.whatsapp ||= {};
-  settings.platforms.whatsapp.enabled = false;
-  const status = await stopWhatsApp({ logout: true });
-  await persist();
-  logActivity('whatsapp_logged_out', 'Sesi WhatsApp dihapus dan konektor dinonaktifkan');
-  return res.json({ ok: true, whatsapp: status });
+  try {
+    // Stop the remote worker before changing the persisted enabled flag. A worker
+    // timeout/502 must return a controlled response, never an unhandled rejection.
+    const status = await stopWhatsApp({ logout: true });
+    settings.platforms.whatsapp.enabled = false;
+    await persist();
+    logActivity('whatsapp_logged_out', 'Sesi WhatsApp dihapus dan konektor dinonaktifkan');
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    const message = String(error?.message || 'Server WhatsApp tidak dapat menyelesaikan logout.');
+    logActivity('whatsapp_error', 'Logout WhatsApp gagal karena worker tidak dapat dijangkau.');
+    await persist().catch(persistError => console.warn('[whatsapp-logout-persist]', persistError?.message || persistError));
+    console.warn('[whatsapp-logout]', message);
+    return sendError(res, 502, 'Logout WhatsApp belum selesai. Server worker mungkin sedang tidur atau tidak tersedia. Coba lagi setelah worker aktif.');
+  }
 });
 
 app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (_req, res) => {
   const settings = getDb().settings;
   settings.platforms ||= {};
   settings.platforms.whatsapp ||= {};
-  settings.platforms.whatsapp.enabled = false;
-  const status = await stopWhatsApp();
-  await persist();
-  return res.json({ ok: true, whatsapp: status });
+  try {
+    const status = await stopWhatsApp();
+    settings.platforms.whatsapp.enabled = false;
+    await persist();
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    const message = String(error?.message || 'Server WhatsApp tidak dapat dihentikan.');
+    logActivity('whatsapp_error', 'Stop WhatsApp gagal karena worker tidak dapat dijangkau.');
+    await persist().catch(persistError => console.warn('[whatsapp-stop-persist]', persistError?.message || persistError));
+    console.warn('[whatsapp-stop]', message);
+    return sendError(res, 502, 'WhatsApp belum berhasil dihentikan. Server worker mungkin sedang tidur atau tidak tersedia. Coba lagi setelah worker aktif.');
+  }
 });
 
 app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async (req, res) => {
