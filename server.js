@@ -8,7 +8,7 @@ import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, 
 import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
-import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent, handleTelegramWorkerEvent } from './connectors.js';
+import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent, handleTelegramWorkerEvent, syncTikTokWorkerConfig } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -110,6 +110,7 @@ app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64k
 });
 
 app.post('/webhooks/tiktok/:userId', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true') return res.status(410).send('Webhook TikTok sudah dipindahkan ke worker. Gunakan URL terbaru dari panel DAFZZ.');
   const userId = String(req.params.userId || '');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return res.status(404).send('Webhook tidak ditemukan');
   const context = getCachedTenantContext(userId);
@@ -155,7 +156,7 @@ app.post('/internal/whatsapp/events', express.raw({ type: 'application/json', li
   try { payload = JSON.parse(req.body.toString('utf8')); }
   catch { return res.status(400).json({ ok: false }); }
   const tenantId = String(payload?.tenantId || '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || !['whatsapp', 'telegram'].includes(payload?.platform)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || !['whatsapp', 'telegram', 'tiktok'].includes(payload?.platform)) {
     return res.status(400).json({ ok: false });
   }
   const context = getCachedTenantContext(tenantId);
@@ -163,7 +164,9 @@ app.post('/internal/whatsapp/events', express.raw({ type: 'application/json', li
   try {
     const result = await runWithTenantContext(context, () => payload.platform === 'telegram'
       ? handleTelegramWorkerEvent(payload.event || {})
-      : handleWhatsAppWorkerEvent(payload.event || {}));
+      : payload.platform === 'tiktok'
+        ? handleTikTokEvent(payload.event || {})
+        : handleWhatsAppWorkerEvent(payload.event || {}));
     return res.json({ ok: true, processed: result.processed || 0 });
   } catch (error) {
     console.error('[whatsapp-worker-event]', error?.message || error);
@@ -621,7 +624,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     platforms,
     stats: db.stats,
     bridge,
-    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, activeSessions, storedResults },
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, webhookUrl: process.env.TIKTOK_WORKER_ENABLED === 'true' && process.env.WHATSAPP_WORKER_URL ? process.env.WHATSAPP_WORKER_URL.replace(/\/$/, '') + `/webhooks/tiktok/${req.session.userId}` : '', activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
@@ -715,6 +718,10 @@ app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {
   }
   logActivity('settings_saved', 'Konfigurasi bot dan AI diperbarui');
   await persist();
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true') {
+    try { await syncTikTokWorkerConfig(); }
+    catch (error) { return sendError(res, 502, 'Konfigurasi tersimpan, tetapi worker TikTok belum menerima sinkronisasi. Coba simpan ulang setelah worker aktif.'); }
+  }
   const tenant = getTenantContext();
   if (tenant && settings.bridgeApiToken && settings.webhookSecret) {
     await savePlatformSession(tenant, 'tiktok', 'bridge', {

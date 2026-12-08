@@ -739,8 +739,23 @@ export async function sendPlatformText(platform, chatId, text, idempotencyKey = 
   throw new Error(`Platform tidak didukung: ${platform}`);
 }
 
+export async function syncTikTokWorkerConfig() {
+  const tenantId = whatsappWorkerTenantId();
+  const settings = getDb().settings;
+  return whatsappWorkerRequest('/internal/tiktok/config', {
+    tenantId,
+    bridgeBaseUrl: settings.bridgeBaseUrl || '',
+    bridgeApiToken: settings.bridgeApiToken || '',
+    webhookSecret: settings.webhookSecret || '',
+    enabled: settings.botEnabled !== false
+  });
+}
+
 export async function startConfiguredConnectors() {
   const settings = getDb().settings;
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true' && settings.bridgeApiToken && settings.webhookSecret) {
+    syncTikTokWorkerConfig().catch(error => console.warn('[tiktok-worker-config]', String(error?.message || error).slice(0, 180)));
+  }
   if (settings.platforms?.telegram?.enabled && settings.telegramBotToken) {
     startTelegramPolling().catch(error => {
       telegramState.lastError = error?.message || 'Bot Telegram gagal dimulai.';
