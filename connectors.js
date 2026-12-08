@@ -324,7 +324,7 @@ async function whatsappWorkerRequest(route, body, method = 'POST') {
     signal: AbortSignal.timeout(['/internal/connect', '/internal/telegram/connect'].includes(route) ? 30000 : 12000)
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server WhatsApp tidak dapat dihubungi (HTTP ' + response.status + ').');
+  if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server worker tidak dapat dihubungi (HTTP ' + response.status + ').');
   return payload;
 }
 function cacheWorkerStatus(payload) {
