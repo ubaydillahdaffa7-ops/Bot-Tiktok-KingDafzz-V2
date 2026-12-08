@@ -8,7 +8,7 @@ import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, 
 import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
-import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent } from './connectors.js';
+import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent, handleTelegramWorkerEvent } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -155,13 +155,15 @@ app.post('/internal/whatsapp/events', express.raw({ type: 'application/json', li
   try { payload = JSON.parse(req.body.toString('utf8')); }
   catch { return res.status(400).json({ ok: false }); }
   const tenantId = String(payload?.tenantId || '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || payload?.platform !== 'whatsapp') {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || !['whatsapp', 'telegram'].includes(payload?.platform)) {
     return res.status(400).json({ ok: false });
   }
   const context = getCachedTenantContext(tenantId);
   if (!context) return res.status(404).json({ ok: false, error: 'Konteks akun belum dimuat.' });
   try {
-    const result = await runWithTenantContext(context, () => handleWhatsAppWorkerEvent(payload.event || {}));
+    const result = await runWithTenantContext(context, () => payload.platform === 'telegram'
+      ? handleTelegramWorkerEvent(payload.event || {})
+      : handleWhatsAppWorkerEvent(payload.event || {}));
     return res.json({ ok: true, processed: result.processed || 0 });
   } catch (error) {
     console.error('[whatsapp-worker-event]', error?.message || error);
