@@ -246,11 +246,11 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
     assert.match(bot, new RegExp(`data-guide-tab=\"${platform}\"`));
     assert.match(bot, new RegExp(`/bot/config#platform=${platform}`));
   }
-  assert.match(bot, /Menu <span>BOT\.<\/span>/);
+  assert.match(bot, /Panduan <span>BOT\.<\/span>/);
   assert.doesNotMatch(bot, /Bot TT|DAFZZ-BOT TT/);
   assert.match(infoJs, /dialog\.hidden = false/);
   assert.match(infoJs, /dialog\.classList\.add\('is-open'\)/);
-  assert.equal((admin.match(/<button class="platform-choice/g) || []).length, 3);
+  assert.equal((admin.match(/<button class="platform-choice(?:\s|\")/g) || []).length, 3);
   assert.equal((admin.match(/class="risk-item"/g) || []).length, 5);
   assert.equal((admin.match(/class="risk-ack"/g) || []).length, 5);
   assert.match(adminJs, /riskAcknowledgements\.size !== 5/);
