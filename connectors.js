@@ -352,6 +352,7 @@ export async function handleWhatsAppWorkerEvent(event) {
         const participant = String(item.key?.participant || '');
         const sameJid = (a, b) => String(a || '').split(':')[0].split('@')[0] === String(b || '').split(':')[0].split('@')[0];
         const actor = group.participants.find(member => sameJid(member.id, participant));
+        const bot = group.participants.find(member => sameJid(member.id, group.botJid));
         const handled = await handleGroupMessage({
           platform: 'whatsapp',
           chatId: jid,
@@ -359,13 +360,22 @@ export async function handleWhatsAppWorkerEvent(event) {
           senderId: participant,
           senderName: actor?.name || participant,
           isAdmin: Boolean(actor?.admin),
-          isBotAdmin: false,
+          isBotAdmin: Boolean(bot?.admin),
           memberCount: group.participants.length,
           admins: group.participants.filter(member => member.admin).map(member => member.id),
           inviteLink: String(group.inviteLink || ''),
           replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '',
           send: (chatId, reply) => sendWhatsAppWorkerText(chatId, reply),
-          action: async () => 'Aksi pengelolaan grup belum tersedia melalui worker. Perintah informasi dan menu tetap dapat digunakan.'
+          action: async (name, data = {}) => {
+            const result = await whatsappWorkerRequest('/internal/group-action', {
+              tenantId,
+              chatId: jid,
+              action: name,
+              ...data,
+              messageKey: item.key
+            });
+            return result.message || 'Aksi grup selesai.';
+          }
         });
         if (handled) continue;
       }
