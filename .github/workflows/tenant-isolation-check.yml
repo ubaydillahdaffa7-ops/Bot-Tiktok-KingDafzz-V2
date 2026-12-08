@@ -3,7 +3,8 @@ name: DAFZZ tenant isolation checks
 on:
   push:
     branches:
-      - feature/supabase-multi-user-isolation
+      - main
+      - migration/full-bot-engine
   pull_request:
     branches:
       - main
@@ -18,4 +19,4 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run check
-      - run: node --test test/tenant-isolation.test.js
+      - run: npm test
