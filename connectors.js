@@ -342,14 +342,40 @@ export async function handleWhatsAppWorkerEvent(event) {
   const updates = event?.messages || [];
   for (const item of updates) {
     const jid = String(item?.key?.remoteJid || '');
-    if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@g.us')) continue;
+    if (!jid || item.key?.fromMe || jid === 'status@broadcast' || jid.endsWith('@broadcast')) continue;
     const messageText = String(textOf(item.message || {}) || '').trim();
     if (!messageText) continue;
+    const messageId = 'whatsapp:' + String(item.key?.id || item.messageTimestamp || Date.now());
+    if (jid.endsWith('@g.us')) {
+      const group = item.workerGroup;
+      if (group && Array.isArray(group.participants)) {
+        const participant = String(item.key?.participant || '');
+        const sameJid = (a, b) => String(a || '').split(':')[0].split('@')[0] === String(b || '').split(':')[0].split('@')[0];
+        const actor = group.participants.find(member => sameJid(member.id, participant));
+        const handled = await handleGroupMessage({
+          platform: 'whatsapp',
+          chatId: jid,
+          text: messageText,
+          senderId: participant,
+          senderName: actor?.name || participant,
+          isAdmin: Boolean(actor?.admin),
+          isBotAdmin: false,
+          memberCount: group.participants.length,
+          admins: group.participants.filter(member => member.admin).map(member => member.id),
+          inviteLink: String(group.inviteLink || ''),
+          replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '',
+          send: (chatId, reply) => sendWhatsAppWorkerText(chatId, reply),
+          action: async () => 'Aksi pengelolaan grup belum tersedia melalui worker. Perintah informasi dan menu tetap dapat digunakan.'
+        });
+        if (handled) continue;
+      }
+      if (!messageText.startsWith('.')) continue;
+    }
     await handleExternalMessage({
       platform: 'whatsapp',
       conversationId: jid,
       senderId: item.key?.participant || jid,
-      messageId: 'whatsapp:' + String(item.key?.id || item.messageTimestamp || Date.now()),
+      messageId,
       text: messageText,
       messageType: item.message?.imageMessage || item.message?.documentMessage || item.message?.videoMessage ? 'media' : 'text'
     }, (chatId, reply) => sendWhatsAppWorkerText(chatId, reply));
