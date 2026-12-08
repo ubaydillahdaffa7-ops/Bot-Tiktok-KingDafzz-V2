@@ -373,7 +373,12 @@ export async function handleWhatsAppWorkerEvent(event) {
                 chatId: jid,
                 action: name,
                 ...data,
-                messageKey: item.key
+                messageKey: (() => {
+                  const quoted = item.message?.extendedTextMessage?.contextInfo;
+                  return quoted?.stanzaId
+                    ? { remoteJid: jid, id: String(quoted.stanzaId), participant: String(quoted.participant || ''), fromMe: false }
+                    : item.key;
+                })()
               });
               return result.message || 'Aksi grup selesai.';
             } catch (error) {
