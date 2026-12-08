@@ -257,7 +257,7 @@ export function sendTikTokText(conversationId, text, idempotencyKey) {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
       body: JSON.stringify({ tenantId, conversationId, message: String(text || '').slice(0, 3900), idempotencyKey: idempotencyKey || crypto.randomUUID() }),
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(30000)
     }).then(async response => {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'TikTok worker gagal mengirim pesan.');
