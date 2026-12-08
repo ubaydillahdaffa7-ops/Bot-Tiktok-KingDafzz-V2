@@ -193,6 +193,14 @@ async function processTelegramUpdate(update) {
 }
 
 export async function stopTelegramPolling() {
+  if (process.env.TELEGRAM_WORKER_ENABLED === 'true') {
+    const tenantId = whatsappWorkerTenantId();
+    await whatsappWorkerRequest('/internal/telegram/disconnect', { tenantId });
+    telegramState.running = false;
+    telegramState.connected = false;
+    telegramState.lastError = '';
+    return;
+  }
   telegramState.running = false;
   telegramState.connected = false;
   telegramAbort.current?.abort();
@@ -207,14 +215,23 @@ export async function startTelegramPolling() {
   if (telegramLoopPromise.current) return getTelegramStatus();
 
   const identity = await testTelegramToken();
+  telegramBotId.current = Number(identity.bot.id || 0);
+  telegramState.username = identity.bot.username || '';
+  telegramState.displayName = [identity.bot.first_name, identity.bot.last_name].filter(Boolean).join(' ');
+  if (process.env.TELEGRAM_WORKER_ENABLED === 'true') {
+    const tenantId = whatsappWorkerTenantId();
+    const payload = await whatsappWorkerRequest('/internal/telegram/connect', { tenantId, token: String(getDb().settings.telegramBotToken || '').trim() });
+    telegramState.running = Boolean(payload.running);
+    telegramState.connected = Boolean(payload.connected);
+    telegramState.lastError = String(payload.lastError || '');
+    telegramState.lastUpdateAt = payload.lastUpdateAt || null;
+    return getTelegramStatus();
+  }
   if (identity.webhook?.url) {
     // Polling and an outgoing webhook cannot be active at the same time.
     await telegramRequest('deleteWebhook', {}, { body: { drop_pending_updates: false } });
   }
 
-  telegramBotId.current = Number(identity.bot.id || 0);
-  telegramState.username = identity.bot.username || '';
-  telegramState.displayName = [identity.bot.first_name, identity.bot.last_name].filter(Boolean).join(' ');
   telegramState.lastError = '';
   telegramState.running = true;
   telegramLoopPromise.current = (async () => {
@@ -262,6 +279,12 @@ export async function startTelegramPolling() {
   return getTelegramStatus();
 }
 
+export async function handleTelegramWorkerEvent(event) {
+  const updates = Array.isArray(event?.updates) ? event.updates : [];
+  for (const update of updates) await processTelegramUpdate(update);
+  return { ok: true, processed: updates.length };
+}
+
 export function getTelegramStatus() {
   const settings = getDb().settings;
   return {
@@ -298,7 +321,7 @@ async function whatsappWorkerRequest(route, body, method = 'POST') {
     ...(body ? { body: JSON.stringify(body) } : {}),
     // Render Free may need extra time to wake the separate worker service.
     // The worker returns HTTP 202 immediately; this timeout is only for its HTTP response.
-    signal: AbortSignal.timeout(route === '/internal/connect' ? 30000 : 12000)
+    signal: AbortSignal.timeout(['/internal/connect', '/internal/telegram/connect'].includes(route) ? 30000 : 12000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Server WhatsApp tidak dapat dihubungi (HTTP ' + response.status + ').');
