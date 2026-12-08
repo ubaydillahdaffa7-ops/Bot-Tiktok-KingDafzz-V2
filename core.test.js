@@ -456,18 +456,19 @@ test('automatic AI tries three anonymous backup gateways after Pollinations fail
 });
 
 
-test('BOT landing page renders line icons and keeps platform chooser visible with fail-open reveal', async () => {
+test('BOT landing page renders accessible platform tabs and keeps guide content visible with fail-open reveal', async () => {
   const fs = await import('node:fs/promises');
   const html = await fs.readFile(new URL('./bot.html', import.meta.url), 'utf8');
   const botCss = await fs.readFile(new URL('./bot.css', import.meta.url), 'utf8');
   const styleCss = await fs.readFile(new URL('./style.css', import.meta.url), 'utf8');
   const reveal = await fs.readFile(new URL('./reveal.js', import.meta.url), 'utf8');
-  assert.match(html, /bot-platform-mark tiktok[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(html, /bot-platform-mark wa[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(html, /bot-platform-mark tg[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(botCss, /bot-platform-card\.tiktok-card\{grid-column:1\/-1/);
-  assert.match(botCss, /bot-platform-grid\{grid-template-columns:repeat\(2/);
-  assert.match(styleCss, /category-grid\{grid-template-columns:repeat\(2/);
+  for (const platform of ['whatsapp', 'tiktok', 'telegram']) {
+    assert.match(html, new RegExp(`data-guide-tab="${platform}"`));
+    assert.match(html, new RegExp(`data-guide-panel="${platform}"`));
+  }
+  assert.match(html, /role="tablist"/);
+  assert.match(botCss, /platform-guide-tabs/);
+  assert.match(botCss, /platform-guide-tab/);
   assert.match(styleCss, /html\.reveal-enabled \.scroll-reveal/);
   assert.match(reveal, /window\.setTimeout/);
   assert.match(reveal, /Always reveal critical content immediately/);
