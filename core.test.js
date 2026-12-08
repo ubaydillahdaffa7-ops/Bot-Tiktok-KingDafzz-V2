@@ -242,7 +242,10 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   const infoJs = fs.readFileSync(new URL('./admin-info.js', import.meta.url), 'utf8');
   const botDashboardStart = bot.indexOf('<div id="dashboardContent"');
   assert.ok(bot.indexOf('class="bot-platform-grid"') < botDashboardStart, 'the three-platform picker must be public and visible before admin login');
-  for (const platform of ['tiktok', 'whatsapp', 'telegram']) assert.match(bot, new RegExp(`/admin#platform=${platform}`));
+  for (const platform of ['tiktok', 'whatsapp', 'telegram']) {
+    assert.match(bot, new RegExp(`data-guide-tab=\"${platform}\"`));
+    assert.match(bot, new RegExp(`/bot/config#platform=${platform}`));
+  }
   assert.match(bot, /Menu <span>BOT\.<\/span>/);
   assert.doesNotMatch(bot, /Bot TT|DAFZZ-BOT TT/);
   assert.match(infoJs, /dialog\.hidden = false/);
