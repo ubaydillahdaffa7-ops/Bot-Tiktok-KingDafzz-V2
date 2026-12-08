@@ -241,7 +241,7 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   const adminJs = fs.readFileSync(new URL('./admin.js', import.meta.url), 'utf8');
   const infoJs = fs.readFileSync(new URL('./admin-info.js', import.meta.url), 'utf8');
   const botDashboardStart = bot.indexOf('<div id="dashboardContent"');
-  assert.ok(bot.indexOf('class="bot-platform-grid"') < botDashboardStart, 'the three-platform picker must be public and visible before admin login');
+  assert.ok(bot.indexOf('class="platform-guide-tabs"') < botDashboardStart, 'the three-platform guide picker must be public and visible before admin login');
   for (const platform of ['tiktok', 'whatsapp', 'telegram']) {
     assert.match(bot, new RegExp(`data-guide-tab=\"${platform}\"`));
     assert.match(bot, new RegExp(`/bot/config#platform=${platform}`));
@@ -264,15 +264,28 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   }
 });
 
-test('share preview metadata points to the included 1200x630 PNG image', () => {
+test('share preview metadata points to the included 1200x630 JPEG image', () => {
   const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  const image = fs.readFileSync(new URL('./og-preview.png', import.meta.url));
+  const image = fs.readFileSync(new URL('./og-preview.jpg', import.meta.url));
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
   assert.match(html, /property="og:image"/);
-  assert.equal(image.toString('hex', 0, 8), '89504e470d0a1a0a');
-  assert.equal(image.readUInt32BE(16), 1200);
-  assert.equal(image.readUInt32BE(20), 630);
+  assert.match(html, /property="og:image:type" content="image\/jpeg"/);
+  assert.match(html, /og-preview\.jpg/);
+  assert.equal(image.toString('hex', 0, 3), 'ffd8ff');
+  let width = 0, height = 0, offset = 2;
+  const sof = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
+  while (offset + 4 < image.length) {
+    if (image[offset] !== 0xff) { offset++; continue; }
+    const marker = image[offset + 1];
+    offset += 2;
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const length = image.readUInt16BE(offset);
+    if (sof.has(marker)) { height = image.readUInt16BE(offset + 3); width = image.readUInt16BE(offset + 5); break; }
+    offset += length;
+  }
+  assert.equal(width, 1200);
+  assert.equal(height, 630);
 });
 
 test('webhook HMAC accepts valid signature and rejects stale or altered bodies', () => {
