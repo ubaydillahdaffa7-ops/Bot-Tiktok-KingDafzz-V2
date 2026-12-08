@@ -367,14 +367,18 @@ export async function handleWhatsAppWorkerEvent(event) {
           replyTo: item.message?.extendedTextMessage?.contextInfo?.participant || '',
           send: (chatId, reply) => sendWhatsAppWorkerText(chatId, reply),
           action: async (name, data = {}) => {
-            const result = await whatsappWorkerRequest('/internal/group-action', {
-              tenantId,
-              chatId: jid,
-              action: name,
-              ...data,
-              messageKey: item.key
-            });
-            return result.message || 'Aksi grup selesai.';
+            try {
+              const result = await whatsappWorkerRequest('/internal/group-action', {
+                tenantId,
+                chatId: jid,
+                action: name,
+                ...data,
+                messageKey: item.key
+              });
+              return result.message || 'Aksi grup selesai.';
+            } catch (error) {
+              return 'Aksi grup gagal: ' + String(error?.message || 'konektor tidak tersedia').slice(0, 240);
+            }
           }
         });
         if (handled) continue;
