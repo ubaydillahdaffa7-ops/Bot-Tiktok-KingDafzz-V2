@@ -17,6 +17,23 @@ const OUTPUT_DIR = path.join(DATA_DIR, 'outputs');
 await initStore();
 await fs.mkdir(OUTPUT_DIR, { recursive: true, mode: 0o700 });
 
+
+async function botWorkerRequest(route, body = {}, method = 'POST') {
+  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\\/$/, '');
+  const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
+  if (!base || !secret) throw new Error('Bot worker belum dikonfigurasi.');
+  const query = method === 'GET' ? '?' + new URLSearchParams(body).toString() : '';
+  const response = await fetch(base + route + query, {
+    method,
+    headers: { Authorization: 'Bearer ' + secret, ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) },
+    ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.ok === false) throw new Error(payload.error || 'Bot worker gagal merespons (HTTP ' + response.status + ').');
+  return payload;
+}
+
 const app = express();
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -659,10 +676,15 @@ app.post('/api/admin/command-test', requireAdmin, ensureCsrf, async (req, res) =
   if (!['tiktok', 'whatsapp', 'telegram'].includes(platform)) return sendError(res, 400, 'Pilih platform yang tersedia.');
   if (!command || command.length > 3500) return sendError(res, 400, 'Masukkan satu perintah (maksimal 3.500 karakter).');
   try {
+    if (process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+      const tenantId = String(getTenantContext()?.userId || '');
+      const result = await botWorkerRequest('/internal/bot/test', { tenantId, platform, command, mode });
+      return res.json(result);
+    }
     const result = await testBotCommand(platform, command, mode);
     return res.json({ ...result, stats: getCommandStats(platform) });
   } catch (error) {
-    return sendError(res, 500, error?.message || 'Pengujian perintah gagal.');
+    return sendError(res, 502, error?.message || 'Pengujian perintah gagal.');
   }
 });
 
@@ -903,7 +925,16 @@ app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (
 app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async (req, res) => {
   const db = getDb();
   pruneExpired();
-  const runSession = db.sessions[req.params.token];
+  let runSession = db.sessions[req.params.token];
+  let remoteRunSession = false;
+  if ((!runSession || runSession.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      const remote = await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET');
+      runSession = remote.session;
+      remoteRunSession = true;
+    } catch {}
+  }
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 410, 'Sesi DAFZZ sudah kedaluwarsa. Jalankan perintah tool lagi dari chat bot.');
   let buffer;
   let fileName;
@@ -929,7 +960,16 @@ app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async
   runSession.state = 'result-ready';
   db.stats.outputs += 1;
   logActivity('result_saved', `Hasil tool ${runSession.toolSlug} disimpan`);
-  await persist();
+  if (remoteRunSession) {
+    const tenantId = String(getTenantContext()?.userId || '');
+    await botWorkerRequest('/internal/bot/session/update', {
+      tenantId, token: req.params.token,
+      patch: { lastDownloadToken: downloadToken, lastResultAt: runSession.lastResultAt, state: 'result-ready' }
+    });
+    await persist().catch(() => {});
+  } else {
+    await persist();
+  }
 
   const base = publicOrigin(req);
   const link = `${base}/download/${downloadToken}`;
@@ -954,8 +994,14 @@ app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async
   return res.json({ ok: true, fileName, size: buffer.length, downloadUrl: link, notified: sent, notifiedTikTok: (runSession.platform || 'tiktok') === 'tiktok' ? sent : false, platform: runSession.platform || 'tiktok' });
 });
 
-app.get('/api/run/:token/status', withTokenTenant, (req, res) => {
-  const runSession = getDb().sessions[req.params.token];
+app.get('/api/run/:token/status', withTokenTenant, async (req, res) => {
+  let runSession = getDb().sessions[req.params.token];
+  if ((!runSession || runSession.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      runSession = (await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET')).session;
+    } catch {}
+  }
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 404, 'Sesi tidak ditemukan.');
   res.json({ ok: true, toolSlug: runSession.toolSlug, state: runSession.state, expiresAt: runSession.expiresAt });
 });
@@ -985,8 +1031,14 @@ app.get('/', async (req, res, next) => {
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
 app.get('/bot/config', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-app.get('/run/:token', withTokenTenant, (req, res) => {
-  const entry = getDb().sessions[req.params.token];
+app.get('/run/:token', withTokenTenant, async (req, res) => {
+  let entry = getDb().sessions[req.params.token];
+  if ((!entry || entry.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      entry = (await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET')).session;
+    } catch {}
+  }
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
