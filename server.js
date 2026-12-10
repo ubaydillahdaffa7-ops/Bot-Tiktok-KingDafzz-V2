@@ -19,7 +19,7 @@ await fs.mkdir(OUTPUT_DIR, { recursive: true, mode: 0o700 });
 
 
 async function botWorkerRequest(route, body = {}, method = 'POST') {
-  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\\/$/, '');
+  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\/$/, '');
   const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
   if (!base || !secret) throw new Error('Bot worker belum dikonfigurasi.');
   const query = method === 'GET' ? '?' + new URLSearchParams(body).toString() : '';
