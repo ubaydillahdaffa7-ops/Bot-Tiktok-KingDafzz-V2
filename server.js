@@ -8,7 +8,7 @@ import { DATA_DIR, getDb, getSessionSecret, getStoredSession, setStoredSession, 
 import { loadTenantContext, runWithTenantContext, getTenantContext, getCachedTenantContext, getCachedTenantContexts, savePlatformSession, deletePlatformSession } from './tenant-store.js';
 import { verifyTikTokBridgeSignature, safeFileName, isValidHttpUrl } from './security.js';
 import { handleTikTokEvent, getCatalogStats, findCatalogTool, getCommandStats, testBotCommand } from './bot.js';
-import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent } from './connectors.js';
+import { getTelegramStatus, getWhatsAppStatus, refreshWhatsAppStatus, sendPlatformText, startConfiguredConnectors, startTelegramPolling, stopTelegramPolling, testTelegramToken, startWhatsApp, stopWhatsApp, handleWhatsAppWorkerEvent, handleTelegramWorkerEvent, syncTikTokWorkerConfig } from './connectors.js';
 import { testFreeAI, askFreeAI, isFallbackAIResponse } from './ai.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -16,6 +16,23 @@ const PUBLIC_DIR = path.resolve('.');
 const OUTPUT_DIR = path.join(DATA_DIR, 'outputs');
 await initStore();
 await fs.mkdir(OUTPUT_DIR, { recursive: true, mode: 0o700 });
+
+
+async function botWorkerRequest(route, body = {}, method = 'POST') {
+  const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\/$/, '');
+  const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
+  if (!base || !secret) throw new Error('Bot worker belum dikonfigurasi.');
+  const query = method === 'GET' ? '?' + new URLSearchParams(body).toString() : '';
+  const response = await fetch(base + route + query, {
+    method,
+    headers: { Authorization: 'Bearer ' + secret, ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) },
+    ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.ok === false) throw new Error(payload.error || 'Bot worker gagal merespons (HTTP ' + response.status + ').');
+  return payload;
+}
 
 const app = express();
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -110,6 +127,7 @@ app.post('/webhooks/tiktok', express.raw({ type: 'application/json', limit: '64k
 });
 
 app.post('/webhooks/tiktok/:userId', express.raw({ type: 'application/json', limit: '64kb' }), async (req, res) => {
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true') return res.status(410).send('Webhook TikTok sudah dipindahkan ke worker. Gunakan URL terbaru dari panel DAFZZ.');
   const userId = String(req.params.userId || '');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return res.status(404).send('Webhook tidak ditemukan');
   const context = getCachedTenantContext(userId);
@@ -155,13 +173,17 @@ app.post('/internal/whatsapp/events', express.raw({ type: 'application/json', li
   try { payload = JSON.parse(req.body.toString('utf8')); }
   catch { return res.status(400).json({ ok: false }); }
   const tenantId = String(payload?.tenantId || '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || payload?.platform !== 'whatsapp') {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId) || !['whatsapp', 'telegram', 'tiktok'].includes(payload?.platform)) {
     return res.status(400).json({ ok: false });
   }
   const context = getCachedTenantContext(tenantId);
   if (!context) return res.status(404).json({ ok: false, error: 'Konteks akun belum dimuat.' });
   try {
-    const result = await runWithTenantContext(context, () => handleWhatsAppWorkerEvent(payload.event || {}));
+    const result = await runWithTenantContext(context, () => payload.platform === 'telegram'
+      ? handleTelegramWorkerEvent(payload.event || {})
+      : payload.platform === 'tiktok'
+        ? handleTikTokEvent(payload.event || {})
+        : handleWhatsAppWorkerEvent(payload.event || {}));
     return res.json({ ok: true, processed: result.processed || 0 });
   } catch (error) {
     console.error('[whatsapp-worker-event]', error?.message || error);
@@ -578,7 +600,19 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       bridge.note = response.ok ? 'Bridge siap menerima DM' : `Bridge merespons HTTP ${response.status}`;
     } catch { bridge.note = 'Bridge belum dapat dijangkau'; }
   }
-  const activeSessions = Object.values(db.sessions).filter(item => item?.expiresAt > Date.now()).length;
+  let engineMetrics = null;
+  if (process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      engineMetrics = await botWorkerRequest('/internal/bot/stats', { tenantId: String(getTenantContext()?.userId || '') }, 'GET');
+    } catch (error) {
+      console.warn('[bot-worker-stats]', String(error?.message || error).slice(0, 180));
+    }
+  }
+  const engineStats = engineMetrics?.stats || db.stats;
+  const engineLogs = Array.isArray(engineMetrics?.logs) ? engineMetrics.logs : (Array.isArray(db.logs) ? db.logs : []);
+  const activeSessions = Number.isFinite(engineMetrics?.activeSessions)
+    ? engineMetrics.activeSessions
+    : Object.values(db.sessions).filter(item => item?.expiresAt > Date.now()).length;
   const storedResults = Object.values(db.downloads).filter(item => item?.expiresAt > Date.now()).length;
   const aiMode = db.settings.aiMode === 'custom' ? 'custom' : 'pollinations';
   const platforms = {
@@ -595,7 +629,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     }
   };
   const jakartaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const activityToday = (Array.isArray(db.logs) ? db.logs : []).filter(item => {
+  const activityToday = engineLogs.filter(item => {
     if (!item?.at) return false;
     const date = new Date(item.at);
     return !Number.isNaN(date.getTime()) && new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) === jakartaDate;
@@ -608,7 +642,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
   res.json({
     database: { status: 'connected', provider: 'Supabase', note: 'Supabase berhasil diakses untuk akun ini.' },
-    adminMetrics: { totalAccounts: null, activityToday, totalLogs: Array.isArray(db.logs) ? db.logs.length : 0, configuredPlatforms },
+    adminMetrics: { totalAccounts: null, activityToday, totalLogs: engineLogs.length, configuredPlatforms },
     catalog,
     account: {
       id: String(accountUser.id || req.session.userId || '').slice(0, 8) + '…',
@@ -617,9 +651,9 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       lastSignInAt: accountUser.last_sign_in_at || null
     },
     platforms,
-    stats: db.stats,
+    stats: engineStats,
     bridge,
-    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, activeSessions, storedResults },
+    bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, webhookUrl: process.env.TIKTOK_WORKER_ENABLED === 'true' && process.env.WHATSAPP_WORKER_URL ? process.env.WHATSAPP_WORKER_URL.replace(/\/$/, '') + `/webhooks/tiktok/${req.session.userId}` : '', activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
     ai: {
       enabled: db.settings.aiEnabled,
@@ -629,7 +663,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       model: aiMode === 'pollinations' ? 'openai/gpt-5.4-nano' : db.settings.aiModel,
       apiKeySet: aiMode === 'pollinations' ? pollinationsKeySet : Boolean(db.settings.aiApiKey)
     },
-    logs: Array.isArray(db.logs) ? db.logs.slice(0, 30) : [],
+    logs: engineLogs.slice(0, 30),
     settings: {
       bridgeBaseUrl: db.settings.bridgeBaseUrl,
       bridgeTokenSet: Boolean(db.settings.bridgeApiToken),
@@ -654,10 +688,15 @@ app.post('/api/admin/command-test', requireAdmin, ensureCsrf, async (req, res) =
   if (!['tiktok', 'whatsapp', 'telegram'].includes(platform)) return sendError(res, 400, 'Pilih platform yang tersedia.');
   if (!command || command.length > 3500) return sendError(res, 400, 'Masukkan satu perintah (maksimal 3.500 karakter).');
   try {
+    if (process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+      const tenantId = String(getTenantContext()?.userId || '');
+      const result = await botWorkerRequest('/internal/bot/test', { tenantId, platform, command, mode });
+      return res.json(result);
+    }
     const result = await testBotCommand(platform, command, mode);
     return res.json({ ...result, stats: getCommandStats(platform) });
   } catch (error) {
-    return sendError(res, 500, error?.message || 'Pengujian perintah gagal.');
+    return sendError(res, 502, error?.message || 'Pengujian perintah gagal.');
   }
 });
 
@@ -713,6 +752,10 @@ app.post('/api/admin/settings', requireAdmin, ensureCsrf, async (req, res) => {
   }
   logActivity('settings_saved', 'Konfigurasi bot dan AI diperbarui');
   await persist();
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true') {
+    try { await syncTikTokWorkerConfig(); }
+    catch (error) { return sendError(res, 502, 'Konfigurasi tersimpan, tetapi worker TikTok belum menerima sinkronisasi. Coba simpan ulang setelah worker aktif.'); }
+  }
   const tenant = getTenantContext();
   if (tenant && settings.bridgeApiToken && settings.webhookSecret) {
     await savePlatformSession(tenant, 'tiktok', 'bridge', {
@@ -856,27 +899,54 @@ app.post('/api/admin/platforms/whatsapp/logout', requireAdmin, ensureCsrf, async
   const settings = getDb().settings;
   settings.platforms ||= {};
   settings.platforms.whatsapp ||= {};
-  settings.platforms.whatsapp.enabled = false;
-  const status = await stopWhatsApp({ logout: true });
-  await persist();
-  logActivity('whatsapp_logged_out', 'Sesi WhatsApp dihapus dan konektor dinonaktifkan');
-  return res.json({ ok: true, whatsapp: status });
+  try {
+    // Stop the remote worker before changing the persisted enabled flag. A worker
+    // timeout/502 must return a controlled response, never an unhandled rejection.
+    const status = await stopWhatsApp({ logout: true });
+    settings.platforms.whatsapp.enabled = false;
+    await persist();
+    logActivity('whatsapp_logged_out', 'Sesi WhatsApp dihapus dan konektor dinonaktifkan');
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    const message = String(error?.message || 'Server WhatsApp tidak dapat menyelesaikan logout.');
+    logActivity('whatsapp_error', 'Logout WhatsApp gagal karena worker tidak dapat dijangkau.');
+    await persist().catch(persistError => console.warn('[whatsapp-logout-persist]', persistError?.message || persistError));
+    console.warn('[whatsapp-logout]', message);
+    return sendError(res, 502, 'Logout WhatsApp belum selesai. Server worker mungkin sedang tidur atau tidak tersedia. Coba lagi setelah worker aktif.');
+  }
 });
 
 app.post('/api/admin/platforms/whatsapp/stop', requireAdmin, ensureCsrf, async (_req, res) => {
   const settings = getDb().settings;
   settings.platforms ||= {};
   settings.platforms.whatsapp ||= {};
-  settings.platforms.whatsapp.enabled = false;
-  const status = await stopWhatsApp();
-  await persist();
-  return res.json({ ok: true, whatsapp: status });
+  try {
+    const status = await stopWhatsApp();
+    settings.platforms.whatsapp.enabled = false;
+    await persist();
+    return res.json({ ok: true, whatsapp: status });
+  } catch (error) {
+    const message = String(error?.message || 'Server WhatsApp tidak dapat dihentikan.');
+    logActivity('whatsapp_error', 'Stop WhatsApp gagal karena worker tidak dapat dijangkau.');
+    await persist().catch(persistError => console.warn('[whatsapp-stop-persist]', persistError?.message || persistError));
+    console.warn('[whatsapp-stop]', message);
+    return sendError(res, 502, 'WhatsApp belum berhasil dihentikan. Server worker mungkin sedang tidur atau tidak tersedia. Coba lagi setelah worker aktif.');
+  }
 });
 
 app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async (req, res) => {
   const db = getDb();
   pruneExpired();
-  const runSession = db.sessions[req.params.token];
+  let runSession = db.sessions[req.params.token];
+  let remoteRunSession = false;
+  if ((!runSession || runSession.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      const remote = await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET');
+      runSession = remote.session;
+      remoteRunSession = true;
+    } catch {}
+  }
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 410, 'Sesi DAFZZ sudah kedaluwarsa. Jalankan perintah tool lagi dari chat bot.');
   let buffer;
   let fileName;
@@ -902,7 +972,16 @@ app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async
   runSession.state = 'result-ready';
   db.stats.outputs += 1;
   logActivity('result_saved', `Hasil tool ${runSession.toolSlug} disimpan`);
-  await persist();
+  if (remoteRunSession) {
+    const tenantId = String(getTenantContext()?.userId || '');
+    await botWorkerRequest('/internal/bot/session/update', {
+      tenantId, token: req.params.token,
+      patch: { lastDownloadToken: downloadToken, lastResultAt: runSession.lastResultAt, state: 'result-ready', outputSaved: true, toolSlug: runSession.toolSlug }
+    });
+    await persist().catch(() => {});
+  } else {
+    await persist();
+  }
 
   const base = publicOrigin(req);
   const link = `${base}/download/${downloadToken}`;
@@ -927,8 +1006,14 @@ app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async
   return res.json({ ok: true, fileName, size: buffer.length, downloadUrl: link, notified: sent, notifiedTikTok: (runSession.platform || 'tiktok') === 'tiktok' ? sent : false, platform: runSession.platform || 'tiktok' });
 });
 
-app.get('/api/run/:token/status', withTokenTenant, (req, res) => {
-  const runSession = getDb().sessions[req.params.token];
+app.get('/api/run/:token/status', withTokenTenant, async (req, res) => {
+  let runSession = getDb().sessions[req.params.token];
+  if ((!runSession || runSession.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      runSession = (await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET')).session;
+    } catch {}
+  }
   if (!runSession || runSession.expiresAt <= Date.now()) return sendError(res, 404, 'Sesi tidak ditemukan.');
   res.json({ ok: true, toolSlug: runSession.toolSlug, state: runSession.state, expiresAt: runSession.expiresAt });
 });
@@ -958,8 +1043,14 @@ app.get('/', async (req, res, next) => {
 app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
 app.get('/bot', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'bot.html')));
 app.get('/bot/config', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-app.get('/run/:token', withTokenTenant, (req, res) => {
-  const entry = getDb().sessions[req.params.token];
+app.get('/run/:token', withTokenTenant, async (req, res) => {
+  let entry = getDb().sessions[req.params.token];
+  if ((!entry || entry.expiresAt <= Date.now()) && process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      const tenantId = String(getTenantContext()?.userId || '');
+      entry = (await botWorkerRequest('/internal/bot/session', { tenantId, token: req.params.token }, 'GET')).session;
+    } catch {}
+  }
   if (!entry || entry.expiresAt <= Date.now()) return res.status(410).send('Sesi tool kedaluwarsa. Jalankan perintah tool kembali dari chat bot.');
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });

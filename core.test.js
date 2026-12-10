@@ -241,13 +241,16 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   const adminJs = fs.readFileSync(new URL('./admin.js', import.meta.url), 'utf8');
   const infoJs = fs.readFileSync(new URL('./admin-info.js', import.meta.url), 'utf8');
   const botDashboardStart = bot.indexOf('<div id="dashboardContent"');
-  assert.ok(bot.indexOf('class="bot-platform-grid"') < botDashboardStart, 'the three-platform picker must be public and visible before admin login');
-  for (const platform of ['tiktok', 'whatsapp', 'telegram']) assert.match(bot, new RegExp(`/admin#platform=${platform}`));
-  assert.match(bot, /Menu <span>BOT\.<\/span>/);
+  assert.ok(bot.indexOf('class="platform-guide-tabs"') < botDashboardStart, 'the three-platform guide picker must be public and visible before admin login');
+  for (const platform of ['tiktok', 'whatsapp', 'telegram']) {
+    assert.match(bot, new RegExp(`data-guide-tab=\"${platform}\"`));
+    assert.match(bot, new RegExp(`/bot/config#platform=${platform}`));
+  }
+  assert.match(bot, /Panduan <span>BOT\.<\/span>/);
   assert.doesNotMatch(bot, /Bot TT|DAFZZ-BOT TT/);
   assert.match(infoJs, /dialog\.hidden = false/);
   assert.match(infoJs, /dialog\.classList\.add\('is-open'\)/);
-  assert.equal((admin.match(/<button class="platform-choice/g) || []).length, 3);
+  assert.equal((admin.match(/<button class="platform-choice(?:\s|\")/g) || []).length, 3);
   assert.equal((admin.match(/class="risk-item"/g) || []).length, 5);
   assert.equal((admin.match(/class="risk-ack"/g) || []).length, 5);
   assert.match(adminJs, /riskAcknowledgements\.size !== 5/);
@@ -261,15 +264,28 @@ test('the configuration UI has three bot menus, five separate Paham acknowledgem
   }
 });
 
-test('share preview metadata points to the included 1200x630 PNG image', () => {
+test('share preview metadata points to the included 1200x630 JPEG image', () => {
   const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  const image = fs.readFileSync(new URL('./og-preview.png', import.meta.url));
+  const image = fs.readFileSync(new URL('./og-preview.jpg', import.meta.url));
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
   assert.match(html, /property="og:image"/);
-  assert.equal(image.toString('hex', 0, 8), '89504e470d0a1a0a');
-  assert.equal(image.readUInt32BE(16), 1200);
-  assert.equal(image.readUInt32BE(20), 630);
+  assert.match(html, /property="og:image:type" content="image\/jpeg"/);
+  assert.match(html, /og-preview\.jpg/);
+  assert.equal(image.toString('hex', 0, 3), 'ffd8ff');
+  let width = 0, height = 0, offset = 2;
+  const sof = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
+  while (offset + 4 < image.length) {
+    if (image[offset] !== 0xff) { offset++; continue; }
+    const marker = image[offset + 1];
+    offset += 2;
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const length = image.readUInt16BE(offset);
+    if (sof.has(marker)) { height = image.readUInt16BE(offset + 3); width = image.readUInt16BE(offset + 5); break; }
+    offset += length;
+  }
+  assert.equal(width, 1200);
+  assert.equal(height, 630);
 });
 
 test('webhook HMAC accepts valid signature and rejects stale or altered bodies', () => {
@@ -453,18 +469,19 @@ test('automatic AI tries three anonymous backup gateways after Pollinations fail
 });
 
 
-test('BOT landing page renders line icons and keeps platform chooser visible with fail-open reveal', async () => {
+test('BOT landing page renders accessible platform tabs and keeps guide content visible with fail-open reveal', async () => {
   const fs = await import('node:fs/promises');
   const html = await fs.readFile(new URL('./bot.html', import.meta.url), 'utf8');
   const botCss = await fs.readFile(new URL('./bot.css', import.meta.url), 'utf8');
   const styleCss = await fs.readFile(new URL('./style.css', import.meta.url), 'utf8');
   const reveal = await fs.readFile(new URL('./reveal.js', import.meta.url), 'utf8');
-  assert.match(html, /bot-platform-mark tiktok[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(html, /bot-platform-mark wa[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(html, /bot-platform-mark tg[^]*?<svg viewBox="0 0 48 48">/);
-  assert.match(botCss, /bot-platform-card\.tiktok-card\{grid-column:1\/-1/);
-  assert.match(botCss, /bot-platform-grid\{grid-template-columns:repeat\(2/);
-  assert.match(styleCss, /category-grid\{grid-template-columns:repeat\(2/);
+  for (const platform of ['whatsapp', 'tiktok', 'telegram']) {
+    assert.match(html, new RegExp(`data-guide-tab="${platform}"`));
+    assert.match(html, new RegExp(`data-guide-panel="${platform}"`));
+  }
+  assert.match(html, /role="tablist"/);
+  assert.match(botCss, /platform-guide-tabs/);
+  assert.match(botCss, /platform-guide-tab/);
   assert.match(styleCss, /html\.reveal-enabled \.scroll-reveal/);
   assert.match(reveal, /window\.setTimeout/);
   assert.match(reveal, /Always reveal critical content immediately/);

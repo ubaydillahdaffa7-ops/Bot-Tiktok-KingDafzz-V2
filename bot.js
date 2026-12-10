@@ -245,6 +245,25 @@ let outgoingQueue = Promise.resolve();
 let lastOutgoingAt = 0;
 
 export function sendTikTokText(conversationId, text, idempotencyKey) {
+  if (process.env.TIKTOK_WORKER_ENABLED === 'true') {
+    const tenantId = String(getTenantContext()?.userId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantId)) {
+      return Promise.reject(new Error('Akun DAFZZ belum memiliki konteks tenant yang valid.'));
+    }
+    const base = String(process.env.WHATSAPP_WORKER_URL || '').replace(/\/$/, '');
+    const secret = String(process.env.WHATSAPP_WORKER_SECRET || '');
+    if (!base || !secret) return Promise.reject(new Error('Koneksi TikTok worker belum dikonfigurasi.'));
+    return fetch(base + '/internal/tiktok/send', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenantId, conversationId, message: String(text || '').slice(0, 3900), idempotencyKey: idempotencyKey || crypto.randomUUID() }),
+      signal: AbortSignal.timeout(30000)
+    }).then(async response => {
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'TikTok worker gagal mengirim pesan.');
+      return payload;
+    });
+  }
   const operation = outgoingQueue.then(async () => {
     const wait = Math.max(0, 3100 - (Date.now() - lastOutgoingAt));
     if (wait) await new Promise(resolve => setTimeout(resolve, wait));

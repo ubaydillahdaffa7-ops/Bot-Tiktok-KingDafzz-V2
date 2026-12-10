@@ -99,7 +99,7 @@ function renderOverview(data) {
   $('bridgeAddress').textContent = data.settings?.bridgeBaseUrl || 'Belum diatur';
   const webhookReady = Boolean(data.settings?.webhookSecretSet && data.settings?.bridgeTokenSet);
   setPill('webhookPill', webhookReady ? 'TERKONFIGURASI' : 'BELUM SIAP', webhookReady ? 'good' : 'wait');
-  $('webhookAddress').textContent = `${location.host}${bot.webhookPath || '/webhooks/tiktok'}`;
+  $('webhookAddress').textContent = bot.webhookUrl || `${location.host}${bot.webhookPath || '/webhooks/tiktok'}`;
   $('storageNote').textContent = `${storage.location || 'APP_DATA_DIR'} menyimpan konfigurasi, sesi tool, indeks hasil, dan log. Sesi akun TikTok bridge berada di volume terpisah.`;
   $('storedResults').textContent = number(bot.storedResults);
 
