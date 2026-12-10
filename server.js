@@ -642,7 +642,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   const pollinationsKeySet = String(db.settings.pollinationsApiKey || process.env.POLLINATIONS_API_KEY || '').trim().startsWith('sk_');
   res.json({
     database: { status: 'connected', provider: 'Supabase', note: 'Supabase berhasil diakses untuk akun ini.' },
-    adminMetrics: { totalAccounts: null, activityToday, totalLogs: Array.isArray(db.logs) ? db.logs.length : 0, configuredPlatforms },
+    adminMetrics: { totalAccounts: null, activityToday, totalLogs: engineLogs.length, configuredPlatforms },
     catalog,
     account: {
       id: String(accountUser.id || req.session.userId || '').slice(0, 8) + '…',
@@ -976,7 +976,7 @@ app.post('/api/run/:token/result', upload.single('file'), withTokenTenant, async
     const tenantId = String(getTenantContext()?.userId || '');
     await botWorkerRequest('/internal/bot/session/update', {
       tenantId, token: req.params.token,
-      patch: { lastDownloadToken: downloadToken, lastResultAt: runSession.lastResultAt, state: 'result-ready' }
+      patch: { lastDownloadToken: downloadToken, lastResultAt: runSession.lastResultAt, state: 'result-ready', outputSaved: true, toolSlug: runSession.toolSlug }
     });
     await persist().catch(() => {});
   } else {
