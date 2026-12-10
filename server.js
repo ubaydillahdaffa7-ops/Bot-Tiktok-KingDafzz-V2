@@ -600,7 +600,19 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       bridge.note = response.ok ? 'Bridge siap menerima DM' : `Bridge merespons HTTP ${response.status}`;
     } catch { bridge.note = 'Bridge belum dapat dijangkau'; }
   }
-  const activeSessions = Object.values(db.sessions).filter(item => item?.expiresAt > Date.now()).length;
+  let engineMetrics = null;
+  if (process.env.BOT_ENGINE_REMOTE_ENABLED === 'true') {
+    try {
+      engineMetrics = await botWorkerRequest('/internal/bot/stats', { tenantId: String(getTenantContext()?.userId || '') }, 'GET');
+    } catch (error) {
+      console.warn('[bot-worker-stats]', String(error?.message || error).slice(0, 180));
+    }
+  }
+  const engineStats = engineMetrics?.stats || db.stats;
+  const engineLogs = Array.isArray(engineMetrics?.logs) ? engineMetrics.logs : (Array.isArray(db.logs) ? db.logs : []);
+  const activeSessions = Number.isFinite(engineMetrics?.activeSessions)
+    ? engineMetrics.activeSessions
+    : Object.values(db.sessions).filter(item => item?.expiresAt > Date.now()).length;
   const storedResults = Object.values(db.downloads).filter(item => item?.expiresAt > Date.now()).length;
   const aiMode = db.settings.aiMode === 'custom' ? 'custom' : 'pollinations';
   const platforms = {
@@ -617,7 +629,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     }
   };
   const jakartaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const activityToday = (Array.isArray(db.logs) ? db.logs : []).filter(item => {
+  const activityToday = engineLogs.filter(item => {
     if (!item?.at) return false;
     const date = new Date(item.at);
     return !Number.isNaN(date.getTime()) && new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) === jakartaDate;
@@ -639,7 +651,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       lastSignInAt: accountUser.last_sign_in_at || null
     },
     platforms,
-    stats: db.stats,
+    stats: engineStats,
     bridge,
     bot: { enabled: db.settings.botEnabled !== false, webhookPath: `/webhooks/tiktok/${req.session.userId}`, webhookUrl: process.env.TIKTOK_WORKER_ENABLED === 'true' && process.env.WHATSAPP_WORKER_URL ? process.env.WHATSAPP_WORKER_URL.replace(/\/$/, '') + `/webhooks/tiktok/${req.session.userId}` : '', activeSessions, storedResults },
     storage: { location: 'APP_DATA_DIR/.data', activeSessions, storedResults, bridgeVolume: 'tiktok-data (Docker volume)' },
@@ -651,7 +663,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       model: aiMode === 'pollinations' ? 'openai/gpt-5.4-nano' : db.settings.aiModel,
       apiKeySet: aiMode === 'pollinations' ? pollinationsKeySet : Boolean(db.settings.aiApiKey)
     },
-    logs: Array.isArray(db.logs) ? db.logs.slice(0, 30) : [],
+    logs: engineLogs.slice(0, 30),
     settings: {
       bridgeBaseUrl: db.settings.bridgeBaseUrl,
       bridgeTokenSet: Boolean(db.settings.bridgeApiToken),
