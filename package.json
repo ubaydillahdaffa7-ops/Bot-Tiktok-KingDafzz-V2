@@ -17,7 +17,6 @@
     "multer": "2.0.2",
     "@whiskeysockets/baileys": "6.7.24",
     "qrcode": "1.5.4",
-    "@hapi/boom": "10.0.1",
     "pg": "^8.16.3"
   }
 }
